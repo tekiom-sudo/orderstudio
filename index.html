@@ -153,6 +153,7 @@ dialog::backdrop{background:#0008}
     <div class="navh">SELL</div>
     <button class="nav" data-v="orders">Orders <span class="badge" id="bToShip" hidden></span></button>
     <button class="nav" data-v="products">Products &amp; stock</button>
+    <button class="nav" data-v="shop">Online store</button>
     <div class="navh">STORE</div>
     <button class="nav" data-v="settings">Settings</button>
     <div style="flex:1"></div>
@@ -186,6 +187,24 @@ dialog::backdrop{background:#0008}
       <div class="row" style="justify-content:space-between;align-items:flex-end"><div><h1 style="font-size:30px">Products &amp; stock</h1><p class="muted" style="margin:4px 0 0">Price, MRP, stock, image, SKU and HSN come from Shopify. The GST rate you set here stays as it is.</p></div><div class="row"><button class="acc" id="btnSync">Sync from Shopify</button><button class="pri" id="btnProd">+ Add product</button></div></div>
       <p class="muted" id="syncNote" style="margin:0"></p>
       <div class="tbl"><table><thead><tr><th></th><th>Product</th><th>SKU</th><th class="n">Price</th><th class="n">GST</th><th>HSN</th><th class="n">Stock</th><th></th></tr></thead><tbody id="pRows"></tbody></table><div class="empty" id="pEmpty" hidden>No products yet.</div></div>
+    </section>
+
+    <!-- ONLINE STORE -->
+    <section data-view="shop" hidden>
+      <form id="shopSetForm" class="card db">
+        <h1 style="font-size:30px">Online store</h1>
+        <p class="muted" style="margin:0">Your own shop page with every product and photo. Customers order with cash on delivery, and the order lands in Orders marked “Online store” (and goes to Shopify if auto send is on).</p>
+        <label style="flex-direction:row;align-items:center;gap:10px;font-size:15px;color:var(--ink)"><input type="checkbox" name="shop_enabled" style="width:22px;min-height:22px"> Store is open</label>
+        <div class="f2">
+          <label>Store link name<input name="slug" placeholder="tekiom" pattern="[a-z0-9-]{3,40}" title="3–40 small letters, numbers or -"></label>
+          <label>WhatsApp number for customers<input name="shop_whatsapp" inputmode="tel" placeholder="9037615625"></label>
+          <label class="full">Line under the store name<input name="shop_tagline" placeholder="Cash on delivery all over India"></label>
+        </div>
+        <div class="card" style="background:var(--soft);border:0"><div class="muted" style="font-weight:600">Your store link</div><div id="shopLink" style="font-weight:600;word-break:break-all">Save a link name first.</div>
+          <div class="row" style="margin-top:8px"><button type="button" class="sm" id="shopCopy">Copy link</button><a class="sm" id="shopOpen" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:34px;padding:4px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:13px;color:var(--ink);text-decoration:none">Open store</a></div></div>
+        <p class="muted" style="margin:0">Delivery charge = “Default shipping” in Settings. Logo, colours and address also come from Settings. Only products with a price above 0 are shown; out-of-stock ones are shown as “Out of stock”.</p>
+        <div class="row"><button class="pri">Save online store</button><span class="muted" id="shopSetNote"></span></div>
+      </form>
     </section>
 
     <!-- SETTINGS -->
@@ -371,7 +390,7 @@ $('#storeForm').onsubmit = async e => { e.preventDefault(); const st = $('#nsSta
 async function start() { $('#app').hidden = false; applyTheme(S.store.theme || 'tekiom');
   $('#stName').textContent = S.store.brand_name || S.store.name; $('#stAv').textContent = (S.store.brand_name || S.store.name || 'S').slice(0, 2).toUpperCase();
   const days = Math.ceil((new Date(S.store.trial_ends_at) - Date.now()) / 864e5); $('#stPlan').textContent = S.store.plan === 'trial' ? 'Trial · ' + Math.max(0, days) + ' days left' : S.store.plan;
-  await Promise.all([loadOrders(), loadProducts(), shopStatus()]); go(location.hash.slice(1) || 'home'); }
+  await Promise.all([loadOrders(), loadProducts(), shopStatus()]); go(location.hash.slice(1) || 'home'); autoPushStoreOrders(); }
 
 /* ================= DATA ================= */
 async function loadOrders() { const { data, error } = await sb.from('orders').select('*, order_items(*)').eq('store_id', S.store.id).order('created_at', { ascending: false }).limit(1000);
@@ -381,7 +400,7 @@ async function loadProducts() { const { data, error } = await sb.from('products'
   $('#prodList').innerHTML = data.filter(p => p.active !== false).map(p => `<option value="${esc(p.name)}">${money(p.price)}${p.sku ? ' · ' + esc(p.sku) : ''}</option>`).join(''); }
 
 /* ================= NAV ================= */
-function go(v) { if (!['home','orders','products','settings'].includes(v)) v = 'home'; S.view = v; if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v);
+function go(v) { if (!['home','orders','products','shop','settings'].includes(v)) v = 'home'; S.view = v; if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v);
   $$('[data-view]').forEach(s => s.hidden = s.dataset.view !== v);
   $$('#side button.nav[data-v]').forEach(b => { if (b.dataset.v === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   render(); }
@@ -390,7 +409,7 @@ document.addEventListener('click', e => { const g = e.target.closest('[data-go]'
 $('#q').addEventListener('input', () => { if (S.view !== 'orders') go('orders'); else renderOrders(); });
 
 function render() { const n = S.orders.filter(o => o.status === 'to_ship').length; $('#bToShip').hidden = !n; $('#bToShip').textContent = n;
-  if (S.view === 'home') renderHome(); if (S.view === 'orders') renderOrders(); if (S.view === 'products') renderProducts(); if (S.view === 'settings') renderSettings(); }
+  if (S.view === 'home') renderHome(); if (S.view === 'orders') renderOrders(); if (S.view === 'products') renderProducts(); if (S.view === 'settings') renderSettings(); if (S.view === 'shop') renderShop(); }
 
 /* ================= HOME ================= */
 function renderHome() { const O = S.orders, ts = O.filter(o => o.status === 'to_ship');
@@ -418,7 +437,7 @@ function renderOrders() { const q = $('#q').value.trim().toLowerCase();
   $('#oEmpty').hidden = !!L.length;
   $('#oRows').innerHTML = L.map(o => `<tr data-id="${o.id}">
     <td><b>${esc(o.order_no)}</b><div class="muted">${esc(new Date(o.created_at).toLocaleDateString('en-IN'))}${o.invoice_no ? ' · ' + esc(o.invoice_no) : ''}</div></td>
-    <td><b>${esc(o.ship_name)}</b><div class="muted">${esc([o.ship_city || o.ship_district, o.ship_pincode].filter(Boolean).join(' · '))} · ${esc(o.ship_phone || '')}</div></td>
+    <td><b>${esc(o.ship_name)}</b>${o.source === 'store' ? ' <span class="chip c-info">Online store</span>' : ''}<div class="muted">${esc([o.ship_city || o.ship_district, o.ship_pincode].filter(Boolean).join(' · '))} · ${esc(o.ship_phone || '')}</div></td>
     <td>${esc((o.order_items || []).map(i => i.name + ' ×' + i.qty).join(', '))}</td>
     <td class="n"><b>${money(o.amount)}</b></td>
     <td><span class="chip ${o.pay_type === 'cod' ? 'c-cod' : 'c-pre'}">${o.pay_type === 'cod' ? 'COD' : 'Prepaid'}</span></td>
@@ -446,6 +465,7 @@ async function pushOne(o, quiet) { if (o.shopify_order_name || pushing.has(o.id)
   pushing.add(o.id); render();
   try { const d = await shopCall({ action: 'push_order', order_id: o.id });
     Object.assign(o, { shopify_order_id: d.id, shopify_order_name: d.name, shopify_push_status: 'pushed', shopify_push_error: null });
+    if (o.invoice_no) { const { data: inv } = await sb.rpc('create_invoice', { p_order: o.id }); if (inv) o.invoice_no = inv.invoice_no; }
     toast('Shopify order generated ' + d.name + ' for ' + o.order_no + (d.warn ? ' · ' + d.warn : '')); return true; }
   catch (e) { Object.assign(o, { shopify_push_status: 'failed', shopify_push_error: e.message }); toast('Shopify: ' + e.message); return false; }
   finally { pushing.delete(o.id); render(); } }
@@ -554,6 +574,23 @@ $('#btnSync').onclick = async () => { const b = $('#btnSync'); b.disabled = true
   finally { b.disabled = false; b.textContent = 'Sync from Shopify'; } };
 
 $('#autoPush').onchange = async e => { const v = e.target.checked; const { error } = await sb.from('stores').update({ shopify_auto_push: v }).eq('id', S.store.id); if (error) { toast(error.message); return; } S.store.shopify_auto_push = v; toast(v ? 'New orders will go to Shopify' : 'Auto send to Shopify is off'); };
+
+/* ================= ONLINE STORE ================= */
+const shopUrl = slug => new URL('store.html?s=' + encodeURIComponent(slug), location.href.split('#')[0]).href;
+function renderShop() { const f = $('#shopSetForm'); f.shop_enabled.checked = !!S.store.shop_enabled; f.slug.value = S.store.slug || ''; f.shop_whatsapp.value = S.store.shop_whatsapp || S.store.phone || ''; f.shop_tagline.value = S.store.shop_tagline || '';
+  if (!f.slug.value) f.slug.value = String(S.store.brand_name || S.store.name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+  const ok = S.store.slug; $('#shopLink').textContent = ok ? shopUrl(S.store.slug) + (S.store.shop_enabled ? '' : '  (closed)') : 'Save a link name first.'; $('#shopOpen').hidden = !ok; if (ok) $('#shopOpen').href = shopUrl(S.store.slug); $('#shopCopy').hidden = !ok; }
+$('#shopSetForm').onsubmit = async e => { e.preventDefault(); const f = e.target; const slug = f.slug.value.trim().toLowerCase();
+  if (!/^[a-z0-9-]{3,40}$/.test(slug)) { $('#shopSetNote').textContent = 'Link name: 3–40 small letters, numbers or -'; return; }
+  const row = { slug, shop_enabled: f.shop_enabled.checked, shop_whatsapp: f.shop_whatsapp.value.replace(/\D/g, '').slice(-10) || null, shop_tagline: f.shop_tagline.value.trim() || null };
+  const { data, error } = await sb.from('stores').update(row).eq('id', S.store.id).select().single();
+  if (error) { $('#shopSetNote').textContent = /duplicate|unique/i.test(error.message) ? 'That link name is taken. Try another.' : error.message; return; }
+  S.store = data; $('#shopSetNote').textContent = 'Saved.'; renderShop(); toast(data.shop_enabled ? 'Online store is open' : 'Online store saved (closed)'); };
+$('#shopCopy').onclick = async () => { try { await navigator.clipboard.writeText(shopUrl(S.store.slug)); toast('Store link copied'); } catch (_) { toast('Copy was blocked: select the link and copy'); } };
+// new online-store orders go to Shopify automatically when the seller opens the app
+async function autoPushStoreOrders() { if (!S.shop?.connected || S.store.shopify_auto_push === false) return;
+  const week = Date.now() - 7 * 864e5;
+  for (const o of S.orders.filter(o => o.source === 'store' && !o.shopify_order_name && o.shopify_push_status === 'not_pushed' && new Date(o.created_at) > week)) await pushOne(o, true); }
 
 /* ================= GST INVOICE (TEKIOM Desk template) ================= */
 function onColor(hex) { const m = String(hex).replace('#', '').match(/^(..)(..)(..)$/); if (!m) return '#fff'; const [r, g, b] = m.slice(1).map(h => parseInt(h, 16) / 255).map(c => c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.45 ? '#111827' : '#ffffff'; }
