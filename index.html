@@ -186,7 +186,12 @@ dialog::backdrop{background:#0008}
     <section data-view="products" class="db" style="padding:0" hidden>
       <div class="row" style="justify-content:space-between;align-items:flex-end"><div><h1 style="font-size:30px">Products &amp; stock</h1><p class="muted" style="margin:4px 0 0">Price, MRP, stock, image, SKU and HSN come from Shopify. The GST rate you set here stays as it is.</p></div><div class="row"><button class="acc" id="btnSync">Sync from Shopify</button><button class="pri" id="btnProd">+ Add product</button></div></div>
       <p class="muted" id="syncNote" style="margin:0"></p>
-      <div class="tbl"><table><thead><tr><th></th><th>Product</th><th>SKU</th><th class="n">Price</th><th class="n">GST</th><th>HSN</th><th class="n">Stock</th><th></th></tr></thead><tbody id="pRows"></tbody></table><div class="empty" id="pEmpty" hidden>No products yet.</div></div>
+      <form id="rateForm" class="card db" style="padding:14px 16px;gap:10px">
+        <div class="row" style="justify-content:space-between"><h3 style="font-size:17px">COD shipping charge by weight</h3><span class="muted">Prepaid orders: shipping is free when “Free shipping on prepaid” is on (Online store).</span></div>
+        <div class="grid" id="rateGrid" style="grid-template-columns:repeat(auto-fill,minmax(120px,1fr))"></div>
+        <div class="row"><button class="pri sm">Save charges</button><span class="muted">A product's own charge (column below) wins over these. A parcel with many products pays the highest one.</span></div>
+      </form>
+      <div class="tbl"><table><thead><tr><th></th><th>Product</th><th>SKU</th><th class="n">Price</th><th class="n">GST</th><th class="n">Stock</th><th>Weight range</th><th class="n">COD shipping ₹</th><th></th></tr></thead><tbody id="pRows"></tbody></table><div class="empty" id="pEmpty" hidden>No products yet.</div></div>
     </section>
 
     <!-- ONLINE STORE -->
@@ -200,6 +205,16 @@ dialog::backdrop{background:#0008}
           <label>WhatsApp number for customers<input name="shop_whatsapp" inputmode="tel" placeholder="9037615625"></label>
           <label class="full">Line under the store name<input name="shop_tagline" placeholder="Cash on delivery all over India"></label>
         </div>
+        <h3 style="font-size:17px">Payment &amp; shipping</h3>
+        <div class="f2">
+          <label style="flex-direction:row;align-items:center;gap:10px;font-size:15px;color:var(--ink)"><input type="checkbox" name="prepaid_enabled" style="width:22px;min-height:22px"> Allow prepaid (UPI)</label>
+          <label style="flex-direction:row;align-items:center;gap:10px;font-size:15px;color:var(--ink)"><input type="checkbox" name="prepaid_free_shipping" style="width:22px;min-height:22px"> FREE shipping on prepaid orders</label>
+          <label>Your UPI ID<input name="upi_id" placeholder="tekiom@okaxis"></label>
+          <label>Name shown in UPI apps<input name="upi_name" placeholder="TEKIOM VENTURES"></label>
+          <label>Service for COD orders<select name="cod_service"><option>Speed Post</option><option>Sp Inland Parcel</option><option>Registered Parcel</option><option>Business Parcel</option><option>Courier</option></select></label>
+          <label>Service for prepaid orders<select name="prepaid_service"><option>Business Parcel</option><option>Speed Post</option><option>Sp Inland Parcel</option><option>Registered Parcel</option><option>Courier</option></select></label>
+        </div>
+        <p class="muted" style="margin:0">COD: the customer pays the shipping charge of the product's weight range (Products &amp; stock). Prepaid: the customer pays by UPI to your UPI ID and sends the screenshot on WhatsApp; the order shows “UPI to verify” until you press <b>Mark paid</b>.</p>
         <div class="card" style="background:var(--soft);border:0"><div class="muted" style="font-weight:600">Your store link</div><div id="shopLink" style="font-weight:600;word-break:break-all">Save a link name first.</div>
           <div class="row" style="margin-top:8px"><button type="button" class="sm" id="shopCopy">Copy link</button><a class="sm" id="shopOpen" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:34px;padding:4px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:13px;color:var(--ink);text-decoration:none">Open store</a></div></div>
         <p class="muted" style="margin:0">Delivery charge = “Default shipping” in Settings. Logo, colours and address also come from Settings. Only products with a price above 0 are shown; out-of-stock ones are shown as “Out of stock”.</p>
@@ -228,7 +243,13 @@ dialog::backdrop{background:#0008}
           <label>Paper<select name="invoice_paper"><option>A5</option><option>A4</option></select></label>
           <label>Discount row<select name="discount_display"><option value="ALWAYS">Always show</option><option value="ONLY_WHEN_GT_ZERO">Only when there is a discount</option></select></label>
           <label>Default shipping (₹)<input name="default_shipping" type="number" step="0.01"></label>
-          <label>Logo image link (optional)<input name="logo_url" type="url" placeholder="https://…/logo.png"></label>
+          <div class="full card" style="background:var(--soft);border:0;display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+            <img id="logoPrev" alt="Logo preview" style="height:56px;max-width:180px;object-fit:contain;background:#fff;border-radius:8px;padding:4px" hidden>
+            <label style="flex:1 1 240px">Logo<input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp,image/svg+xml"></label>
+            <button type="button" class="sm ghost" id="logoDel" hidden style="color:var(--bad)">Remove logo</button>
+            <p class="muted" style="margin:0;flex-basis:100%">Best: PNG or SVG with a transparent background, a wide logo about <b>600 × 200 px</b> (3 : 1), under 1 MB. Bigger pictures are made smaller for you. It shows on invoices (14 mm high on A5) and at the top of your online store.</p>
+            <input name="logo_url" type="hidden">
+          </div>
           <label class="full">Invoice footer<input name="invoice_footer" placeholder="Thank you for shopping with us!"></label>
         </div>
         <div class="row"><button class="pri">Save settings</button><span class="muted" id="setNote"></span></div>
@@ -275,7 +296,7 @@ dialog::backdrop{background:#0008}
     <datalist id="prodList"></datalist>
     <div class="f2">
       <label>Payment<select id="o_pay"><option value="cod">Cash on delivery</option><option value="prepaid">Prepaid</option></select></label>
-      <label>Service<select id="o_service"><option>Speed Post</option><option>Registered Parcel</option><option>Business Parcel</option><option>Courier</option></select></label>
+      <label>Service<select id="o_service"><option>Speed Post</option><option>Registered Parcel</option><option>Business Parcel</option><option>Sp Inland Parcel</option><option>Courier</option></select></label>
       <label>Shipping (₹)<input id="o_ship" type="number" min="0" step="0.01"></label>
       <label>Discount (₹)<input id="o_disc" type="number" min="0" step="0.01"></label>
       <label>Discount code<input id="o_code"></label>
@@ -301,6 +322,9 @@ dialog::backdrop{background:#0008}
     <label>Stock<input name="stock" type="number" step="1"></label>
     <label>Low stock alert at<input name="low_stock_at" type="number" step="1"></label>
     <label>Weight (g)<input name="weight_g" type="number" step="1"></label>
+    <label>Weight range<select name="weight_range"><option value="">Auto from weight</option><option value="0-500">Below 500 g</option><option value="500-1000">500 – 1000 g</option><option value="1000-1500">1000 – 1500 g</option><option value="1500-2000">1500 – 2000 g</option><option value="2000-3000">2000 – 3000 g</option><option value="3000+">Above 3000 g</option></select></label>
+    <label>COD shipping ₹ (empty = by weight range)<input name="shipping_charge" type="number" step="1" min="0"></label>
+    <label class="full">Description (shown on the product page)<textarea name="description" rows="4"></textarea></label>
     <div class="full row"><button class="pri">Save product</button><button type="button" class="ghost" id="pDel" hidden style="color:var(--bad)">Delete</button></div>
   </div>
 </form></dialog>
@@ -341,6 +365,13 @@ function pinState(p) { if (!/^\d{6}$/.test(p)) return ''; const a = +p.slice(0, 
   if ([246,247,248,249,262,263].includes(b)) return 'Uttarakhand'; if (b >= 814 && b <= 835) return 'Jharkhand';
   const M = [[11,11,'Delhi'],[12,13,'Haryana'],[14,16,'Punjab'],[17,17,'Himachal Pradesh'],[18,19,'Jammu and Kashmir'],[20,28,'Uttar Pradesh'],[30,34,'Rajasthan'],[36,39,'Gujarat'],[40,44,'Maharashtra'],[45,48,'Madhya Pradesh'],[49,49,'Chhattisgarh'],[50,50,'Telangana'],[51,53,'Andhra Pradesh'],[56,59,'Karnataka'],[60,66,'Tamil Nadu'],[67,69,'Kerala'],[70,74,'West Bengal'],[75,77,'Odisha'],[78,78,'Assam'],[80,85,'Bihar']];
   for (const [x, y, s] of M) if (a >= x && a <= y) return s; return ''; }
+
+/* ================= WEIGHT RANGES & SHIPPING ================= */
+const RANGES = ['0-500','500-1000','1000-1500','1500-2000','2000-3000','3000+'];
+const RANGE_LABEL = { '0-500': 'Below 500 g', '500-1000': '500 – 1000 g', '1000-1500': '1000 – 1500 g', '1500-2000': '1500 – 2000 g', '2000-3000': '2000 – 3000 g', '3000+': 'Above 3000 g' };
+const rangeOf = g => !g || g <= 0 ? null : g < 500 ? '0-500' : g < 1000 ? '500-1000' : g < 1500 ? '1000-1500' : g < 2000 ? '1500-2000' : g < 3000 ? '2000-3000' : '3000+';
+const prodShipBase = p => { const R = S.store?.shipping_rates || {}, r = p.weight_range || rangeOf(p.weight_g); return r && R[r] != null ? num(R[r]) : num(S.store?.default_shipping); };
+const prodShip = p => p.shipping_charge != null ? num(p.shipping_charge) : prodShipBase(p);
 
 /* ================= THEMES (TEKIOM default) ================= */
 const THEMES = {
@@ -440,7 +471,7 @@ function renderOrders() { const q = $('#q').value.trim().toLowerCase();
     <td><b>${esc(o.ship_name)}</b>${o.source === 'store' ? ' <span class="chip c-info">Online store</span>' : ''}<div class="muted">${esc([o.ship_city || o.ship_district, o.ship_pincode].filter(Boolean).join(' · '))} · ${esc(o.ship_phone || '')}</div></td>
     <td>${esc((o.order_items || []).map(i => i.name + ' ×' + i.qty).join(', '))}</td>
     <td class="n"><b>${money(o.amount)}</b></td>
-    <td><span class="chip ${o.pay_type === 'cod' ? 'c-cod' : 'c-pre'}">${o.pay_type === 'cod' ? 'COD' : 'Prepaid'}</span></td>
+    <td><span class="chip ${o.pay_type === 'cod' ? 'c-cod' : 'c-pre'}">${o.pay_type === 'cod' ? 'COD' : 'Prepaid'}</span>${o.payment_status === 'pending' ? '<div style="margin-top:4px"><span class="chip c-bad">UPI to verify</span> <button class="sm" data-a="paid">Mark paid</button></div>' : ''}</td>
     <td>${shopCell(o)}</td>
     <td><select class="st" aria-label="Status">${STATUS.map(([k, l]) => `<option value="${k}"${k === o.status ? ' selected' : ''}>${l}</option>`).join('')}</select></td>
     <td><input class="tr" value="${esc(o.tracking_no || '')}" placeholder="EK123456789IN" aria-label="Tracking number"></td>
@@ -452,7 +483,12 @@ $('#oRows').addEventListener('change', async e => { const tr = e.target.closest(
   const { error } = await sb.from('orders').update(patch).eq('id', o.id); if (error) { toast(error.message); return; }
   Object.assign(o, patch); toast('Saved ' + o.order_no); render(); });
 $('#oRows').addEventListener('click', e => { const b = e.target.closest('button[data-a]'); if (!b) return; const o = S.orders.find(x => x.id === b.closest('tr').dataset.id);
-  if (b.dataset.a === 'inv') openInvoice(o); if (b.dataset.a === 'edit') openOrder(o); if (b.dataset.a === 'push') pushOne(o); });
+  if (b.dataset.a === 'inv') openInvoice(o); if (b.dataset.a === 'edit') openOrder(o); if (b.dataset.a === 'push') pushOne(o); if (b.dataset.a === 'paid') markPaid(o); });
+async function markPaid(o) { if (!confirm('Did you receive ' + money(o.amount) + ' for ' + o.order_no + ' in your bank / UPI app?')) return;
+  try { if (o.shopify_order_id) { const d = await shopCall({ action: 'mark_paid', order_id: o.id }); if (d.warn) toast(d.warn); }
+    else { const { error } = await sb.from('orders').update({ payment_status: 'ok', payment_label: 'Paid (UPI)' }).eq('id', o.id); if (error) throw error; }
+    Object.assign(o, { payment_status: 'ok', payment_label: 'Paid (UPI)' }); render(); toast(o.order_no + ' marked paid'); }
+  catch (e) { toast(e.message); } }
 
 function shopCell(o) {
   if (o.shopify_order_name) return `<span class="chip c-pre" title="Order generated in Shopify">Shopify ${esc(o.shopify_order_name)}</span>`;
@@ -475,6 +511,12 @@ let F = null;
 const CF = ['name','phone','phone2','line1','line2','landmark','city','district','pin','email'];
 function itemRow(it, i) { return `<div class="item" data-i="${i}"><label>Product<input class="ip" list="prodList" value="${esc(it.name)}" placeholder="Type to search" autocomplete="off"></label><label>Qty<input class="iq" type="number" min="1" value="${esc(it.qty)}"></label><label>Price ₹<input class="ipr" type="number" min="0" step="0.01" value="${esc(it.price)}"></label><label class="gst">GST %<input class="ig" type="number" min="0" step="0.1" value="${esc(it.gst_rate)}"></label><button type="button" class="x" aria-label="Remove product">×</button></div>`; }
 function renderItems() { $('#oItems').innerHTML = F.items.map(itemRow).join(''); }
+let shipTouched = false;
+function autoShip() { if (shipTouched || !F) return; const prepaid = $('#o_pay').value === 'prepaid';
+  const items = F.items.filter(i => i.name && num(i.qty) > 0); let ship = 0;
+  items.forEach(i => { const p = S.products.find(x => x.id === i.product_id); ship = Math.max(ship, p ? prodShip(p) : num(S.store.default_shipping)); });
+  if (prepaid && S.store.prepaid_free_shipping !== false) ship = 0; $('#o_ship').value = items.length ? ship : '';
+  $('#o_service').value = prepaid ? (S.store.prepaid_service || 'Business Parcel') : (S.store.cod_service || 'Speed Post'); }
 function totals() { const sub = r2(F.items.reduce((a, i) => a + num(i.qty) * num(i.price), 0)); const ship = num($('#o_ship').value), disc = Math.min(sub, num($('#o_disc').value)); return { sub, ship, disc, total: r2(Math.max(0, sub - disc + ship)) }; }
 function renderTot() { const t = totals(); $('#oTot').innerHTML = `<div><span>Products</span><span>${money(t.sub)}</span></div><div><span>Shipping</span><span>${money(t.ship)}</span></div>${t.disc ? `<div><span>Discount</span><span>− ${money(t.disc)}</span></div>` : ''}<div class="big"><span>Total</span><span>${money(t.total)}</span></div>${$('#o_pay').value === 'cod' ? `<div class="chip c-cod" style="display:block;margin-top:6px">Collect on delivery: ${money(t.total)}</div>` : ''}`; }
 const blankItem = () => ({ product_id: null, name: '', qty: 1, price: '', gst_rate: S.store.default_gst_rate ?? 12, sku: null, compare_price: null });
@@ -486,16 +528,18 @@ function openOrder(o) { const it = o ? (o.order_items || []).map(i => ({ ...i })
   CF.forEach(k => $('#c_' + k).value = v[k] || '');
   $('#o_pay').value = o?.pay_type || 'cod'; $('#o_service').value = o?.service || 'Speed Post'; $('#o_ship').value = o ? o.shipping_charge : (S.store.default_shipping || '');
   $('#o_disc').value = o?.discount || ''; $('#o_code').value = o?.discount_code || ''; $('#o_weight').value = o?.weight_g || ''; $('#o_note').value = o?.notes || '';
-  renderItems(); renderTot(); $('#dOrder').showModal(); }
+  shipTouched = !!o; renderItems(); renderTot(); $('#dOrder').showModal(); }
 $('#btnNew').onclick = () => openOrder(null);
 $('#oAdd').onclick = () => { F.items.push(blankItem()); renderItems(); };
 $('#oItems').addEventListener('input', e => { const row = e.target.closest('.item'); if (!row) return; const it = F.items[+row.dataset.i];
   if (e.target.classList.contains('ip')) { it.name = e.target.value; const p = S.products.find(x => x.name.toLowerCase() === it.name.trim().toLowerCase());
     if (p) { Object.assign(it, { product_id: p.id, name: p.name, price: p.price, gst_rate: p.gst_rate, sku: p.sku, compare_price: p.compare_at_price }); row.querySelector('.ipr').value = p.price; row.querySelector('.ig').value = p.gst_rate; } else it.product_id = null; }
   if (e.target.classList.contains('iq')) it.qty = num(e.target.value); if (e.target.classList.contains('ipr')) it.price = num(e.target.value); if (e.target.classList.contains('ig')) it.gst_rate = num(e.target.value);
-  renderTot(); });
+  autoShip(); renderTot(); });
 $('#oItems').addEventListener('click', e => { if (!e.target.classList.contains('x')) return; F.items.splice(+e.target.closest('.item').dataset.i, 1); if (!F.items.length) F.items.push(blankItem()); renderItems(); renderTot(); });
 ['#o_ship', '#o_disc', '#o_pay'].forEach(s => $(s).addEventListener('input', renderTot));
+$('#o_ship').addEventListener('input', () => shipTouched = true);
+$('#o_pay').addEventListener('change', () => { autoShip(); renderTot(); });
 $('#c_pin').addEventListener('change', () => { const p = $('#c_pin').value.replace(/\D/g, ''); $('#c_pin').value = p; const s = pinState(p); if (s) $('#c_state').value = s; });
 $('#oFill').onclick = () => { const t = $('#oPaste').value; if (!t.trim()) { toast('Paste the message first'); return; }
   const ph = (t.match(/(?:\+?91[\s-]*)?\b[6-9](?:[ -]?\d){9}\b/g) || []).map(x => x.replace(/\D/g, '').slice(-10)); if (ph[0]) $('#c_phone').value = ph[0]; if (ph[1]) $('#c_phone2').value = ph[1];
@@ -531,28 +575,53 @@ $('#oForm').onsubmit = e => { e.preventDefault(); saveOrder(false); };
 $('#oSaveInv').onclick = () => saveOrder(true);
 
 /* ================= PRODUCTS ================= */
-function renderProducts() { $('#pEmpty').hidden = !!S.products.length;
-  $('#pRows').innerHTML = S.products.filter(p => p.active !== false).map(p => `<tr data-id="${p.id}"><td>${p.image_url ? `<img class="thumb" src="${esc(p.image_url + (p.image_url.includes('?') ? '&' : '?') + 'width=96')}" alt="" loading="lazy">` : '<span class="thumb"></span>'}</td><td><b>${esc(p.name)}</b></td><td class="muted">${esc(p.sku || '')}</td><td class="n">${money(p.price)}</td><td class="n">${esc(p.gst_rate)}%</td><td>${esc(p.hsn || '')}</td><td class="n"><span class="chip ${p.stock <= 0 ? 'c-bad' : p.stock <= p.low_stock_at ? 'c-cod' : 'c-pre'}">${esc(p.stock)}</span></td><td><button class="sm ghost" data-a="e">Edit</button></td></tr>`).join('');
+function renderProducts() { renderRates(); $('#pEmpty').hidden = !!S.products.length;
+  $('#pRows').innerHTML = S.products.filter(p => p.active !== false).map(p => `<tr data-id="${p.id}"><td>${p.image_url ? `<img class="thumb" src="${esc(p.image_url + (p.image_url.includes('?') ? '&' : '?') + 'width=96')}" alt="" loading="lazy">` : '<span class="thumb"></span>'}</td><td><b>${esc(p.name)}</b></td><td class="muted">${esc(p.sku || '')}</td><td class="n">${money(p.price)}</td><td class="n">${esc(p.gst_rate)}%</td><td class="n"><span class="chip ${p.stock <= 0 ? 'c-bad' : p.stock <= p.low_stock_at ? 'c-cod' : 'c-pre'}">${esc(p.stock)}</span></td>
+    <td><select class="wr" aria-label="Weight range of ${esc(p.name)}"><option value="">${p.weight_g ? 'Auto: ' + esc(RANGE_LABEL[rangeOf(p.weight_g)] || '') : 'Choose…'}</option>${RANGES.map(r => `<option value="${r}"${p.weight_range === r ? ' selected' : ''}>${RANGE_LABEL[r]}</option>`).join('')}</select></td>
+    <td class="n"><input class="sc" type="number" min="0" step="1" style="width:96px;text-align:right" value="${p.shipping_charge ?? ''}" placeholder="${esc(prodShipBase(p))}" aria-label="COD shipping charge of ${esc(p.name)}"></td>
+    <td><button class="sm ghost" data-a="e">Edit</button></td></tr>`).join('');
   $('#pEmpty').hidden = S.products.some(p => p.active !== false); }
 let editP = null;
 function openProd(p) { editP = p || null; const f = $('#pForm'); f.reset(); $('#pTitle').textContent = p ? 'Edit product' : 'Add product'; $('#pDel').hidden = !p;
-  if (!p) f.gst_rate.value = String(+S.store.default_gst_rate || 12); else ['name','price','compare_at_price','hsn','sku','barcode','stock','low_stock_at','weight_g'].forEach(k => f[k].value = p[k] ?? ''); if (p) f.gst_rate.value = String(+p.gst_rate);
+  if (!p) f.gst_rate.value = String(+S.store.default_gst_rate || 12); else ['name','price','compare_at_price','hsn','sku','barcode','stock','low_stock_at','weight_g','weight_range','shipping_charge','description'].forEach(k => f[k].value = p[k] ?? ''); if (p) f.gst_rate.value = String(+p.gst_rate);
   $('#dProd').showModal(); }
 $('#btnProd').onclick = () => openProd(null);
+function renderRates() { const R = S.store.shipping_rates || {}; $('#rateGrid').innerHTML = RANGES.map(r => `<label>${RANGE_LABEL[r]}<input type="number" min="0" step="1" data-r="${r}" value="${R[r] ?? ''}" placeholder="${esc(S.store.default_shipping ?? 0)}"></label>`).join(''); }
+$('#rateForm').onsubmit = async e => { e.preventDefault(); const R = {}; $$('#rateGrid input').forEach(i => { if (i.value !== '') R[i.dataset.r] = num(i.value); });
+  const { data, error } = await sb.from('stores').update({ shipping_rates: R }).eq('id', S.store.id).select().single(); if (error) { toast(error.message); return; } S.store = data; renderProducts(); toast('Shipping charges saved'); };
+$('#pRows').addEventListener('change', async e => { const tr = e.target.closest('tr'); const p = S.products.find(x => x.id === tr?.dataset.id); if (!p) return;
+  let patch = null; if (e.target.classList.contains('wr')) patch = { weight_range: e.target.value || null }; if (e.target.classList.contains('sc')) patch = { shipping_charge: e.target.value === '' ? null : num(e.target.value) };
+  if (!patch) return; const { error } = await sb.from('products').update(patch).eq('id', p.id); if (error) { toast(error.message); return; } Object.assign(p, patch); renderProducts(); toast('Saved ' + p.name); });
 $('#pRows').addEventListener('click', e => { const b = e.target.closest('button[data-a]'); if (b) openProd(S.products.find(x => x.id === b.closest('tr').dataset.id)); });
-$('#pForm').onsubmit = async e => { e.preventDefault(); const f = e.target; const row = { store_id: S.store.id, name: f.name.value.trim(), price: num(f.price.value), compare_at_price: f.compare_at_price.value ? num(f.compare_at_price.value) : null, gst_rate: num(f.gst_rate.value), hsn: f.hsn.value.trim() || null, sku: f.sku.value.trim() || null, barcode: f.barcode.value.trim() || null, stock: Math.round(num(f.stock.value)), low_stock_at: f.low_stock_at.value === '' ? 5 : Math.round(num(f.low_stock_at.value)), weight_g: f.weight_g.value ? Math.round(num(f.weight_g.value)) : null };
+$('#pForm').onsubmit = async e => { e.preventDefault(); const f = e.target; const row = { store_id: S.store.id, name: f.name.value.trim(), price: num(f.price.value), compare_at_price: f.compare_at_price.value ? num(f.compare_at_price.value) : null, gst_rate: num(f.gst_rate.value), hsn: f.hsn.value.trim() || null, sku: f.sku.value.trim() || null, barcode: f.barcode.value.trim() || null, stock: Math.round(num(f.stock.value)), low_stock_at: f.low_stock_at.value === '' ? 5 : Math.round(num(f.low_stock_at.value)), weight_g: f.weight_g.value ? Math.round(num(f.weight_g.value)) : null, weight_range: f.weight_range.value || null, shipping_charge: f.shipping_charge.value === '' ? null : num(f.shipping_charge.value), description: f.description.value.trim() || null };
   const q = editP ? sb.from('products').update(row).eq('id', editP.id) : sb.from('products').insert(row); const { error } = await q; if (error) { toast(error.message); return; }
   $('#dProd').close(); await loadProducts(); render(); toast('Product saved'); };
 $('#pDel').onclick = async () => { if (!editP || !confirm('Delete ' + editP.name + '? Old orders keep their items.')) return; const { error } = await sb.from('products').delete().eq('id', editP.id); if (error) { toast(error.message); return; } $('#dProd').close(); await loadProducts(); render(); };
 
 /* ================= SETTINGS ================= */
 const SETF = ['brand_name','legal_name','gstin','phone','email','website','address','state_name','default_gst_rate','default_hsn','tax_mode','invoice_number_mode','invoice_prefix','invoice_paper','discount_display','default_shipping','logo_url','invoice_footer'];
-function renderSettings() { shopStatus(); $('#autoPush').checked = S.store.shopify_auto_push !== false; const f = $('#setForm'); $('#setState').innerHTML = stateOpts(S.store.state_name || 'Kerala'); SETF.forEach(k => { if (f[k]) f[k].value = S.store[k] ?? ''; }); }
+function renderSettings() { shopStatus(); logoPreview(S.store.logo_url); $('#autoPush').checked = S.store.shopify_auto_push !== false; const f = $('#setForm'); $('#setState').innerHTML = stateOpts(S.store.state_name || 'Kerala'); SETF.forEach(k => { if (f[k]) f[k].value = S.store[k] ?? ''; }); }
 $('#setForm').onsubmit = async e => { e.preventDefault(); const f = e.target, row = {};
   SETF.forEach(k => { let v = f[k].value; if (['default_gst_rate','default_shipping'].includes(k)) v = num(v); else v = String(v).trim() || null; row[k] = v; });
   row.state_alpha = PROV[row.state_name] || null; if (row.brand_name) row.name = row.brand_name; if (!row.invoice_prefix) row.invoice_prefix = 'INV';
   const { data, error } = await sb.from('stores').update(row).eq('id', S.store.id).select().single(); if (error) { $('#setNote').textContent = error.message; return; }
   S.store = data; $('#stName').textContent = data.brand_name || data.name; $('#setNote').textContent = 'Saved.'; toast('Settings saved'); };
+
+/* ================= LOGO UPLOAD ================= */
+function logoPreview(u) { $('#logoPrev').hidden = !u; $('#logoDel').hidden = !u; if (u) $('#logoPrev').src = u; }
+function shrinkImage(file, maxW) { return new Promise((res, rej) => { if (file.type === 'image/svg+xml') return res(file); const img = new Image();
+  img.onload = () => { const k = Math.min(1, maxW / img.width); const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(img.src); c.toBlob(b => b ? res(b) : rej(new Error('Could not read the picture')), 'image/png'); };
+  img.onerror = () => rej(new Error('Could not open this picture')); img.src = URL.createObjectURL(file); }); }
+$('#logoFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { toast('Uploading logo…'); const blob = await shrinkImage(f, 900); if (blob.size > 1048576) throw new Error('Logo is bigger than 1 MB. Please use a smaller file.');
+    const ext = f.type === 'image/svg+xml' ? 'svg' : 'png'; const path = `${S.store.id}/logo-${Date.now()}.${ext}`;
+    const { error } = await sb.storage.from('store-assets').upload(path, blob, { contentType: f.type === 'image/svg+xml' ? 'image/svg+xml' : 'image/png', upsert: true }); if (error) throw error;
+    const url = sb.storage.from('store-assets').getPublicUrl(path).data.publicUrl;
+    const { data, error: e2 } = await sb.from('stores').update({ logo_url: url }).eq('id', S.store.id).select().single(); if (e2) throw e2;
+    S.store = data; $('#setForm').logo_url.value = url; logoPreview(url); toast('Logo saved'); }
+  catch (err) { toast('Logo: ' + (err.message || err)); } };
+$('#logoDel').onclick = async () => { const { data, error } = await sb.from('stores').update({ logo_url: null }).eq('id', S.store.id).select().single(); if (error) { toast(error.message); return; } S.store = data; $('#setForm').logo_url.value = ''; logoPreview(null); toast('Logo removed'); };
 
 /* ================= SHOPIFY ================= */
 async function shopCall(body) { const { data, error } = await sb.functions.invoke('shopify', { body: { store_id: S.store.id, ...body } });
@@ -577,12 +646,13 @@ $('#autoPush').onchange = async e => { const v = e.target.checked; const { error
 
 /* ================= ONLINE STORE ================= */
 const shopUrl = slug => new URL('store.html?s=' + encodeURIComponent(slug), location.href.split('#')[0]).href;
-function renderShop() { const f = $('#shopSetForm'); f.shop_enabled.checked = !!S.store.shop_enabled; f.slug.value = S.store.slug || ''; f.shop_whatsapp.value = S.store.shop_whatsapp || S.store.phone || ''; f.shop_tagline.value = S.store.shop_tagline || '';
+function renderShop() { const f = $('#shopSetForm'); f.shop_enabled.checked = !!S.store.shop_enabled; f.prepaid_enabled.checked = S.store.prepaid_enabled !== false; f.prepaid_free_shipping.checked = S.store.prepaid_free_shipping !== false; f.upi_id.value = S.store.upi_id || ''; f.upi_name.value = S.store.upi_name || ''; f.cod_service.value = S.store.cod_service || 'Speed Post'; f.prepaid_service.value = S.store.prepaid_service || 'Business Parcel'; f.slug.value = S.store.slug || ''; f.shop_whatsapp.value = S.store.shop_whatsapp || S.store.phone || ''; f.shop_tagline.value = S.store.shop_tagline || '';
   if (!f.slug.value) f.slug.value = String(S.store.brand_name || S.store.name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
   const ok = S.store.slug; $('#shopLink').textContent = ok ? shopUrl(S.store.slug) + (S.store.shop_enabled ? '' : '  (closed)') : 'Save a link name first.'; $('#shopOpen').hidden = !ok; if (ok) $('#shopOpen').href = shopUrl(S.store.slug); $('#shopCopy').hidden = !ok; }
 $('#shopSetForm').onsubmit = async e => { e.preventDefault(); const f = e.target; const slug = f.slug.value.trim().toLowerCase();
   if (!/^[a-z0-9-]{3,40}$/.test(slug)) { $('#shopSetNote').textContent = 'Link name: 3–40 small letters, numbers or -'; return; }
-  const row = { slug, shop_enabled: f.shop_enabled.checked, shop_whatsapp: f.shop_whatsapp.value.replace(/\D/g, '').slice(-10) || null, shop_tagline: f.shop_tagline.value.trim() || null };
+  const row = { slug, shop_enabled: f.shop_enabled.checked, shop_whatsapp: f.shop_whatsapp.value.replace(/\D/g, '').slice(-10) || null, shop_tagline: f.shop_tagline.value.trim() || null, prepaid_enabled: f.prepaid_enabled.checked, prepaid_free_shipping: f.prepaid_free_shipping.checked, upi_id: f.upi_id.value.trim() || null, upi_name: f.upi_name.value.trim() || null, cod_service: f.cod_service.value, prepaid_service: f.prepaid_service.value };
+  if (row.prepaid_enabled && row.upi_id && !/^[\w.\-]{2,}@[a-zA-Z]{2,}$/.test(row.upi_id)) { $('#shopSetNote').textContent = 'UPI ID looks wrong (example: name@okaxis)'; return; }
   const { data, error } = await sb.from('stores').update(row).eq('id', S.store.id).select().single();
   if (error) { $('#shopSetNote').textContent = /duplicate|unique/i.test(error.message) ? 'That link name is taken. Try another.' : error.message; return; }
   S.store = data; $('#shopSetNote').textContent = 'Saved.'; renderShop(); toast(data.shop_enabled ? 'Online store is open' : 'Online store saved (closed)'); };

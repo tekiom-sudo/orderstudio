@@ -54,15 +54,37 @@ dialog::backdrop{background:#0008}
 .cod{background:#FFEDD5;color:#7C2D12;border-radius:12px;padding:10px 12px;font-weight:600;font-size:14px}
 .err{color:var(--bad);font-weight:600;font-size:14px}
 .center{text-align:center;padding:60px 16px;color:var(--mut)}
+#pv{display:grid;gap:22px;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);padding:10px 0 30px}
+@media(max-width:760px){#pv{grid-template-columns:minmax(0,1fr)}}
+.gal .main{aspect-ratio:1;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:grid;place-items:center;color:var(--mut)}
+.gal .main img{width:100%;height:100%;object-fit:contain}
+.thumbs{display:flex;gap:8px;margin-top:10px;overflow-x:auto}
+.thumbs button{padding:0;width:64px;height:64px;flex:none;border-radius:10px;overflow:hidden;border:2px solid var(--line);background:var(--card)}
+.thumbs button[aria-current=true]{border-color:var(--pri)}.thumbs img{width:100%;height:100%;object-fit:cover}
+.pinfo h2{font:700 26px/1.2 'Space Grotesk',sans-serif;margin:0 0 8px}
+.pinfo .pr b{font-size:26px}.desc{white-space:pre-line;color:var(--ink);line-height:1.6;font-size:15px;margin:0}
+.ship{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.5}
+.acts{display:grid;gap:10px;grid-template-columns:1fr 1fr}
+.back{background:none;border:0;padding:6px 0;color:var(--pri);font-weight:600;min-height:40px}
+.pc .im,.pc .nm{cursor:pointer}
+.payopt{display:grid;gap:8px}
+.payopt label{display:flex;gap:10px;align-items:flex-start;border:2px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;font-weight:600;color:var(--ink);font-size:15px}
+.payopt label:has(input:checked){border-color:var(--pri);background:var(--soft)}
+.payopt input{width:20px;min-height:20px;margin-top:2px;flex:none}.payopt small{display:block;font-weight:500;color:var(--mut);font-size:13px}
+.free{color:#15803D;font-weight:700}
+.upi{background:var(--soft);border-radius:12px;padding:12px;width:100%;text-align:left;font-size:14px;line-height:1.6}
 footer{text-align:center;color:var(--mut);font-size:12px;padding:30px 16px}
 </style>
 </head>
 <body>
 <header><div class="wrap"><img id="logo" alt="" hidden><div><h1 id="sName">Loading…</h1><p id="sTag"></p></div></div></header>
 <main class="wrap">
+  <section id="pv" hidden></section>
+  <div id="listView">
   <div class="bar"><label style="flex:1"><span hidden>Search products</span><input id="q" type="search" placeholder="Search products"></label></div>
   <div class="grid" id="grid"></div>
   <div class="center" id="msg" hidden></div>
+  </div>
 </main>
 <footer id="foot"></footer>
 
@@ -87,7 +109,11 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding:30px 16px}
       <label class="full">Email (optional)<input id="c_email" type="email" autocomplete="email"></label>
       <label class="full">Note for the store (optional)<input id="c_note"></label>
     </div>
-    <div class="cod">Payment: Cash on delivery. Pay when the parcel reaches you.</div>
+    <h3 style="font-size:17px;margin-top:4px">Payment</h3>
+    <div class="payopt" id="payopt">
+      <label><input type="radio" name="pay" value="cod" checked><span>Cash on delivery<small id="codNote">Pay when the parcel reaches you. Shipping charge extra.</small></span></label>
+      <label id="preOpt" hidden><input type="radio" name="pay" value="prepaid"><span>Pay now by UPI <span class="free" id="preFree">· FREE shipping</span><small>GPay, PhonePe, Paytm or any UPI app. Sent by Business Parcel.</small></span></label>
+    </div>
     <p class="err" id="err" hidden></p>
     <button class="pri" id="btnPlace">Place order</button>
   </div>
@@ -95,7 +121,9 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding:30px 16px}
 
 <dialog id="dDone"><div class="db" style="text-align:center;align-items:center">
   <h2 style="font-size:26px">Order placed ✓</h2>
-  <p style="margin:0">Your order number is <b id="dNo"></b>.<br>Total <b id="dTot"></b> · Cash on delivery.</p>
+  <p style="margin:0">Your order number is <b id="dNo"></b>.<br>Total <b id="dTot"></b> · <span id="dPay">Cash on delivery</span>.</p>
+  <div class="upi" id="dUpi" hidden>Please pay <b id="dAmt"></b> to UPI ID <b id="dUpiId"></b> (<span id="dUpiName"></span>). Write <b id="dRef"></b> in the note. Then send the payment screenshot on WhatsApp. We ship after we see the payment.
+    <a id="dUpiLink" class="pri" style="display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:10px;border-radius:12px;background:var(--pri);color:#fff;text-decoration:none;font-weight:600">Pay with a UPI app</a></div>
   <a id="dWa" class="pri" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:9px 18px;border-radius:12px;background:#128C7E;color:#fff;text-decoration:none;font-weight:600" target="_blank" rel="noopener" hidden>Send order number on WhatsApp</a>
   <button type="button" id="dClose">Continue shopping</button>
 </div></dialog>
@@ -121,7 +149,7 @@ function pinState(p) { if (!/^\d{6}$/.test(p)) return ''; const a = +p.slice(0, 
 
 const slug = (new URLSearchParams(location.search).get('s') || '').trim();
 const CK = 'os_cart_' + slug.toLowerCase();
-let ST = null, P = [], cart = {};
+let ST = null, P = [], cart = {}, buyNow = null; // buyNow = {id: qty} when Buy now is used
 try { cart = JSON.parse(localStorage.getItem(CK) || '{}') || {}; } catch (_) { cart = {}; }
 const saveCart = () => { try { localStorage.setItem(CK, JSON.stringify(cart)); } catch (_) {} };
 
@@ -132,12 +160,12 @@ async function load() {
   if (error || !data) { $('#sName').textContent = 'Store not available'; msg(error ? 'Could not load the store. Please try again.' : 'This store is closed right now.'); return; }
   ST = data.store; P = data.products || [];
   const t = THEMES[ST.theme] || THEMES.tekiom; const r = document.documentElement.style; r.setProperty('--pri', t[0]); r.setProperty('--acc', t[1]); r.setProperty('--accInk', t[2]);
-  document.title = ST.name + ' · Online store'; $('#sName').textContent = ST.name; $('#sTag').textContent = ST.tagline || 'Cash on delivery all over India';
+  document.title = ST.name + ' · Online store'; $('#sName').textContent = ST.name; $('#sTag').textContent = ST.tagline || (ST.prepaid && ST.prepaid_free_shipping ? 'Cash on delivery · FREE shipping when you pay by UPI' : 'Cash on delivery all over India');
   if (ST.logo_url) { $('#logo').src = ST.logo_url; $('#logo').alt = ST.name; $('#logo').hidden = false; }
   $('#foot').textContent = [ST.name, ST.address, ST.email].filter(Boolean).join(' · ');
   Object.keys(cart).forEach(id => { const p = P.find(x => x.id === id); if (!p || !p.in_stock) delete cart[id]; });
   $('#c_state').innerHTML = STATES.map(s => `<option${s === 'Kerala' ? ' selected' : ''}>${s}</option>`).join('');
-  render();
+  render(); route();
 }
 function render() { const q = $('#q').value.trim().toLowerCase(); const L = P.filter(p => !q || p.name.toLowerCase().includes(q));
   $('#msg').hidden = !!L.length; if (!L.length) msg(P.length ? 'No products match your search.' : 'No products yet.');
@@ -146,34 +174,79 @@ function render() { const q = $('#q').value.trim().toLowerCase(); const L = P.fi
       <div class="bd"><div class="nm">${esc(p.name)}</div><div class="pr"><b>${money(p.price)}</b>${off ? `<s>${money(p.mrp)}</s><span class="off">${off}% off</span>` : ''}</div>
       ${!p.in_stock ? '<div class="oos">Out of stock</div>' : n ? `<div class="qty"><button type="button" data-d="-1" aria-label="One less">−</button><span>${n}</span><button type="button" data-d="1" aria-label="One more">+</button></div>` : '<button type="button" class="pri" data-d="1">Add to cart</button>'}</div></article>`; }).join('');
   const count = Object.values(cart).reduce((a, b) => a + b, 0); $('#cartBar').hidden = !count;
-  $('#cbCount').textContent = count + ' item' + (count === 1 ? '' : 's'); $('#cbTotal').textContent = money(sub()) + ' + delivery ' + money(ST?.shipping || 0); }
-const sub = () => Object.entries(cart).reduce((a, [id, n]) => a + n * num((P.find(p => p.id === id) || {}).price), 0);
-$('#grid').addEventListener('click', e => { const b = e.target.closest('button[data-d]'); if (!b) return; const id = b.closest('.pc').dataset.id;
+  $('#cbCount').textContent = count + ' item' + (count === 1 ? '' : 's'); $('#cbTotal').textContent = money(sub(cart)) + ' + shipping'; }
+const shipOf = (c, pay) => pay === 'prepaid' && ST?.prepaid_free_shipping ? 0 : Object.keys(c).reduce((m, id) => Math.max(m, num((P.find(p => p.id === id) || {}).shipping)), 0);
+const items = () => buyNow || cart;
+const sub = (c = items()) => Object.entries(c).reduce((a, [id, n]) => a + n * num((P.find(p => p.id === id) || {}).price), 0);
+$('#grid').addEventListener('click', e => { const open = e.target.closest('.im,.nm'); if (open) { go(open.closest('.pc').dataset.id); return; } const b = e.target.closest('button[data-d]'); if (!b) return; const id = b.closest('.pc').dataset.id;
   cart[id] = Math.max(0, Math.min(20, (cart[id] || 0) + +b.dataset.d)); if (!cart[id]) delete cart[id]; saveCart(); render(); });
 $('#q').addEventListener('input', render);
 
-function renderCart() { const ids = Object.keys(cart);
+/* ---------- product page (?s=store&p=product) ---------- */
+function go(id) { const u = new URL(location.href); if (id) u.searchParams.set('p', id); else u.searchParams.delete('p'); history.pushState(null, '', u); route(); }
+window.addEventListener('popstate', route);
+let pq = 1;
+function route() { const id = new URLSearchParams(location.search).get('p'); const p = id && P.find(x => x.id === id);
+  $('#listView').hidden = !!p; $('#pv').hidden = !p; window.scrollTo(0, 0);
+  if (!p) { document.title = (ST?.name || 'Store') + ' · Online store'; return; }
+  document.title = p.name + ' · ' + ST.name; pq = 1;
+  const pics = [...new Set([p.image, ...(p.images || [])].filter(Boolean))];
+  const off = num(p.mrp) > num(p.price) ? Math.round((1 - p.price / p.mrp) * 100) : 0;
+  $('#pv').innerHTML = `<div style="grid-column:1/-1"><button type="button" class="back" id="pvBack">← All products</button></div>
+    <div class="gal"><div class="main" id="pvMain">${pics[0] ? `<img src="${esc(imgUrl(pics[0], 900))}" alt="${esc(p.name)}">` : 'No photo'}</div>
+      ${pics.length > 1 ? `<div class="thumbs">${pics.map((u, i) => `<button type="button" data-i="${i}" aria-current="${i === 0}" aria-label="Photo ${i + 1}"><img src="${esc(imgUrl(u, 140))}" alt=""></button>`).join('')}</div>` : ''}</div>
+    <div class="pinfo db" style="padding:0;gap:14px"><h2>${esc(p.name)}</h2>
+      <div class="pr"><b>${money(p.price)}</b>${off ? `<s>${money(p.mrp)}</s><span class="off">${off}% off</span>` : ''}</div>
+      <div class="ship">🚚 Cash on delivery: shipping ${money(p.shipping)} extra${ST.prepaid ? `<br>💳 Pay by UPI: ${ST.prepaid_free_shipping ? '<span class="free">FREE shipping</span>' : 'shipping ' + money(p.shipping)}` : ''}</div>
+      ${p.in_stock ? `<div class="qty" style="width:150px"><button type="button" id="pqM" aria-label="One less">−</button><span id="pqN">1</span><button type="button" id="pqP" aria-label="One more">+</button></div>
+      <div class="acts"><button type="button" id="pvAdd">Add to cart</button><button type="button" class="pri" id="pvBuy">Buy now</button></div>` : '<div class="oos">Out of stock</div>'}
+      ${p.description ? `<h3 style="font-size:17px;margin:6px 0 0">About this product</h3><p class="desc">${esc(p.description)}</p>` : ''}</div>`;
+  $('#pvBack').onclick = () => go(null);
+  $$('.thumbs button').forEach(b => b.onclick = () => { $('#pvMain').innerHTML = `<img src="${esc(imgUrl(pics[+b.dataset.i], 900))}" alt="${esc(p.name)}">`; $$('.thumbs button').forEach(x => x.setAttribute('aria-current', x === b)); });
+  if (!p.in_stock) return;
+  const setQ = d => { pq = Math.max(1, Math.min(20, pq + d)); $('#pqN').textContent = pq; };
+  $('#pqM').onclick = () => setQ(-1); $('#pqP').onclick = () => setQ(1);
+  $('#pvAdd').onclick = () => { cart[p.id] = Math.min(20, (cart[p.id] || 0) + pq); saveCart(); render(); $('#pvAdd').textContent = 'Added ✓'; setTimeout(() => { const b = $('#pvAdd'); if (b) b.textContent = 'Add to cart'; }, 1500); };
+  $('#pvBuy').onclick = () => { buyNow = { [p.id]: pq }; openCheckout(); }; }
+const $$ = s => [...document.querySelectorAll(s)];
+
+function renderCart() { const cart = items(); const ids = Object.keys(cart);
   $('#lines').innerHTML = ids.map(id => { const p = P.find(x => x.id === id); return `<div class="line" data-id="${id}">${p.image ? `<img src="${esc(imgUrl(p.image, 120))}" alt="">` : '<span class="ph"></span>'}<div style="flex:1"><div style="font-weight:600;font-size:14px">${esc(p.name)}</div><div style="color:var(--mut);font-size:13px">${money(p.price)} × ${cart[id]}</div></div><div class="qty" style="width:110px"><button type="button" data-d="-1" aria-label="One less">−</button><span>${cart[id]}</span><button type="button" data-d="1" aria-label="One more">+</button></div></div>`; }).join('') || '<p style="margin:0;color:var(--mut)">Your cart is empty.</p>';
-  const s = sub(), sh = num(ST.shipping); $('#tot').innerHTML = `<div><span>Products</span><span>${money(s)}</span></div><div><span>Delivery</span><span>${money(sh)}</span></div><div class="big"><span>Total</span><span>${money(s + sh)}</span></div>`;
+  const pay = document.querySelector('input[name=pay]:checked')?.value || 'cod';
+  const s = sub(cart), sh = shipOf(cart, pay), codSh = shipOf(cart, 'cod');
+  $('#codNote').textContent = 'Pay when the parcel reaches you. Shipping ' + money(codSh) + ' extra.';
+  $('#tot').innerHTML = `<div><span>Products</span><span>${money(s)}</span></div><div><span>Shipping</span><span>${sh ? money(sh) : '<span class="free">FREE</span>'}</span></div><div class="big"><span>Total</span><span>${money(s + sh)}</span></div>`;
+  $('#btnPlace').textContent = pay === 'prepaid' ? 'Place order & pay ' + money(s + sh) : 'Place order';
   $('#btnPlace').disabled = !ids.length; }
-$('#lines').addEventListener('click', e => { const b = e.target.closest('button[data-d]'); if (!b) return; const id = b.closest('.line').dataset.id;
-  cart[id] = Math.max(0, Math.min(20, (cart[id] || 0) + +b.dataset.d)); if (!cart[id]) delete cart[id]; saveCart(); renderCart(); render(); });
-$('#btnCart').onclick = () => { renderCart(); $('#err').hidden = true; $('#dCart').showModal(); };
+$('#lines').addEventListener('click', e => { const b = e.target.closest('button[data-d]'); if (!b) return; const id = b.closest('.line').dataset.id; const c = items();
+  c[id] = Math.max(0, Math.min(20, (c[id] || 0) + +b.dataset.d)); if (!c[id]) delete c[id]; if (!buyNow) saveCart(); renderCart(); render(); });
+function openCheckout() { $('#preOpt').hidden = !ST.prepaid; $('#preFree').hidden = !ST.prepaid_free_shipping; if (!ST.prepaid) $('input[name=pay][value=cod]').checked = true;
+  renderCart(); $('#err').hidden = true; $('#dCart').showModal(); }
+$('#payopt').addEventListener('change', renderCart);
+$('#btnCart').onclick = () => { buyNow = null; openCheckout(); };
 $('#closeCart').onclick = () => $('#dCart').close();
+$('#dCart').addEventListener('close', () => { buyNow = null; });
 $('#c_pin').addEventListener('input', () => { const p = $('#c_pin').value.replace(/\D/g, '').slice(0, 6); $('#c_pin').value = p; const s = pinState(p); if (s) $('#c_state').value = s; });
 
 $('#fOrder').onsubmit = async e => { e.preventDefault(); const err = $('#err'); err.hidden = true;
   const phone = $('#c_phone').value.replace(/\D/g, '').slice(-10);
   if (!/^[6-9]\d{9}$/.test(phone)) { err.textContent = 'Please enter a 10-digit mobile number.'; err.hidden = false; return; }
   if (!/^[1-9]\d{5}$/.test($('#c_pin').value)) { err.textContent = 'Please enter a 6-digit pincode.'; err.hidden = false; return; }
+  const pay = document.querySelector('input[name=pay]:checked')?.value || 'cod'; const order = items();
   const b = $('#btnPlace'); b.disabled = true; b.textContent = 'Placing order…';
   const customer = { name: $('#c_name').value, phone, pincode: $('#c_pin').value, address: $('#c_addr').value, area: $('#c_area').value, landmark: $('#c_land').value, city: $('#c_city').value, district: $('#c_dist').value, state: $('#c_state').value, email: $('#c_email').value, note: $('#c_note').value };
-  const { data, error } = await sb.rpc('place_store_order', { p_slug: slug, p_customer: customer, p_items: Object.entries(cart).map(([id, qty]) => ({ id, qty })) });
-  b.disabled = false; b.textContent = 'Place order';
+  const { data, error } = await sb.rpc('place_store_order', { p_slug: slug, p_customer: customer, p_items: Object.entries(order).map(([id, qty]) => ({ id, qty })), p_pay: pay });
+  b.disabled = false; renderCart();
   if (error) { err.textContent = error.message || 'Could not place the order. Please try again.'; err.hidden = false; return; }
-  cart = {}; saveCart(); $('#dCart').close(); render();
-  $('#dNo').textContent = data.order_no; $('#dTot').textContent = money(data.total);
-  const wa = String(data.whatsapp || '').replace(/\D/g, ''); if (wa) { $('#dWa').href = 'https://wa.me/' + (wa.length === 10 ? '91' + wa : wa) + '?text=' + encodeURIComponent('Hi, I placed order ' + data.order_no + ' (' + money(data.total) + ', COD) on your online store.'); $('#dWa').hidden = false; }
+  if (buyNow) { Object.keys(buyNow).forEach(id => delete cart[id]); } else cart = {}; saveCart(); $('#dCart').close(); render(); if (!$('#pv').hidden) go(null);
+  const pre = data.pay === 'prepaid';
+  $('#dNo').textContent = data.order_no; $('#dTot').textContent = money(data.total) + (data.shipping ? ' (shipping ' + money(data.shipping) + ')' : ' (free shipping)');
+  $('#dPay').textContent = pre ? 'Pay by UPI' : 'Cash on delivery'; $('#dUpi').hidden = !pre;
+  if (pre) { $('#dAmt').textContent = money(data.total); $('#dUpiId').textContent = data.upi_id; $('#dUpiName').textContent = data.upi_name; $('#dRef').textContent = data.order_no;
+    $('#dUpiLink').href = 'upi://pay?' + new URLSearchParams({ pa: data.upi_id, pn: data.upi_name || ST.name, am: Number(data.total).toFixed(2), cu: 'INR', tn: 'Order ' + data.order_no }).toString(); }
+  const wa = String(data.whatsapp || '').replace(/\D/g, ''); $('#dWa').hidden = !wa;
+  if (wa) { $('#dWa').textContent = pre ? 'Send payment screenshot on WhatsApp' : 'Send order number on WhatsApp';
+    $('#dWa').href = 'https://wa.me/' + (wa.length === 10 ? '91' + wa : wa) + '?text=' + encodeURIComponent('Hi, I placed order ' + data.order_no + ' (' + money(data.total) + ', ' + (pre ? 'paid by UPI — screenshot attached' : 'COD') + ') on your online store.'); }
   $('#dDone').showModal(); };
 $('#dClose').onclick = () => $('#dDone').close();
 load();
