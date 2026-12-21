@@ -23,7 +23,8 @@ button:disabled{opacity:.5;cursor:default}
 .wrap{max-width:1100px;margin:0 auto;padding:0 16px}
 header{background:var(--pri);color:#fff;padding:22px 0 26px}
 header .wrap{display:flex;gap:14px;align-items:center}
-header img{height:52px;max-width:140px;object-fit:contain;background:#fff;border-radius:10px;padding:4px}
+header img{height:60px;max-width:min(240px,55vw);object-fit:contain;background:#fff;border-radius:12px;padding:6px 10px;flex:none}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 header h1{font-size:28px}header p{margin:4px 0 0;opacity:.9}
 .bar{display:flex;gap:10px;align-items:center;margin:18px 0}
 .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr))}
@@ -161,7 +162,7 @@ async function load() {
   ST = data.store; P = data.products || [];
   const t = THEMES[ST.theme] || THEMES.tekiom; const r = document.documentElement.style; r.setProperty('--pri', t[0]); r.setProperty('--acc', t[1]); r.setProperty('--accInk', t[2]);
   document.title = ST.name + ' · Online store'; $('#sName').textContent = ST.name; $('#sTag').textContent = ST.tagline || (ST.prepaid && ST.prepaid_free_shipping ? 'Cash on delivery · FREE shipping when you pay by UPI' : 'Cash on delivery all over India');
-  if (ST.logo_url) { $('#logo').src = ST.logo_url; $('#logo').alt = ST.name; $('#logo').hidden = false; }
+  if (ST.logo_url) { $('#logo').src = ST.logo_url; $('#logo').alt = ST.name; $('#logo').hidden = false; $('#logo').onerror = () => { $('#logo').hidden = true; $('#sName').classList.remove('vh'); }; if (ST.show_name === false) $('#sName').classList.add('vh'); }
   $('#foot').textContent = [ST.name, ST.address, ST.email].filter(Boolean).join(' · ');
   Object.keys(cart).forEach(id => { const p = P.find(x => x.id === id); if (!p || !p.in_stock) delete cart[id]; });
   $('#c_state').innerHTML = STATES.map(s => `<option${s === 'Kerala' ? ' selected' : ''}>${s}</option>`).join('');
