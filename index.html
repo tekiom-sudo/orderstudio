@@ -178,7 +178,7 @@ dialog::backdrop{background:#0008}
     <section data-view="orders" class="db" style="padding:0" hidden>
       <div class="row" style="justify-content:space-between;align-items:flex-end"><div><h1 style="font-size:30px">Orders</h1><p class="muted" style="margin:4px 0 0">Change status or add a tracking number right in the list. GST invoice is one tap.</p></div></div>
       <div class="pills" id="tabs"></div>
-      <div class="tbl"><table><thead><tr><th>Order</th><th>Customer</th><th>Items</th><th class="n">Amount</th><th>Payment</th><th>Status</th><th>Tracking</th><th></th></tr></thead><tbody id="oRows"></tbody></table><div class="empty" id="oEmpty" hidden>No orders here yet. Press “+ New order”.</div></div>
+      <div class="tbl"><table><thead><tr><th>Order</th><th>Customer</th><th>Items</th><th class="n">Amount</th><th>Payment</th><th>Shopify</th><th>Status</th><th>Tracking</th><th></th></tr></thead><tbody id="oRows"></tbody></table><div class="empty" id="oEmpty" hidden>No orders here yet. Press “+ New order”.</div></div>
     </section>
 
     <!-- PRODUCTS -->
@@ -224,6 +224,7 @@ dialog::backdrop{background:#0008}
           <label>Client secret<input name="client_secret" type="password" autocomplete="off"></label>
           <label class="full">…or old token (shpat_…)<input name="token" type="password" autocomplete="off"></label>
         </div>
+        <label style="flex-direction:row;align-items:center;gap:10px;font-size:15px;color:var(--ink)"><input type="checkbox" id="autoPush" style="width:22px;min-height:22px"> Send every new order to Shopify automatically</label>
         <div class="row"><button class="pri" id="shopBtn">Connect Shopify</button></div>
       </form>
     </section>
@@ -363,14 +364,14 @@ async function boot() {
   S.store = data[0].stores; S.role = data[0].role; await start();
 }
 $('#storeForm').onsubmit = async e => { e.preventDefault(); const st = $('#nsState').value;
-  const { data, error } = await sb.from('stores').insert({ name: $('#nsName').value.trim(), brand_name: $('#nsName').value.trim(), phone: $('#nsPhone').value.trim(), gstin: $('#nsGst').value.trim() || null, state_name: st, state_alpha: PROV[st] || null, default_gst_rate: num($('#nsRate').value) || 12, invoice_number_mode: 'SEQUENCE' }).select().single();
+  const { data, error } = await sb.from('stores').insert({ name: $('#nsName').value.trim(), brand_name: $('#nsName').value.trim(), phone: $('#nsPhone').value.trim(), gstin: $('#nsGst').value.trim() || null, state_name: st, state_alpha: PROV[st] || null, default_gst_rate: num($('#nsRate').value) || 12 }).select().single();
   if (error) { toast(error.message); return; }
   S.store = data; S.role = 'owner'; $('#dStore').close(); await start(); toast('Store created. Welcome to OrderStudio!'); };
 
 async function start() { $('#app').hidden = false; applyTheme(S.store.theme || 'tekiom');
   $('#stName').textContent = S.store.brand_name || S.store.name; $('#stAv').textContent = (S.store.brand_name || S.store.name || 'S').slice(0, 2).toUpperCase();
   const days = Math.ceil((new Date(S.store.trial_ends_at) - Date.now()) / 864e5); $('#stPlan').textContent = S.store.plan === 'trial' ? 'Trial · ' + Math.max(0, days) + ' days left' : S.store.plan;
-  await Promise.all([loadOrders(), loadProducts()]); go(location.hash.slice(1) || 'home'); }
+  await Promise.all([loadOrders(), loadProducts(), shopStatus()]); go(location.hash.slice(1) || 'home'); }
 
 /* ================= DATA ================= */
 async function loadOrders() { const { data, error } = await sb.from('orders').select('*, order_items(*)').eq('store_id', S.store.id).order('created_at', { ascending: false }).limit(1000);
@@ -421,6 +422,7 @@ function renderOrders() { const q = $('#q').value.trim().toLowerCase();
     <td>${esc((o.order_items || []).map(i => i.name + ' ×' + i.qty).join(', '))}</td>
     <td class="n"><b>${money(o.amount)}</b></td>
     <td><span class="chip ${o.pay_type === 'cod' ? 'c-cod' : 'c-pre'}">${o.pay_type === 'cod' ? 'COD' : 'Prepaid'}</span></td>
+    <td>${shopCell(o)}</td>
     <td><select class="st" aria-label="Status">${STATUS.map(([k, l]) => `<option value="${k}"${k === o.status ? ' selected' : ''}>${l}</option>`).join('')}</select></td>
     <td><input class="tr" value="${esc(o.tracking_no || '')}" placeholder="EK123456789IN" aria-label="Tracking number"></td>
     <td><div class="row" style="flex-wrap:nowrap"><button class="sm" data-a="inv">GST invoice</button><button class="sm ghost" data-a="edit">Edit</button></div></td></tr>`).join(''); }
@@ -431,7 +433,22 @@ $('#oRows').addEventListener('change', async e => { const tr = e.target.closest(
   const { error } = await sb.from('orders').update(patch).eq('id', o.id); if (error) { toast(error.message); return; }
   Object.assign(o, patch); toast('Saved ' + o.order_no); render(); });
 $('#oRows').addEventListener('click', e => { const b = e.target.closest('button[data-a]'); if (!b) return; const o = S.orders.find(x => x.id === b.closest('tr').dataset.id);
-  if (b.dataset.a === 'inv') openInvoice(o); if (b.dataset.a === 'edit') openOrder(o); });
+  if (b.dataset.a === 'inv') openInvoice(o); if (b.dataset.a === 'edit') openOrder(o); if (b.dataset.a === 'push') pushOne(o); });
+
+function shopCell(o) {
+  if (o.shopify_order_name) return `<span class="chip c-pre" title="Order generated in Shopify">Shopify ${esc(o.shopify_order_name)}</span>`;
+  if (pushing.has(o.id) || o.shopify_push_status === 'pushing') return '<span class="chip c-info">Sending…</span>';
+  if (!S.shop?.connected) return '<span class="muted">—</span>';
+  if (o.shopify_push_status === 'failed') return `<button class="sm" data-a="push" title="${esc(o.shopify_push_error || '')}" style="color:var(--bad)">Retry Shopify</button>`;
+  return '<button class="sm" data-a="push">To Shopify</button>'; }
+const pushing = new Set();
+async function pushOne(o, quiet) { if (o.shopify_order_name || pushing.has(o.id)) return !!o.shopify_order_name;
+  pushing.add(o.id); render();
+  try { const d = await shopCall({ action: 'push_order', order_id: o.id });
+    Object.assign(o, { shopify_order_id: d.id, shopify_order_name: d.name, shopify_push_status: 'pushed', shopify_push_error: null });
+    toast('Shopify order generated ' + d.name + ' for ' + o.order_no + (d.warn ? ' · ' + d.warn : '')); return true; }
+  catch (e) { Object.assign(o, { shopify_push_status: 'failed', shopify_push_error: e.message }); toast('Shopify: ' + e.message); return false; }
+  finally { pushing.delete(o.id); render(); } }
 
 /* ----- order form ----- */
 let F = null;
@@ -485,7 +502,8 @@ async function saveOrder(withInv) {
     else { const { data: no, error: e0 } = await sb.rpc('next_order_no', { p_store: S.store.id }); if (e0) throw e0;
       const { data, error } = await sb.from('orders').insert({ ...row, order_no: no, source: 'manual', status: 'to_ship', order_date: today() }).select('id').single(); if (error) throw error; id = data.id; }
     const { error: e3 } = await sb.from('order_items').insert(items.map(i => ({ store_id: S.store.id, order_id: id, product_id: i.product_id || null, name: i.name.trim(), qty: num(i.qty), price: num(i.price), gst_rate: num(i.gst_rate), sku: i.sku || null, compare_price: i.compare_price || null }))); if (e3) throw e3;
-    await loadOrders(); $('#dOrder').close(); render(); const o = S.orders.find(x => x.id === id); toast('Order ' + (o?.order_no || '') + ' saved');
+    const isNew = !F.id; await loadOrders(); $('#dOrder').close(); render(); const o = S.orders.find(x => x.id === id); toast('Order ' + (o?.order_no || '') + ' saved');
+    if (o && isNew && S.shop?.connected && S.store.shopify_auto_push !== false) await pushOne(o);
     if (withInv && o) openInvoice(o);
   } catch (err) { toast('Could not save: ' + (err.message || err)); }
   finally { btns.forEach(b => b.disabled = false); } }
@@ -509,7 +527,7 @@ $('#pDel').onclick = async () => { if (!editP || !confirm('Delete ' + editP.name
 
 /* ================= SETTINGS ================= */
 const SETF = ['brand_name','legal_name','gstin','phone','email','website','address','state_name','default_gst_rate','default_hsn','tax_mode','invoice_number_mode','invoice_prefix','invoice_paper','discount_display','default_shipping','logo_url','invoice_footer'];
-function renderSettings() { shopStatus(); const f = $('#setForm'); $('#setState').innerHTML = stateOpts(S.store.state_name || 'Kerala'); SETF.forEach(k => { if (f[k]) f[k].value = S.store[k] ?? ''; }); }
+function renderSettings() { shopStatus(); $('#autoPush').checked = S.store.shopify_auto_push !== false; const f = $('#setForm'); $('#setState').innerHTML = stateOpts(S.store.state_name || 'Kerala'); SETF.forEach(k => { if (f[k]) f[k].value = S.store[k] ?? ''; }); }
 $('#setForm').onsubmit = async e => { e.preventDefault(); const f = e.target, row = {};
   SETF.forEach(k => { let v = f[k].value; if (['default_gst_rate','default_shipping'].includes(k)) v = num(v); else v = String(v).trim() || null; row[k] = v; });
   row.state_alpha = PROV[row.state_name] || null; if (row.brand_name) row.name = row.brand_name; if (!row.invoice_prefix) row.invoice_prefix = 'INV';
@@ -535,6 +553,8 @@ $('#btnSync').onclick = async () => { const b = $('#btnSync'); b.disabled = true
   catch (err) { $('#syncNote').textContent = 'Shopify: ' + err.message; }
   finally { b.disabled = false; b.textContent = 'Sync from Shopify'; } };
 
+$('#autoPush').onchange = async e => { const v = e.target.checked; const { error } = await sb.from('stores').update({ shopify_auto_push: v }).eq('id', S.store.id); if (error) { toast(error.message); return; } S.store.shopify_auto_push = v; toast(v ? 'New orders will go to Shopify' : 'Auto send to Shopify is off'); };
+
 /* ================= GST INVOICE (TEKIOM Desk template) ================= */
 function onColor(hex) { const m = String(hex).replace('#', '').match(/^(..)(..)(..)$/); if (!m) return '#fff'; const [r, g, b] = m.slice(1).map(h => parseInt(h, 16) / 255).map(c => c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.45 ? '#111827' : '#ffffff'; }
 const FONTS = { Inter: "'Inter'", Poppins: "'Poppins'", Lora: "'Lora',Georgia,serif" };
@@ -544,7 +564,8 @@ function invoiceHTML(inv, o) { const s = S.store, th = s.invoice_theme || {}, a4
   const addr = [o.ship_name, o.ship_address, o.ship_post_office, o.ship_landmark, [o.ship_city, o.ship_district].filter(Boolean).join(', '), [o.ship_state, o.ship_pincode].filter(Boolean).join(' '), 'India'].filter(x => x && String(x).trim()).map(l => `<div>${esc(l)}</div>`).join('') + (o.ship_phone ? `<div style="margin-top:1mm">Tel. +91 ${esc(o.ship_phone)}</div>` : '');
   const brand = s.logo_url ? `<div style="display:flex;align-items:center;gap:2mm"><img src="${esc(s.logo_url)}" alt="${esc(s.brand_name || s.name)}" style="height:${num(s.logo_height_mm) || 14}mm;max-width:58mm;object-fit:contain">${s.logo_show_name ? `<div class="bn">${esc(s.brand_name || s.name)}</div>` : ''}</div>` : `<div class="bn">${esc(s.brand_name || s.name)}</div>`;
   const lines = (inv.lines || []).map((it, i) => { const meta = [it.sku ? 'SKU: ' + esc(it.sku) : '', it.hsn ? 'HSN: ' + esc(it.hsn) : ''].filter(Boolean).join(' · '); const cmp = num(it.compare_price) > num(it.price);
-    return `<tr class="${th.zebra && i % 2 ? 'z' : ''}"><td style="text-align:center;color:#6b7280">${i + 1}</td><td><div style="font-weight:500">${esc(it.name)}</div>${meta ? `<div style="font-size:.85em;color:#6b7280">${meta}</div>` : ''}</td><td style="text-align:right;white-space:nowrap">${cmp ? `<div style="font-size:.85em;color:#9ca3af;text-decoration:line-through">Rs. ${fmt(it.compare_price)}</div>` : ''}Rs. ${fmt(it.price)}</td><td style="text-align:right">${num(it.gst_rate).toFixed(1)}%</td><td style="text-align:center">${esc(it.qty)}</td><td style="text-align:right;white-space:nowrap;font-weight:500">Rs. ${fmt(it.total)}</td></tr>`; }).join('');
+    const img = it.image || (S.products.find(p => p.name === it.name) || {}).image_url;
+    return `<tr class="${th.zebra && i % 2 ? 'z' : ''}"><td style="text-align:center;color:#6b7280">${i + 1}</td><td><div style="display:flex;gap:2mm;align-items:flex-start">${img ? `<img src="${esc(img + (img.includes('?') ? '&' : '?') + 'width=120')}" alt="" style="width:${a4 ? 13 : 10}mm;height:${a4 ? 13 : 10}mm;object-fit:cover;border-radius:1.2mm;border:1px solid var(--inv-line);flex:none">` : ''}<div><div style="font-weight:500">${esc(it.name)}</div>${meta ? `<div style="font-size:.85em;color:#6b7280">${meta}</div>` : ''}</div></div></td><td style="text-align:right;white-space:nowrap">${cmp ? `<div style="font-size:.85em;color:#9ca3af;text-decoration:line-through">Rs. ${fmt(it.compare_price)}</div>` : ''}Rs. ${fmt(it.price)}</td><td style="text-align:right">${num(it.gst_rate).toFixed(1)}%</td><td style="text-align:center">${esc(it.qty)}</td><td style="text-align:right;white-space:nowrap;font-weight:500">Rs. ${fmt(it.total)}</td></tr>`; }).join('');
   const intra = inv.supply_type === 'intra';
   const taxRows = (inv.tax_by_rate || []).map(t => intra ? `<div><span>CGST ${(num(t.rate) / 2).toFixed(1)}%</span><span>Rs. ${fmt(num(t.tax) / 2)}</span></div><div><span>SGST ${(num(t.rate) / 2).toFixed(1)}%</span><span>Rs. ${fmt(num(t.tax) - r2(num(t.tax) / 2))}</span></div>` : `<div><span>IGST ${num(t.rate).toFixed(1)}%</span><span>Rs. ${fmt(t.tax)}</span></div>`).join('');
   const paid = inv.is_paid ? `<div style="font-weight:600;color:#111827"><span>Paid</span><span>Rs. ${fmt(inv.total)}</span></div><div><span>Balance due</span><span>Rs. 0.00</span></div>` : `<div style="font-weight:700;color:#111827"><span>Total due</span><span>Rs. ${fmt(inv.balance_due)}</span></div>`;
@@ -560,11 +581,14 @@ function invoiceHTML(inv, o) { const s = S.store, th = s.invoice_theme || {}, a4
       <div class="gt"><span>TOTAL (INR)</span><span>RS. ${fmt(inv.total)}</span></div>${paid}</div></div>
     <div class="ft"><div style="font-weight:600;color:#1f2937;margin-bottom:1mm">${esc(s.invoice_footer || 'Thank you for shopping with us!')}</div><b>${esc(s.legal_name || s.brand_name || s.name)}</b><div>${esc(s.address || '')}</div><div>${esc([s.email, s.website].filter(Boolean).join(' · '))}</div></div></div>`; }
 
-async function openInvoice(o) { const { data: inv, error } = await sb.rpc('create_invoice', { p_order: o.id }); if (error) { toast('Invoice: ' + error.message); return; }
+async function openInvoice(o) { if (!o.invoice_no && !o.shopify_order_name && S.shop?.connected && S.store.invoice_number_mode === 'SHOPIFY') await pushOne(o);
+  const { data: inv, error } = await sb.rpc('create_invoice', { p_order: o.id }); if (error) { toast('Invoice: ' + error.message); return; }
   o.invoice_no = inv.invoice_no; render(); $('#invMount').innerHTML = invoiceHTML(inv, o); $('#printArea').innerHTML = invoiceHTML(inv, o);
   $('#pageSize').textContent = `@media print{@page{size:${S.store.invoice_paper === 'A4' ? 'A4' : 'A5'} portrait;margin:0}}`;
   $('#dInv').dataset.name = 'INV ' + String(inv.invoice_no).replace(/[^\w-]/g, '_'); $('#dInv').showModal(); }
-$('#invPrint').onclick = () => { const t = document.title; document.title = $('#dInv').dataset.name || t; $('#dInv').close(); setTimeout(() => { window.print(); document.title = t; }, 50); };
+$('#invPrint').onclick = async () => { const t = document.title; document.title = $('#dInv').dataset.name || t; $('#dInv').close();
+  await Promise.all([...$$('#printArea img')].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; setTimeout(r, 4000); })));
+  window.print(); document.title = t; };
 
 /* ================= START ================= */
 sb.auth.getSession().then(({ data }) => { if (!data.session) showAuth(); });
