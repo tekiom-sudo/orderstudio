@@ -299,7 +299,7 @@ label.chk{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:va
         </div>
         <h2 style="margin-top:8px">Tracking page</h2>
         <label>Tracking page link<input name="tracking_url" type="url" placeholder="https://…"></label>
-        <p class="muted" style="margin:0">Opens when you click a tracking number in Orders. If the page accepts the number in its link, write <b>{n}</b> where the number goes. Without {n}, the number is copied so you can paste it on the page.</p>
+        <p class="muted" style="margin:0">Opens when you click a tracking number in Orders. If the page accepts the number in its link, write <b>{n}</b> where the number goes. Without {n}, the number is copied so you can paste it on the page.<br>India Post self-service portal: use <b>https://app.indiapost.gov.in/customer-selfservice/track</b>. With the OrderStudio Chrome extension, the number is filled in for you.</p>
         <h2 style="margin-top:8px">Packing slip</h2>
         <div class="f2">
           <label class="full">Contract line<input name="slip_contract_line" placeholder="INDIAPOST PARCEL CONTRACTUAL : …"></label>
@@ -592,7 +592,8 @@ function trackCell(o) { if (!o.tracking_no) return '<input class="tr" placeholde
   const u = trackUrl(o.tracking_no), n = esc(o.tracking_no);
   return `<div class="row" style="flex-wrap:nowrap;gap:4px"><a class="trk" ${u ? `href="${esc(u)}" target="_blank" rel="noopener"` : 'href="#settings"'} data-n="${n}" title="Open tracking page">${n}</a><button class="sm ghost" data-a="trk" aria-label="Change tracking number ${n}" title="Change">✎</button></div>`; }
 const trackTpl = () => /^https?:\/\//i.test(S.store.tracking_url || '') ? S.store.tracking_url : '';
-const trackUrl = n => trackTpl().replaceAll('{n}', encodeURIComponent(n));
+// India Post self-service page: the number travels after "#", where the OrderStudio Chrome extension picks it up
+const trackUrl = n => { const t = trackTpl(), e = encodeURIComponent(n); return /^https:\/\/app\.indiapost\.gov\.in\/customer-selfservice\/track\/?$/i.test(t) ? t + '#os=' + e : t.replaceAll('{n}', e); };
 function shownOrders() { const q = $('#q').value.trim().toLowerCase();
   const base = S.orders.filter(o => { const d = ymd(o.created_at); return (!FL.from || d >= FL.from) && (!FL.to || d <= FL.to) && (!q || [o.order_no, o.shopify_order_name, o.ship_name, o.ship_phone, o.ship_pincode, o.tracking_no, o.invoice_no, o.ship_city, o.ship_district].join(' ').toLowerCase().includes(q)); });
   return { base, list: base.filter(o => S.tab === 'all' || o.status === S.tab).sort(SORT[FL.sort]) }; }
@@ -642,7 +643,7 @@ $('#oRows').addEventListener('change', e => { const tr = e.target.closest('tr');
 $('#oRows').addEventListener('click', async e => {
   const a = e.target.closest('a.trk'); if (a) { const n = a.dataset.n;
     if (!trackTpl()) { e.preventDefault(); go('settings'); $('#setForm').tracking_url.focus(); toast('Add your tracking page link here first'); return; }
-    if (!trackTpl().includes('{n}')) navigator.clipboard?.writeText(n).then(() => toast(n + ' copied. Paste it on the tracking page.'), () => {}); return; }
+    if (!trackTpl().includes('{n}')) navigator.clipboard?.writeText(n).then(() => toast(n + ' copied, in case you need to paste it'), () => {}); return; }
   const b = e.target.closest('button[data-a]'); if (!b) return; const o = S.orders.find(x => x.id === b.closest('tr').dataset.id);
   if (b.dataset.a === 'inv') openInvoice(o); if (b.dataset.a === 'edit') openOrder(o); if (b.dataset.a === 'push') pushOne(o); if (b.dataset.a === 'paid') markPaid(o); if (b.dataset.a === 'trk') openFulfil([o]); });
 
