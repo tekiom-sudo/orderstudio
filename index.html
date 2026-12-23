@@ -58,6 +58,9 @@ button:disabled{opacity:.5;cursor:default}
 .stat{text-align:left;border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:4px;background:var(--card)}
 .stat b{font:700 28px 'Space Grotesk',sans-serif}
 .pills{display:flex;gap:6px;flex-wrap:wrap}
+#dCod .tbl{max-height:44vh;overflow:auto}#dCod td,#dCod th{padding:8px 10px;font-size:13.5px}#dCod td:nth-child(2){white-space:nowrap}#dCod tr.x td{color:var(--mut)}
+#cbDrop{border:2px dashed var(--line,#cde);border-radius:14px;padding:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}#cbDrop.over{background:var(--soft)}
+.cstep{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 14px;border-radius:12px;background:var(--soft)}.cstep button{min-width:190px}.cstep .chk{flex:1 1 260px;margin:0}
 .pills button{min-height:36px;border-radius:18px;font-size:13px}
 .pills button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .tbl{overflow-x:auto;border:1px solid var(--line);border-radius:16px;background:var(--card)}
@@ -206,7 +209,7 @@ label.chk{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:va
 
     <!-- ORDERS -->
     <section data-view="orders" class="db" style="padding:0" hidden>
-      <div class="row" style="justify-content:space-between;align-items:flex-end"><div><h1 style="font-size:30px">Orders</h1><p class="muted" style="margin:4px 0 0" id="oSync">Tick orders to print, fulfil, cancel or delete them together.</p></div><div class="row"><button id="btnOImp" hidden>Get orders from Shopify</button><button class="acc" id="btnOSync" hidden>Sync with Shopify</button></div></div>
+      <div class="row" style="justify-content:space-between;align-items:flex-end"><div><h1 style="font-size:30px">Orders</h1><p class="muted" style="margin:4px 0 0" id="oSync">Tick orders to print, fulfil, cancel or delete them together.</p></div><div class="row"><button id="btnCod">Upload COD bill</button><button id="btnOImp" hidden>Get orders from Shopify</button><button class="acc" id="btnOSync" hidden>Sync with Shopify</button></div></div>
       <div class="pills" id="tabs"></div>
       <div class="flt"><label>From date<input type="date" id="fFrom"></label><label>To date<input type="date" id="fTo"></label>
         <label>Sort by<select id="fSort"><option value="new">Date: newest first</option><option value="old">Date: oldest first</option><option value="hi">Order no: high to low</option><option value="lo">Order no: low to high</option></select></label>
@@ -458,6 +461,24 @@ label.chk{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:va
     <div class="row"><button class="pri" id="iGo">Get orders</button><button type="button" id="iClose" data-close>Close</button></div></div>
 </form></dialog>
 
+<!-- ============ INDIA POST COD BILLS (EXCEL) ============ -->
+<dialog id="dCod" style="width:min(1040px,97vw)">
+  <div class="dh"><h2>India Post COD bills</h2></div>
+  <div class="db">
+    <div id="cbDrop"><button type="button" class="pri" id="cbPick">Choose Excel files</button><span class="muted">You can choose many files together, or drop them here. Orders are found by article (tracking) number.</span><input type="file" id="cbFile" accept=".xlsx,.csv" multiple hidden></div>
+    <p id="cbErr" style="margin:0;color:var(--bad)" role="alert"></p>
+    <div id="cbBody" class="db" style="padding:0" hidden>
+      <div id="cbFiles" class="muted" style="font-size:13.5px"></div>
+      <div class="pills" id="cbTabs" role="group" aria-label="Show"></div>
+      <div id="cbMiss" class="cstep" hidden><span id="cbMissT" style="flex:1 1 300px"></span><button type="button" class="sm" id="cbGet" style="min-width:0">Get orders from Shopify</button></div>
+      <div class="tbl"><table><thead><tr><th><input type="checkbox" class="ck" id="cbAll" aria-label="Select all"></th><th>Article</th><th>Order</th><th class="n">COD in file</th><th class="n">Order amount</th><th>Status now</th><th>Result</th></tr></thead><tbody id="cbRows"></tbody></table></div>
+      <div class="cstep"><button type="button" id="cbGo1"></button><label class="chk" id="cbS1W"><input type="checkbox" id="cbS1" checked> <span>Also in Shopify. This cannot be undone from here. If “Delivered” emails are on in Shopify, customers get one.</span></label></div>
+      <div class="cstep"><button type="button" id="cbGo2"></button><label class="chk" id="cbS2W"><input type="checkbox" id="cbS2"> <span>Also change to Paid in Shopify. Leave it unticked to keep Payment pending there.</span></label></div>
+    </div>
+    <p id="cbMsg" style="margin:0" role="status"></p>
+    <div class="row"><button type="button" id="cbClose">Close</button><button type="button" class="ghost" id="cbReset" hidden>Start again</button></div>
+  </div></dialog>
+
 <!-- ============ CANCEL / DELETE ============ -->
 <dialog id="dAct" style="width:min(520px,96vw)"><form id="xForm" method="dialog">
   <div class="dh"><h2 id="xTitle"></h2></div>
@@ -618,7 +639,7 @@ const trackUrl = n => { const t = trackTpl(), e = encodeURIComponent(n); return 
 const codDue = o => o.pay_type === 'cod' && !o.cod_received && o.status === 'delivered';   // money is due only once the parcel is delivered
 const inTab = (o, k) => k === 'all' || (k === 'cod' ? codDue(o) : o.status === k);
 function shownOrders() { const q = $('#q').value.trim().toLowerCase();
-  const base = S.orders.filter(o => { const d = ymd(o.created_at); return (!FL.from || d >= FL.from) && (!FL.to || d <= FL.to) && (!q || [o.order_no, o.shopify_order_name, o.ship_name, o.ship_phone, o.ship_pincode, o.tracking_no, o.invoice_no, o.ship_city, o.ship_district].join(' ').toLowerCase().includes(q)); });
+  const base = S.orders.filter(o => { const d = ymd(o.created_at); return (!FL.from || d >= FL.from) && (!FL.to || d <= FL.to) && (!q || [o.order_no, o.shopify_order_name, o.ship_name, o.ship_phone, o.ship_pincode, o.tracking_no, o.invoice_no, o.cod_bill_no, o.ship_city, o.ship_district].join(' ').toLowerCase().includes(q)); });
   return { base, list: base.filter(o => inTab(o, S.tab)).sort(SORT[FL.sort]) }; }
 function renderOrders() { const { base, list: L } = shownOrders();
   $('#tabs').innerHTML = [...STATUS, ['cod','COD to collect'], ['all','All']].map(([k, l]) => `<button type="button" data-t="${k}" aria-pressed="${k === S.tab}">${l} ${base.filter(o => inTab(o, k)).length}</button>`).join('');
@@ -632,7 +653,7 @@ function renderOrders() { const { base, list: L } = shownOrders();
     <td><b>${esc(o.ship_name)}</b>${o.source === 'store' ? ' <span class="chip c-info">Online store</span>' : ''}<div class="muted">${esc([o.ship_city || o.ship_district, o.ship_pincode].filter(Boolean).join(' · '))} · ${esc(o.ship_phone || '')}</div></td>
     <td>${esc((o.order_items || []).map(i => i.name + ' ×' + i.qty).join(', '))}</td>
     <td class="n"><b>${money(o.amount)}</b></td>
-    <td><span class="chip ${o.pay_type === 'cod' ? 'c-cod' : 'c-pre'}">${o.pay_type === 'cod' ? 'COD' : 'Prepaid'}</span>${o.payment_status === 'pending' ? '<div style="margin-top:4px"><span class="chip c-bad">UPI to verify</span> <button class="sm" data-a="paid">Mark paid</button></div>' : ''}${codDue(o) ? '<div style="margin-top:4px"><button class="sm" data-a="cod" style="white-space:nowrap">COD received</button></div>' : o.pay_type === 'cod' && o.cod_received && o.status === 'delivered' ? `<div style="margin-top:4px"><span class="chip c-pre">Received</span>${o.shopify_financial_status === 'PAID' ? '' : ' <button class="sm ghost" data-a="uncod">Undo</button>'}</div>` : ''}</td>
+    <td><span class="chip ${o.pay_type === 'cod' ? 'c-cod' : 'c-pre'}">${o.pay_type === 'cod' ? 'COD' : 'Prepaid'}</span>${o.payment_status === 'pending' ? '<div style="margin-top:4px"><span class="chip c-bad">UPI to verify</span> <button class="sm" data-a="paid">Mark paid</button></div>' : ''}${codDue(o) ? '<div style="margin-top:4px"><button class="sm" data-a="cod" style="white-space:nowrap">COD received</button></div>' : o.pay_type === 'cod' && o.cod_received && o.status === 'delivered' ? `<div style="margin-top:4px"><span class="chip c-pre"${o.cod_bill_no ? ` title="Bill ${esc(o.cod_bill_no)}"` : ''}>Received</span>${o.shopify_financial_status === 'PAID' ? '' : ' <button class="sm ghost" data-a="uncod">Undo</button>'}</div>` : ''}</td>
     <td>${shopCell(o)}</td>
     <td><select class="st" aria-label="Status">${STATUS.map(([k, l]) => `<option value="${k}"${k === o.status ? ' selected' : ''}>${l}</option>`).join('')}</select></td>
     <td>${trackCell(o)}</td>
@@ -714,7 +735,7 @@ function openCod(L, picked = L.length) { if (!L.length) { toast('No COD money is
   $('#xText').textContent = `${money(L.reduce((a, o) => a + num(o.amount), 0))} for ` + L.slice(0, 8).map(o => o.order_no).join(', ') + (n > 8 ? ` and ${n - 8} more` : '') + '. It leaves “COD to collect”.' + (skip ? ` ${skip} other selected ${skip === 1 ? 'order is' : 'orders are'} not delivered COD orders waiting for money, so nothing changes there.` : '');
   $('#xShopW').hidden = !linked.length; $('#xShop').checked = false; $('#xShopT').textContent = linked.length ? `Also change ${linked.length === 1 ? linked[0].shopify_order_name : linked.length + ' orders'} to Paid in Shopify. This cannot be undone from here. Leave it unticked to keep Payment pending there.` : '';
   $('#xErr').textContent = ''; $('#dAct').showModal(); }
-async function undoCod(o) { const patch = { cod_received: false, cod_received_at: null }; const { error } = await sb.from('orders').update(patch).eq('id', o.id); if (error) { toast(error.message); return; } Object.assign(o, patch); render(); toast(o.order_no + ' is back in COD to collect'); }
+async function undoCod(o) { const patch = { cod_received: false, cod_received_at: null, ...('cod_bill_no' in o ? { cod_bill_no: null } : {}) }; const { error } = await sb.from('orders').update(patch).eq('id', o.id); if (error) { toast(error.message); return; } Object.assign(o, patch); render(); toast(o.order_no + ' is back in COD to collect'); }
 $('#xForm').onsubmit = async e => { e.preventDefault(); const { kind, L } = act, ids = L.map(o => o.id), b = $('#xGo'); b.disabled = true;
   try {
     if (kind === 'del') { for (let i = 0; i < ids.length; i += 100) { const { error } = await sb.from('orders').delete().in('id', ids.slice(i, i + 100)); if (error) throw error; }
@@ -768,7 +789,92 @@ $('#iForm').onsubmit = async e => { e.preventDefault(); const f = $('#iFrom').va
     else toast('Stopped. ' + added + ' orders added.'); }
   catch (err) { $('#iMsg').textContent = added ? added + ' orders were added before it stopped. Press Get orders to continue.' : '';
     $('#iErr').textContent = /unknown action/i.test(err.message) ? 'Deploy the new index.ts in Supabase first.' : err.message.replace(/ Then press Retry:.*$/, ''); if (run !== iRun) toast('Shopify: ' + $('#iErr').textContent); }
-  finally { lock(false); if (added || linked) { await loadOrders(); Object.assign(FL, { from: f, to: t, pre: '' }); S.tab = 'all'; render(); } } };
+  finally { lock(false); if (added || linked) { await loadOrders(); if ($('#dCod').open) cbDraw(); Object.assign(FL, { from: f, to: t, pre: '' }); S.tab = 'all'; render(); } } };
+
+/* ----- India Post COD bills: Excel → delivered → COD received ----- */
+// a small .xlsx reader: an .xlsx file is a zip with XML inside
+async function unzip(buf) { const v = new DataView(buf), u8 = new Uint8Array(buf), out = {}; let e = buf.byteLength - 22;
+  while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--; if (e < 0) throw new Error('not an .xlsx file. In Excel, use Save As → Excel Workbook (.xlsx)');
+  let p = v.getUint32(e + 16, true);
+  for (let n = v.getUint16(e + 10, true); n--;) { const how = v.getUint16(p + 10, true), size = v.getUint32(p + 20, true), nl = v.getUint16(p + 28, true), at = v.getUint32(p + 42, true), name = new TextDecoder().decode(u8.subarray(p + 46, p + 46 + nl));
+    p += 46 + nl + v.getUint16(p + 30, true) + v.getUint16(p + 32, true); if (!/^xl\/(sharedStrings|worksheets\/[^/]+)\.xml$/.test(name)) continue;
+    const s = at + 30 + v.getUint16(at + 26, true) + v.getUint16(at + 28, true), raw = u8.subarray(s, s + size);
+    out[name] = how ? await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text() : new TextDecoder().decode(raw); }
+  return out; }
+async function readSheets(file) { if (file.size > 15e6) throw new Error('the file is too big');
+  if (/\.csv$/i.test(file.name)) return [(await file.text()).replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim()).map(l => (l.match(/("([^"]|"")*"|[^,]*)(,|$)/g) || []).map(c => c.replace(/,$/, '').replace(/^"|"$/g, '').replace(/""/g, '"').trim()))];
+  const z = await unzip(await file.arrayBuffer()), xml = s => new DOMParser().parseFromString(s, 'application/xml'), txt = n => [...n.getElementsByTagNameNS('*', 't')].map(t => t.textContent).join('');
+  const shared = z['xl/sharedStrings.xml'] ? [...xml(z['xl/sharedStrings.xml']).getElementsByTagNameNS('*', 'si')].map(txt) : [];
+  return Object.keys(z).filter(k => /worksheets/.test(k)).sort().map(k => [...xml(z[k]).getElementsByTagNameNS('*', 'row')].map(r => { const out = []; let i = 0;
+    for (const c of r.getElementsByTagNameNS('*', 'c')) { const ref = (c.getAttribute('r') || '').match(/^[A-Z]+/); if (ref) i = [...ref[0]].reduce((a, ch) => a * 26 + ch.charCodeAt(0) - 64, 0) - 1;
+      const t = c.getAttribute('t'), val = c.getElementsByTagNameNS('*', 'v')[0]?.textContent ?? ''; out[i++] = (t === 's' ? shared[+val] || '' : t === 'inlineStr' ? txt(c) : val).trim(); }
+    return Array.from(out, x => x ?? ''); })); }
+const artNo = s => String(s || '').replace(/[^a-z0-9]/gi, '').toUpperCase();
+function billDate(s) { let m = String(s || '').match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/); if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`; m = String(s || '').match(/^\d{4}-\d\d-\d\d/); if (m) return m[0];
+  return +s > 30000 && +s < 80000 ? new Date(Math.round((+s - 25569) * 864e5)).toISOString().slice(0, 10) : ''; }
+async function readBill(file) { for (const rows of await readSheets(file)) { const key = c => String(c).toLowerCase().replace(/[^a-z]/g, '');
+    const h = rows.findIndex(r => r.some(c => /^article(number|no)$/.test(key(c)))); if (h < 0) continue; const H = rows[h].map(key), col = re => H.findIndex(x => re.test(x));
+    const a = col(/^article(number|no)$/), v = col(/^cod(value|amount)$/), d = col(/^deliver(y|ed)(date)$/), b = col(/^codinvoice(number|no)$/), bd = col(/^billdate$/); if (v < 0) throw new Error('there is no cod_value column');
+    const L = rows.slice(h + 1).filter(r => artNo(r[a]).length > 8).map(r => ({ no: artNo(r[a]), cod: num(String(r[v]).replace(/,/g, '')), date: billDate(r[d]), bill: String(r[b] || '').trim() || file.name, billDate: billDate(r[bd]) }));
+    if (!L.length) throw new Error('there are no articles in it'); return { name: file.name, rows: L }; }
+  throw new Error('there is no article_number column'); }
+
+const CB = { files: [], off: new Set(), on: new Set(), now: new Set(), err: new Map(), tab: 'all', busy: false };
+const dmy = s => s ? s.split('-').reverse().join('-') : '';
+function cbList() { const by = new Map(), seen = new Map(), out = []; S.orders.forEach(o => { const n = artNo(o.tracking_no); if (n) by.set(n, [...(by.get(n) || []), o]); });
+  CB.files.forEach((f, fi) => f.rows.forEach((r, ri) => { const x = { ...r, id: fi + '-' + ri, kind: 'ready', note: '' }, first = seen.get(r.no), hit = by.get(r.no) || [], live = hit.filter(o => o.status !== 'cancelled'), o = x.o = (live.length ? live : hit)[0]; out.push(x);
+    if (first) { x.kind = 'dup'; x.note = 'Duplicate: also in ' + (first.fi === fi ? 'row ' + (first.ri + 2) + ' of the same file' : first.name + (first.bill === r.bill ? ' (the same bill)' : '')); return; }
+    seen.set(r.no, { fi, ri, name: f.name, bill: r.bill });
+    if (!o) { x.kind = 'miss'; x.note = 'Not in OrderStudio'; return; }
+    if (o.cod_received && o.status === 'delivered') { if (CB.now.has(o.id)) { x.kind = 'done'; x.note = 'COD received'; } else { x.kind = 'dup'; x.note = 'Duplicate: already received' + (o.cod_received_at ? ' on ' + new Date(o.cod_received_at).toLocaleDateString('en-IN') : '') + (o.cod_bill_no ? (o.cod_bill_no === r.bill ? ', same bill' : ', in bill ' + o.cod_bill_no) : ''); } return; }
+    if (live.length > 1) { x.kind = 'check'; x.stop = true; x.note = 'This number is on ' + live.length + ' orders: ' + live.map(y => y.order_no).join(', '); return; }
+    if (['cancelled', 'returned'].includes(o.status)) { x.kind = 'check'; x.stop = true; x.note = 'The order is ' + o.status + ' here'; return; }
+    if (o.pay_type !== 'cod') { x.kind = 'check'; x.stop = true; x.note = 'The order is Prepaid here'; return; }
+    if (Math.abs(num(o.amount) - r.cod) > 0.99) { x.kind = 'check'; x.note = 'Amount is different by ' + money(Math.abs(num(o.amount) - r.cod)) + '. Tick it if this is right.'; }
+    x.pick = x.kind === 'ready' ? !CB.off.has(r.no) : CB.on.has(r.no); if (CB.err.has(o.id)) x.err = CB.err.get(o.id); }));
+  return out; }
+const cbTodo = L => { const P = L.filter(x => x.pick); return { a: P.filter(x => x.o.status !== 'delivered'), b: P.filter(x => x.o.status === 'delivered' && !x.o.cod_received) }; };
+function cbDraw() { const L = cbList(), has = CB.files.length > 0, cnt = k => L.filter(x => x.kind === k).length, sum = A => money(A.reduce((t, x) => t + x.cod, 0)); $('#cbBody').hidden = $('#cbReset').hidden = !has; if (!has) return;
+  $('#cbPick').textContent = 'Add more files';
+  $('#cbFiles').innerHTML = CB.files.map((f, i) => { const same = CB.files.findIndex(g => g.rows[0].bill === f.rows[0].bill); return `<div><b>${esc(f.name)}</b> · ${f.rows.length} articles · ${sum(f.rows)}${f.rows[0].billDate ? ' · bill date ' + esc(dmy(f.rows[0].billDate)) : ''}${same < i ? ' <span class="chip c-bad">Duplicate bill</span>' : ''}</div>`; }).join('');
+  const T = [['all','All',L.length],['ready','Ready',cnt('ready')],['done','Finished',cnt('done')],['dup','Duplicate',cnt('dup')],['check','Please check',cnt('check')],['miss','Not found',cnt('miss')]].filter(t => t[0] === 'all' || t[2]); if (!T.some(t => t[0] === CB.tab)) CB.tab = 'all';
+  $('#cbTabs').innerHTML = T.map(([k, l, n]) => `<button type="button" data-t="${k}" aria-pressed="${k === CB.tab}">${l} ${n}</button>`).join('');
+  const miss = L.filter(x => x.kind === 'miss'); $('#cbMiss').hidden = !miss.length; $('#cbMissT').textContent = `${miss.length} article${miss.length === 1 ? ' is' : 's are'} not in OrderStudio. If they are older orders, get those dates from Shopify and they will be matched here.`; $('#cbGet').hidden = !S.shop?.connected;
+  const chip = { ready: 'c-info', done: 'c-pre', dup: 'c-bad', check: 'c-cod', miss: 'c-grey' }, V = L.filter(x => CB.tab === 'all' || x.kind === CB.tab), can = V.filter(x => x.pick !== undefined);
+  $('#cbRows').innerHTML = V.map(x => { const o = x.kind === 'miss' ? null : x.o, st = o && STATUS.find(s => s[0] === o.status);
+    return `<tr data-no="${esc(x.no)}"${x.pick === undefined && x.kind !== 'done' ? ' class="x"' : ''}><td>${x.pick === undefined ? '' : `<input type="checkbox" class="ck" aria-label="Select ${esc(x.no)}"${x.pick ? ' checked' : ''}${CB.busy ? ' disabled' : ''}>`}</td><td><b>${esc(x.no)}</b><div class="muted">${x.date ? 'Delivered ' + esc(dmy(x.date)) : ''}</div></td><td>${o ? `<b>${esc(o.order_no)}</b><div class="muted">${esc(o.ship_name)}</div>` : '–'}</td><td class="n">${money(x.cod)}</td><td class="n">${o ? money(o.amount) : '–'}</td><td>${st ? `<span class="chip ${st[2]}">${st[1]}</span>` : '–'}</td><td>${x.err ? `<span style="color:var(--bad)">${esc(x.err)}</span>` : x.note ? `<span class="chip ${chip[x.kind]}" style="white-space:normal">${esc(x.note)}</span>` : o.status === 'delivered' ? 'Ready for COD received' : 'Ready to mark delivered'}</td></tr>`; }).join('');
+  const all = $('#cbAll'), on = can.filter(x => x.pick).length; all.disabled = CB.busy || !can.length; all.checked = on > 0 && on === can.length; all.indeterminate = on > 0 && on < can.length;
+  const { a, b } = cbTodo(L), one = $('#cbGo1'), two = $('#cbGo2'); one.disabled = CB.busy || !a.length; two.disabled = CB.busy || !b.length; one.className = a.length ? 'pri' : ''; two.className = !a.length && b.length ? 'pri' : '';
+  one.textContent = a.length ? `1. Mark ${a.length} delivered` : '1. Delivered: nothing left'; two.textContent = b.length ? `2. COD received: ${b.length} · ${sum(b)}` : '2. COD received';
+  $('#cbS1W').hidden = !a.some(x => inShop(x.o)); $('#cbS2W').hidden = !b.some(x => inShop(x.o)); ['#cbPick','#cbReset','#cbClose','#cbS1','#cbS2','#cbGet'].forEach(s => $(s).disabled = CB.busy); }
+async function cbAdd(files) { const bad = []; $('#cbErr').textContent = $('#cbMsg').textContent = '';
+  if (S.orders.length && !('cod_bill_no' in S.orders[0])) { $('#cbErr').textContent = 'Run the part 13 SQL in Supabase first, then reload this page.'; return; }
+  for (const f of files) { try { CB.files.push(await readBill(f)); } catch (err) { bad.push(f.name + ': ' + err.message); } }
+  if (bad.length) $('#cbErr').textContent = 'Could not read ' + bad.join(' · '); cbDraw(); }
+// three at a time: quick enough for a long bill, and well inside Shopify's limit
+async function cbRun(L, label, work) { CB.busy = true; CB.err.clear(); let i = 0, n = 0, stop = ''; cbDraw(); const step = () => $('#cbMsg').textContent = `${label} ${n} of ${L.length}… Keep this page open.`; step();
+  await Promise.all([1, 2, 3].map(async () => { while (i < L.length && !stop) { const x = L[i++];
+    try { await work(x); n++; step(); } catch (err) { const m = /unknown action/i.test(err.message) ? 'Deploy the new index.ts in Supabase first' : err.message; CB.err.set(x.o.id, m); if (/^Check 16|^NEED_SCOPE|Deploy the new/.test(m)) stop = m; } } }));
+  CB.busy = false; $('#cbMsg').textContent = `${n} of ${L.length} done.` + (stop ? ' Stopped: ' + stop : CB.err.size ? ' The others show the reason in the list.' : ''); cbDraw(); render(); }
+const cbSave = async (o, patch) => { const { error } = await sb.from('orders').update(patch).eq('id', o.id); if (error) throw error; Object.assign(o, patch); };
+$('#cbGo1').onclick = () => { const { a } = cbTodo(cbList()), shop = $('#cbS1').checked; cbRun(a, 'Marking delivered:', async x => { const at = x.date ? x.date + 'T12:00:00+05:30' : null, on = at ? { delivered_at: new Date(at).toISOString() } : {};
+  if (shop && inShop(x.o)) { Object.assign(x.o, (await shopCall({ action: 'deliver_order', order_id: x.o.id, delivered_at: at })).patch); if (at) await cbSave(x.o, on); } else await cbSave(x.o, { status: 'delivered', ...on }); }); };
+$('#cbGo2').onclick = () => { const { b } = cbTodo(cbList()), shop = $('#cbS2').checked; cbRun(b, 'COD received:', async x => {
+  if (shop && inShop(x.o)) { const d = await shopCall({ action: 'cod_received', order_id: x.o.id }); await cbSave(x.o, { cod_bill_no: x.bill }); Object.assign(x.o, d.patch); } else await cbSave(x.o, { cod_received: true, cod_received_at: new Date().toISOString(), cod_bill_no: x.bill });
+  CB.now.add(x.o.id); }); };
+const cbClear = () => { CB.files = []; ['off', 'on', 'now', 'err'].forEach(k => CB[k].clear()); CB.tab = 'all'; $('#cbErr').textContent = $('#cbMsg').textContent = ''; $('#cbPick').textContent = 'Choose Excel files'; $('#cbS1').checked = true; $('#cbS2').checked = false; cbDraw(); };
+$('#btnCod').onclick = () => { cbClear(); $('#dCod').showModal(); };
+$('#cbPick').onclick = () => $('#cbFile').click(); $('#cbReset').onclick = cbClear; $('#cbClose').onclick = () => $('#dCod').close();
+$('#cbFile').onchange = async e => { const L = [...e.target.files]; e.target.value = ''; await cbAdd(L); };
+$('#dCod').addEventListener('cancel', e => { if (CB.busy && e.target === $('#dCod')) e.preventDefault(); });
+$('#dCod').addEventListener('dragover', e => { e.preventDefault(); $('#cbDrop').classList.add('over'); }); $('#dCod').addEventListener('dragleave', () => $('#cbDrop').classList.remove('over'));
+$('#dCod').addEventListener('drop', e => { e.preventDefault(); $('#cbDrop').classList.remove('over'); if (!CB.busy) cbAdd([...e.dataTransfer.files]); });
+$('#cbTabs').onclick = e => { const b = e.target.closest('button'); if (b) { CB.tab = b.dataset.t; cbDraw(); } };
+const cbTick = (x, v) => { if (x.kind === 'ready') CB.off[v ? 'delete' : 'add'](x.no); else CB.on[v ? 'add' : 'delete'](x.no); };
+$('#cbRows').onchange = e => { const x = cbList().find(y => y.no === e.target.closest('tr').dataset.no && y.pick !== undefined); if (x) cbTick(x, e.target.checked); cbDraw(); };
+$('#cbAll').onchange = e => { cbList().filter(x => x.pick !== undefined && (CB.tab === 'all' || x.kind === CB.tab)).forEach(x => cbTick(x, e.target.checked && (x.kind === 'ready' || CB.tab === 'check'))); cbDraw(); };   // a different amount is never ticked from “All”
+$('#cbGet').onclick = () => { const D = cbList().filter(x => x.kind === 'miss').map(x => x.date || x.billDate).filter(Boolean).sort(); $('#btnOImp').click(); if (D.length) { iPick('custom'); const d = new Date(D[0] + 'T00:00:00'); d.setDate(d.getDate() - 30); $('#iFrom').value = ymd(d); $('#iTo').value = D[D.length - 1]; } };
+$('#dImp').addEventListener('close', () => { if ($('#dCod').open) cbDraw(); });
 
 async function markPaid(o) { if (!confirm('Did you receive ' + money(o.amount) + ' for ' + o.order_no + ' in your bank / UPI app?')) return;
   try { if (o.shopify_order_id) { const d = await shopCall({ action: 'mark_paid', order_id: o.id }); if (d.warn) toast(d.warn); }
