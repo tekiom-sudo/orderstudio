@@ -206,7 +206,7 @@ label.chk{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:va
 
     <!-- ORDERS -->
     <section data-view="orders" class="db" style="padding:0" hidden>
-      <div class="row" style="justify-content:space-between;align-items:flex-end"><div><h1 style="font-size:30px">Orders</h1><p class="muted" style="margin:4px 0 0" id="oSync">Tick orders to print, fulfil, cancel or delete them together.</p></div><button class="acc" id="btnOSync" hidden>Sync with Shopify</button></div>
+      <div class="row" style="justify-content:space-between;align-items:flex-end"><div><h1 style="font-size:30px">Orders</h1><p class="muted" style="margin:4px 0 0" id="oSync">Tick orders to print, fulfil, cancel or delete them together.</p></div><div class="row"><button id="btnOImp" hidden>Get orders from Shopify</button><button class="acc" id="btnOSync" hidden>Sync with Shopify</button></div></div>
       <div class="pills" id="tabs"></div>
       <div class="flt"><label>From date<input type="date" id="fFrom"></label><label>To date<input type="date" id="fTo"></label>
         <label>Sort by<select id="fSort"><option value="new">Date: newest first</option><option value="old">Date: oldest first</option><option value="hi">Order no: high to low</option><option value="lo">Order no: low to high</option></select></label>
@@ -444,6 +444,20 @@ label.chk{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:va
     <div class="row"><button class="pri" id="fSave">Save</button><button type="button" data-close>Cancel</button></div></div>
 </form></dialog>
 
+<!-- ============ GET ORDERS FROM SHOPIFY ============ -->
+<dialog id="dImp" style="width:min(560px,96vw)"><form id="iForm" method="dialog">
+  <div class="dh"><h2>Get orders from Shopify</h2></div>
+  <div class="db"><p class="muted" style="margin:0">Orders already here are skipped. Nothing is changed in Shopify, and stock stays as it is.</p>
+    <div class="pills" id="iPre" role="group" aria-label="Which orders"></div>
+    <div class="f2" id="iDates"><label>From date<input type="date" id="iFrom" required></label><label>To date<input type="date" id="iTo" required></label></div>
+    <p id="iMsg" style="margin:0" role="status"></p>
+    <div id="iOld" class="card db" style="padding:14px 16px;gap:8px" hidden><b>Orders older than 60 days did not come</b>
+      <span>Shopify gives an app only the last 60 days until you allow more:</span>
+      <ol style="margin:0;padding-left:20px"><li>Shopify Dev Dashboard → your app → Create version.</li><li>Add <b>read_all_orders</b> to the scopes, keep the others, and press Release.</li><li>Shopify admin → Settings → Apps → your app → approve the new access.</li><li>Come back and press Get orders again.</li></ol></div>
+    <p id="iErr" style="margin:0;color:var(--bad)" role="alert"></p>
+    <div class="row"><button class="pri" id="iGo">Get orders</button><button type="button" id="iClose" data-close>Close</button></div></div>
+</form></dialog>
+
 <!-- ============ CANCEL / DELETE ============ -->
 <dialog id="dAct" style="width:min(520px,96vw)"><form id="xForm" method="dialog">
   <div class="dh"><h2 id="xTitle"></h2></div>
@@ -590,7 +604,14 @@ const PRE = [['today','Today',0,0],['yest','Yesterday',1,1],['7d','Last 7 days',
 const SORT = { new: (a, b) => b.created_at.localeCompare(a.created_at) || orderNum(b) - orderNum(a), old: (a, b) => a.created_at.localeCompare(b.created_at) || orderNum(a) - orderNum(b), hi: (a, b) => orderNum(b) - orderNum(a), lo: (a, b) => orderNum(a) - orderNum(b) };
 function trackCell(o) { if (!o.tracking_no) return '<input class="tr" placeholder="EK123456789IN" aria-label="Tracking number">';
   const u = trackUrl(o.tracking_no), n = esc(o.tracking_no);
-  return `<div class="row" style="flex-wrap:nowrap;gap:4px"><a class="trk" ${u ? `href="${esc(u)}" target="_blank" rel="noopener"` : 'href="#settings"'} data-n="${n}" title="Open tracking page">${n}</a><button class="sm ghost" data-a="trk" aria-label="Change tracking number ${n}" title="Change">✎</button></div>`; }
+  return `<div class="row" style="flex-wrap:nowrap;gap:4px"><a class="trk" ${u ? `href="${esc(u)}" target="_blank" rel="noopener"` : 'href="#settings"'} data-n="${n}" title="Open tracking page">${n}</a><button class="sm ghost" data-a="trk" aria-label="Change tracking number ${n}" title="Change">✎</button></div>${o.track_token ? `<div class="row" style="flex-wrap:nowrap;gap:4px;margin-top:4px"><button class="sm" data-a="wa" style="white-space:nowrap" title="Send the tracking page to the customer on WhatsApp">${o.tracking_sent ? 'Sent ✓' : 'Send link'}</button><button class="sm ghost" data-a="copy" style="white-space:nowrap">Copy link</button></div>` : ''}`; }
+// tracking page for the customer
+const pageUrl = o => new URL('track.html?t=' + o.track_token, location.href.split('#')[0]).href;
+async function sendLink(o) { const ph = String(o.ship_phone || '').replace(/\D/g, '').slice(-10); if (ph.length !== 10) { toast('This order has no 10-digit phone number'); return; }
+  const text = `Hi ${o.ship_name},\nYour ${S.store.brand_name || S.store.name} order ${o.shopify_order_name || o.order_no} is on the way.\nTracking number: ${o.tracking_no}\nTrack it here: ${pageUrl(o)}`;
+  window.open(`https://wa.me/91${ph}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+  const { error } = await sb.from('orders').update({ tracking_sent: true }).eq('id', o.id); if (!error) { o.tracking_sent = true; render(); } }
+async function copyLink(o) { try { await navigator.clipboard.writeText(pageUrl(o)); toast('Tracking page link copied'); } catch (_) { prompt('Copy this link', pageUrl(o)); } }
 const trackTpl = () => /^https?:\/\//i.test(S.store.tracking_url || '') ? S.store.tracking_url : '';
 // India Post self-service page: the number travels after "#", where the OrderStudio Chrome extension picks it up
 const trackUrl = n => { const t = trackTpl(), e = encodeURIComponent(n); return /^https:\/\/app\.indiapost\.gov\.in\/customer-selfservice\/track\/?$/i.test(t) ? t + '#os=' + e : t.replaceAll('{n}', e); };
@@ -645,7 +666,7 @@ $('#oRows').addEventListener('click', async e => {
     if (!trackTpl()) { e.preventDefault(); go('settings'); $('#setForm').tracking_url.focus(); toast('Add your tracking page link here first'); return; }
     if (!trackTpl().includes('{n}')) navigator.clipboard?.writeText(n).then(() => toast(n + ' copied, in case you need to paste it'), () => {}); return; }
   const b = e.target.closest('button[data-a]'); if (!b) return; const o = S.orders.find(x => x.id === b.closest('tr').dataset.id);
-  if (b.dataset.a === 'inv') openInvoice(o); if (b.dataset.a === 'edit') openOrder(o); if (b.dataset.a === 'push') pushOne(o); if (b.dataset.a === 'paid') markPaid(o); if (b.dataset.a === 'trk') openFulfil([o]); });
+  if (b.dataset.a === 'inv') openInvoice(o); if (b.dataset.a === 'edit') openOrder(o); if (b.dataset.a === 'push') pushOne(o); if (b.dataset.a === 'paid') markPaid(o); if (b.dataset.a === 'trk') openFulfil([o]); if (b.dataset.a === 'wa') sendLink(o); if (b.dataset.a === 'copy') copyLink(o); });
 
 /* ----- fulfil + tracking number ----- */
 let ful = [];
@@ -704,6 +725,31 @@ async function syncOrders(manual) { if (!S.shop?.connected || syncing || (!manua
 $('#btnOSync').onclick = () => syncOrders(true);
 setInterval(() => { if (S.store) syncOrders(); }, 120000);
 document.addEventListener('visibilitychange', () => { if (S.store && !document.hidden && Date.now() - lastSync > 30000) syncOrders(); });
+/* ----- Shopify → here: orders of a date range ----- */
+const IPRE = [['7d','Last 7 days',6],['30d','Last 30 days',29],['90d','Last 90 days',89],['custom','Custom dates']];
+let iPre = '30d', iRun = 0;
+function iPick(k) { iPre = k; const p = IPRE.find(x => x[0] === k), d = new Date();
+  if (p[2] != null) { $('#iTo').value = ymd(d); d.setDate(d.getDate() - p[2]); $('#iFrom').value = ymd(d); }
+  $('#iPre').innerHTML = IPRE.map(([v, l]) => `<button type="button" data-p="${v}" aria-pressed="${v === k}">${l}</button>`).join(''); }
+$('#btnOImp').onclick = () => { iPick(iPre); $('#iFrom').max = $('#iTo').max = today(); $('#iMsg').textContent = $('#iErr').textContent = ''; $('#iOld').hidden = true; $('#dImp').showModal(); };
+$('#iPre').onclick = e => { const b = e.target.closest('button'); if (b && !$('#iGo').disabled) { iPick(b.dataset.p); if (b.dataset.p === 'custom') $('#iFrom').focus(); } };
+$('#iFrom').oninput = $('#iTo').oninput = () => { if (iPre !== 'custom') iPick('custom'); };
+$('#dImp').addEventListener('close', () => { iRun++; });   // closing stops it after the part being fetched
+$('#iForm').onsubmit = async e => { e.preventDefault(); const f = $('#iFrom').value, t = $('#iTo').value; $('#iErr').textContent = ''; $('#iOld').hidden = true;
+  if (!f || !t || f > t) { $('#iErr').textContent = 'Choose a From date that is before the To date.'; return; }
+  const run = ++iRun, from = new Date(f + 'T00:00:00'), to = new Date(t + 'T00:00:00'); to.setDate(to.getDate() + 1);
+  const lock = v => { ['#iGo', '#iFrom', '#iTo'].forEach(s => $(s).disabled = v); $('#iGo').textContent = v ? 'Getting orders…' : 'Get orders'; $('#iClose').textContent = v ? 'Stop' : 'Close'; };
+  let added = 0, linked = 0, here = 0, cursor = null, limited = false; lock(true); $('#iMsg').textContent = 'Asking Shopify…';
+  try {
+    do { const d = await shopCall({ action: 'import_orders', from: from.toISOString(), to: to.toISOString(), cursor });
+      added += d.added; linked += d.linked; here += d.here; limited = limited || d.limited; cursor = d.cursor;
+      $('#iMsg').textContent = `${added} added, ${here + linked} already here${cursor ? '. Getting more…' : '.'}`; } while (cursor && run === iRun);
+    if (run === iRun) { $('#iOld').hidden = !limited; if (!added && !here && !linked) $('#iMsg').textContent = 'Shopify has no orders between these dates.'; }
+    else toast('Stopped. ' + added + ' orders added.'); }
+  catch (err) { $('#iMsg').textContent = added ? added + ' orders were added before it stopped. Press Get orders to continue.' : '';
+    $('#iErr').textContent = /unknown action/i.test(err.message) ? 'Deploy the new index.ts in Supabase first.' : err.message.replace(/ Then press Retry:.*$/, ''); if (run !== iRun) toast('Shopify: ' + $('#iErr').textContent); }
+  finally { lock(false); if (added || linked) { await loadOrders(); Object.assign(FL, { from: f, to: t, pre: '' }); S.tab = 'all'; render(); } } };
+
 async function markPaid(o) { if (!confirm('Did you receive ' + money(o.amount) + ' for ' + o.order_no + ' in your bank / UPI app?')) return;
   try { if (o.shopify_order_id) { const d = await shopCall({ action: 'mark_paid', order_id: o.id }); if (d.warn) toast(d.warn); }
     else { const { error } = await sb.from('orders').update({ payment_status: 'ok', payment_label: 'Paid (UPI)' }).eq('id', o.id); if (error) throw error; }
@@ -889,7 +935,7 @@ async function shopCall(body) { const { data, error } = await sb.functions.invok
   if (data && data.error) throw new Error(data.error); return data; }
 async function shopStatus() { try { const d = await shopCall({ action: 'status' }); S.shop = d;
     $('#shopStatus').textContent = d.connected ? `Connected to ${d.shop}${d.last_product_sync ? ' · products synced ' + new Date(d.last_product_sync).toLocaleString('en-IN') : ''}` : (d.last_error ? 'Not connected: ' + d.last_error : 'Not connected.');
-    if (d.shop) $('#shopForm').shop.value = d.shop; $('#shopBtn').textContent = d.connected ? 'Reconnect' : 'Connect Shopify'; $('#btnOSync').hidden = !d.connected;
+    if (d.shop) $('#shopForm').shop.value = d.shop; $('#shopBtn').textContent = d.connected ? 'Reconnect' : 'Connect Shopify'; $('#btnOSync').hidden = $('#btnOImp').hidden = !d.connected;
   } catch (e) { $('#shopStatus').textContent = 'Shopify service not reachable yet (' + e.message + '). Deploy the "shopify" Edge Function first.'; } }
 $('#shopForm').onsubmit = async e => { e.preventDefault(); const f = e.target, b = $('#shopBtn'); b.disabled = true; b.textContent = 'Connecting…';
   try { const d = await shopCall({ action: 'connect', shop: f.shop.value, client_id: f.client_id.value, client_secret: f.client_secret.value, token: f.token.value });

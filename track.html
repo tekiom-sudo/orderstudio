@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Track your order</title>
+<meta name="theme-color" content="#00677A">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--pri:#00677A;--bg:#F3F8F9;--card:#fff;--soft:#EAF5F6;--ink:#0D2A30;--mut:#4C6A70;--line:#D6E6E8;--bad:#B91C1C}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+h1,h2{font-family:'Space Grotesk',Inter,sans-serif;margin:0;line-height:1.2}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+header{background:var(--pri);color:#fff;padding:18px 0}
+header .wrap{display:flex;gap:12px;align-items:center}
+header img{height:48px;max-width:min(210px,55vw);object-fit:contain;background:#fff;border-radius:10px;padding:5px 8px}
+header b{font:700 21px 'Space Grotesk',sans-serif}
+main.wrap{display:flex;flex-direction:column;gap:14px;padding-top:18px;padding-bottom:40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.mut{color:var(--mut);font-size:14px}
+.top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}
+.st{font:700 26px/1.2 'Space Grotesk',sans-serif;color:var(--pri)}.st.bad{color:var(--bad)}
+.num{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between;background:var(--soft);border-radius:12px;padding:12px 14px;margin-top:14px}
+.num b{font-size:19px;letter-spacing:.03em}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);font:600 15px Inter,sans-serif;color:var(--ink);cursor:pointer;text-decoration:none}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}
+:focus-visible{outline:3px solid #5EC4CC;outline-offset:2px}
+ol{list-style:none;margin:14px 0 0;padding:0}
+li{position:relative;padding:0 0 20px 34px}li:last-child{padding-bottom:0}
+li:before{content:'';position:absolute;left:4px;top:4px;width:14px;height:14px;border-radius:50%;background:var(--card);border:2px solid var(--line)}
+li:not(:last-child):after{content:'';position:absolute;left:11px;top:22px;bottom:-2px;width:2px;background:var(--line)}
+li.on:before{background:var(--pri);border-color:var(--pri)}li.on:not(:last-child):after{background:var(--pri)}
+li b{display:block}li.off b{color:var(--mut);font-weight:500}
+.it{display:flex;gap:12px;align-items:center;padding:8px 0}.it img,.it i{width:48px;height:48px;border-radius:9px;object-fit:cover;background:var(--soft);flex:none}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.cod{background:#FFEDD5;color:#7C2D12;border-radius:12px;padding:11px 14px;font-weight:600}
+.center{text-align:center;padding:60px 16px;color:var(--mut)}
+</style>
+</head>
+<body>
+<header><div class="wrap" id="hd"><b>Track your order</b></div></header>
+<main class="wrap" id="m"><div class="center" role="status">Loading…</div></main>
+<script>
+(() => {
+const URL_ = 'https://nvqentxflckefjozgwmv.supabase.co', KEY = 'sb_publishable_L7FCOLCTD2PxsMKnZDkfow_0lr5B4Pj';
+const PRI = { tekiom: '#00677A', night: '#00677A', ink: '#2F4A7A', clay: '#A8461C' };
+const $ = s => document.querySelector(s), esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const when = (d, t) => d ? new Date(d).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', ...(t ? { timeStyle: 'short' } : {}) }) : '';
+const msg = (h, t) => { $('#m').innerHTML = `<div class="center"><h1 style="font-size:22px;color:var(--ink);margin-bottom:8px">${h}</h1>${t}</div>`; };
+const token = new URLSearchParams(location.search).get('t') || '';
+async function load() {
+  if (!/^[0-9a-f-]{36}$/i.test(token)) return msg('This link is not complete', 'Please open the full link the store sent you.');
+  let d;
+  try { const r = await fetch(URL_ + '/rest/v1/rpc/track_order', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_token: token }) });
+    if (!r.ok) throw new Error(r.status); d = await r.json(); }
+  catch (_) { msg('Could not load your order', 'Check your internet connection.<br><br><button class="btn pri" id="again">Try again</button>'); $('#again').onclick = () => location.reload(); return; }
+  if (!d) return msg('Order not found', 'This link no longer works. Please ask the store.');
+  show(d);
+}
+function show(d) {
+  const s = d.store; document.documentElement.style.setProperty('--pri', PRI[s.theme] || PRI.tekiom); document.title = d.order_no + ' · ' + s.name;
+  $('#hd').innerHTML = (s.logo_url ? `<img src="${esc(s.logo_url)}" alt="${esc(s.name)}">` : '') + (s.show_name ? `<b>${esc(s.name)}</b>` : '');
+  const ev = Array.isArray(d.events) ? d.events : [], sent = ['in_transit', 'delivered', 'returned'].includes(d.status);
+  const head = { to_ship: 'Order received', in_batch: 'Packed', in_transit: 'On the way', delivered: 'Delivered', returned: 'Returned to the store', cancelled: 'Cancelled' }[d.status] || 'Order received';
+  const steps = d.status === 'cancelled' ? [['Order received', d.ordered_at, 1], ['Cancelled', null, 1]]
+    : [['Order received', d.ordered_at, 1], ['Handed to India Post', d.shipped_at, sent], d.status === 'returned' ? ['Returned to the store', null, 1] : ['Delivered', d.delivered_at, d.status === 'delivered']];
+  if (d.service === 'Courier') steps.forEach(x => { if (x[0] === 'Handed to India Post') x[0] = 'Handed to the courier'; });
+  const post = d.tracking_no && d.service !== 'Courier', wa = String(s.whatsapp || '').replace(/\D/g, '').slice(-10);
+  $('#m').innerHTML = `<section class="card"><div class="top"><div><div class="mut">Order ${esc(d.order_no)}</div><h1 class="st${['cancelled', 'returned'].includes(d.status) ? ' bad' : ''}">${head}</h1></div>
+      <div class="mut" style="text-align:right">For ${esc(d.first_name)}<br>${esc([d.city, d.pincode].filter(Boolean).join(' · '))}</div></div>
+      ${d.tracking_no ? `<div class="num"><div><div class="mut">${esc(d.service || 'Tracking number')}</div><b>${esc(d.tracking_no)}</b></div><button class="btn" id="copy">Copy number</button></div>` : ''}
+      <ol>${steps.map(([t, at, on]) => `<li class="${on ? 'on' : 'off'}"><b>${t}</b><span class="mut">${on ? when(at) : ''}</span></li>`).join('')}</ol></section>
+    ${d.cod ? `<div class="cod">Keep ₹${Number(d.cod).toLocaleString('en-IN')} ready to pay on delivery.</div>` : ''}
+    ${ev.length ? `<section class="card"><h2 style="font-size:19px">India Post updates</h2><ol>${ev.map((e, i) => `<li class="${i ? '' : 'on'}"><b>${esc(e.text)}</b><span class="mut">${esc([e.place, when(e.at, true)].filter(Boolean).join(' · '))}</span></li>`).join('')}</ol></section>`
+      : post ? `<section class="card"><h2 style="font-size:19px">Where is it right now?</h2><p class="mut" style="margin:6px 0 14px">See every stop on the India Post website. Your number is copied when you press the button: paste it in the tracking box there.</p><a class="btn pri" id="ip" href="https://www.indiapost.gov.in/" target="_blank" rel="noopener">Open India Post</a></section>` : ''}
+    <section class="card"><h2 style="font-size:19px;margin-bottom:6px">In this parcel</h2>${d.items.map(i => `<div class="it">${i.image ? `<img src="${esc(i.image)}" alt="">` : '<i></i>'}<div style="flex:1">${esc(i.name)}</div><b>×${esc(i.qty)}</b></div>`).join('')}</section>
+    ${wa.length === 10 ? `<div class="row"><a class="btn" href="https://wa.me/91${wa}?text=${encodeURIComponent('Hi, about my order ' + d.order_no)}" target="_blank" rel="noopener">Ask ${esc(s.name)} on WhatsApp</a></div>` : ''}`;
+  const copy = () => navigator.clipboard?.writeText(d.tracking_no).then(() => { const b = $('#copy'); b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy number', 2500); }, () => {});
+  if ($('#copy')) $('#copy').onclick = copy; if ($('#ip')) $('#ip').addEventListener('click', copy);
+}
+load();
+})();
+</script>
+</body>
+</html>
