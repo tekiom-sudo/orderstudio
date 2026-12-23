@@ -58,6 +58,9 @@ button:disabled{opacity:.5;cursor:default}
 .stat{text-align:left;border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:4px;background:var(--card)}
 .stat b{font:700 28px 'Space Grotesk',sans-serif}
 .pills{display:flex;gap:6px;flex-wrap:wrap}
+.itm{display:flex;align-items:center;gap:6px;width:230px;min-height:36px;padding:4px 8px;border:1px solid transparent;border-radius:10px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.itm:hover,.itm[aria-expanded=true]{background:var(--soft);border-color:var(--line)}.itm .nm{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.itm .qt{white-space:nowrap;font-weight:700}.itm .qt,.itm .chip,.itm .ar{flex:none}.itm .ar{margin-left:auto;transition:transform .15s}.itm[aria-expanded=true] .ar{transform:rotate(180deg)}
+tr.det td{background:var(--soft);padding:12px 16px}tr.det ul{margin:0;padding:0;list-style:none;display:grid;gap:8px;max-width:900px}tr.det li{display:flex;gap:16px;justify-content:space-between}tr.det li span:last-child{white-space:nowrap}
+.pgr{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;font-size:14px}.pgr label{flex-direction:row;align-items:center;gap:8px;white-space:nowrap}.pgr select{width:auto;min-height:36px;padding:4px 8px}
 #news{position:fixed;right:20px;bottom:20px;width:min(360px,calc(100% - 40px));z-index:98;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--acc);border-radius:14px;padding:14px 16px;box-shadow:0 12px 34px rgba(0,30,40,.24);display:grid;gap:10px}#news[hidden],#askNote[hidden]{display:none}#news p{margin:0;font-size:14px}
 #askNote{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 14px;border-radius:12px;background:var(--soft);border:1px solid var(--line)}#askNote span{flex:1 1 260px}
 #dCod .tbl{max-height:44vh;overflow:auto}#dCod td,#dCod th{padding:8px 10px;font-size:13.5px}#dCod td:nth-child(2){white-space:nowrap}#dCod tr.x td{color:var(--mut)}
@@ -220,7 +223,9 @@ label.chk{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:va
         <div class="pills" id="fPre" role="group" aria-label="Quick dates"></div></div>
       <div id="bulk" role="region" aria-label="Selected orders" hidden><b id="bCount"></b><button data-b="inv">Print invoices</button><button data-b="slip">Print packing slips</button><button data-b="ful">Fulfil</button><button data-b="cod">COD received</button>
         <select id="bStatus" aria-label="Change status of selected orders"></select><button data-b="cancel">Cancel orders</button><button data-b="del" class="bad">Delete</button><button data-b="clear" class="plain">Clear</button></div>
-      <div class="tbl"><table><thead><tr><th><input type="checkbox" class="ck" id="oAll" aria-label="Select all orders shown"></th><th>Order</th><th>Customer</th><th>Items</th><th class="n">Amount</th><th>Payment</th><th>Shopify</th><th>Status</th><th>Tracking</th><th></th></tr></thead><tbody id="oRows"></tbody></table><div class="empty" id="oEmpty" hidden></div></div>
+      <div class="pgr" role="group" aria-label="Pages"></div>
+      <div class="tbl" id="oTbl"><table><thead><tr><th><input type="checkbox" class="ck" id="oAll" aria-label="Select all orders in this filter, on every page" title="Select all orders in this filter, on every page"></th><th>Order</th><th>Customer</th><th>Items</th><th class="n">Amount</th><th>Payment</th><th>Shopify</th><th>Status</th><th>Tracking</th><th></th></tr></thead><tbody id="oRows"></tbody></table><div class="empty" id="oEmpty" hidden></div></div>
+      <div class="pgr" role="group" aria-label="Pages"></div>
     </section>
 
     <!-- PRODUCTS -->
@@ -646,25 +651,37 @@ const inTab = (o, k) => k === 'all' || (k === 'cod' ? codDue(o) : o.status === k
 function shownOrders() { const q = $('#q').value.trim().toLowerCase();
   const base = S.orders.filter(o => { const d = ymd(o.created_at); return (!FL.from || d >= FL.from) && (!FL.to || d <= FL.to) && (!q || [o.order_no, o.shopify_order_name, o.ship_name, o.ship_phone, o.ship_pincode, o.tracking_no, o.invoice_no, o.cod_bill_no, o.ship_city, o.ship_district].join(' ').toLowerCase().includes(q)); });
   return { base, list: base.filter(o => inTab(o, S.tab)).sort(SORT[FL.sort]) }; }
+const PG = { n: 0, size: +localStorage.getItem('os-page') || 20, key: '' }, SIZES = [10, 20, 50, 100], openItems = new Set();
+const pageOf = L => L.slice(PG.n * PG.size, (PG.n + 1) * PG.size);
+function renderPages(L) { const last = Math.max(0, Math.ceil(L.length / PG.size) - 1), a = PG.n * PG.size;
+  $$('.pgr').forEach((p, i) => { p.hidden = !L.length || (i > 0 && L.length <= 10);
+    p.innerHTML = `<label>Orders per page<select>${SIZES.map(n => `<option${n === PG.size ? ' selected' : ''}>${n}</option>`).join('')}</select></label><span>${a + 1}–${Math.min(a + PG.size, L.length)} of ${L.length}</span><button type="button" class="sm" data-pg="-1"${PG.n ? '' : ' disabled'}>Previous</button><span>Page ${PG.n + 1} of ${last + 1}</span><button type="button" class="sm" data-pg="1"${PG.n < last ? '' : ' disabled'}>Next</button>`; }); }
+$$('.pgr').forEach(p => { p.onchange = e => { const first = PG.n * PG.size; PG.size = +e.target.value; PG.n = Math.floor(first / PG.size); localStorage.setItem('os-page', PG.size); renderOrders(); };
+  p.onclick = e => { const b = e.target.closest('[data-pg]'); if (!b) return; PG.n += +b.dataset.pg; renderOrders(); $('#oTbl').previousElementSibling.scrollIntoView({ block: 'start' }); }; });
+// one line in the list; the full product details open below the order
+function itemCell(o) { const I = o.order_items || []; if (!I.length) return '–'; const on = openItems.has(o.id);
+  return `<button type="button" class="itm" data-a="items" aria-expanded="${on}" title="Show product details"><span class="nm">${esc(I[0].name)}</span><span class="qt">×${esc(I[0].qty)}</span>${I.length > 1 ? `<span class="chip c-info" style="white-space:nowrap">+${I.length - 1}</span>` : ''}<span class="ar" aria-hidden="true">▾</span></button>`; }
+const detailRow = o => openItems.has(o.id) && o.order_items?.length ? `<tr class="det"><td colspan="10"><ul>${o.order_items.map(i => `<li><span>${esc(i.name)}${i.sku ? ` <span class="muted">· ${esc(i.sku)}</span>` : ''}</span><span><b>×${esc(i.qty)}</b> · ${money(i.price)}${i.qty > 1 ? ' each' : ''}</span></li>`).join('')}</ul></td></tr>` : '';
 function renderOrders() { const { base, list: L } = shownOrders();
+  const key = JSON.stringify([S.tab, FL, $('#q').value]); if (key !== PG.key) { PG.key = key; PG.n = 0; } PG.n = Math.min(PG.n, Math.max(0, Math.ceil(L.length / PG.size) - 1));   // a new filter starts at page 1
   $('#tabs').innerHTML = [...STATUS, ['cod','COD to collect'], ['all','All']].map(([k, l]) => `<button type="button" data-t="${k}" aria-pressed="${k === S.tab}">${l} ${base.filter(o => inTab(o, k)).length}</button>`).join('');
   $('#fFrom').value = FL.from; $('#fTo').value = FL.to; $('#fSort').value = FL.sort;
   $('#fPre').innerHTML = PRE.map(([k, l]) => `<button type="button" data-p="${k}" aria-pressed="${k === FL.pre}">${l}</button>`).join('') + (FL.from || FL.to ? '<button type="button" data-p="">Clear dates</button>' : '');
   const ids = new Set(L.map(o => o.id)); [...sel].forEach(id => { if (!ids.has(id)) sel.delete(id); });   // never act on an order you cannot see
   $('#oEmpty').hidden = !!L.length; $('#oEmpty').textContent = S.orders.length ? 'No orders match. Change the status, dates or search.' : 'No orders here yet. Press “+ New order”.';
-  $('#oRows').innerHTML = L.map(o => `<tr data-id="${o.id}"${sel.has(o.id) ? ' class="on"' : ''}>
+  $('#oRows').innerHTML = pageOf(L).map(o => `<tr data-id="${o.id}"${sel.has(o.id) ? ' class="on"' : ''}>
     <td><input type="checkbox" class="ck pick" aria-label="Select ${esc(o.order_no)}"${sel.has(o.id) ? ' checked' : ''}></td>
     <td><b>${esc(o.order_no)}</b>${NEWS.ids.has(o.id) ? ' <span class="chip c-pre">New</span>' : ''}<div class="muted">${esc(new Date(o.created_at).toLocaleDateString('en-IN'))}${o.invoice_no ? ' · ' + esc(o.invoice_no) : ''}</div>${o.printed_at ? `<span class="chip c-grey" title="${esc(new Date(o.printed_at).toLocaleString('en-IN'))}">Printed</span>` : ''}</td>
     <td><b>${esc(o.ship_name)}</b>${o.source === 'store' ? ' <span class="chip c-info">Online store</span>' : ''}<div class="muted">${esc([o.ship_city || o.ship_district, o.ship_pincode].filter(Boolean).join(' · '))} · ${esc(o.ship_phone || '')}</div></td>
-    <td>${esc((o.order_items || []).map(i => i.name + ' ×' + i.qty).join(', '))}</td>
+    <td>${itemCell(o)}</td>
     <td class="n"><b>${money(o.amount)}</b></td>
-    <td><span class="chip ${o.pay_type === 'cod' ? 'c-cod' : 'c-pre'}">${o.pay_type === 'cod' ? 'COD' : 'Prepaid'}</span>${o.payment_status === 'pending' ? '<div style="margin-top:4px"><span class="chip c-bad">UPI to verify</span> <button class="sm" data-a="paid">Mark paid</button></div>' : ''}${codDue(o) ? '<div style="margin-top:4px"><button class="sm" data-a="cod" style="white-space:nowrap">COD received</button></div>' : o.pay_type === 'cod' && o.cod_received && o.status === 'delivered' ? `<div style="margin-top:4px"><span class="chip c-pre"${o.cod_bill_no ? ` title="Bill ${esc(o.cod_bill_no)}"` : ''}>Received</span>${o.shopify_financial_status === 'PAID' ? '' : ' <button class="sm ghost" data-a="uncod">Undo</button>'}</div>` : ''}</td>
+    <td><span class="chip ${o.pay_type === 'cod' ? 'c-cod' : 'c-pre'}">${o.pay_type === 'cod' ? 'COD' : 'Prepaid'}</span>${o.payment_status === 'pending' ? '<div style="margin-top:4px"><span class="chip c-bad">UPI to verify</span> <button class="sm" data-a="paid">Mark paid</button></div>' : ''}${codDue(o) ? '<div style="margin-top:4px"><button class="sm" data-a="cod" style="white-space:nowrap">COD received</button></div>' : o.pay_type === 'cod' && o.cod_received && o.status === 'delivered' ? `<div style="margin-top:4px;white-space:nowrap"><span class="chip c-pre"${o.cod_bill_no ? ` title="Bill ${esc(o.cod_bill_no)}"` : ''}>Received</span>${o.shopify_financial_status === 'PAID' ? '' : ' <button class="sm ghost" data-a="uncod">Undo</button>'}</div>` : ''}</td>
     <td>${shopCell(o)}</td>
     <td><select class="st" aria-label="Status">${STATUS.map(([k, l]) => `<option value="${k}"${k === o.status ? ' selected' : ''}>${l}</option>`).join('')}</select></td>
     <td>${trackCell(o)}</td>
-    <td><div class="row" style="flex-wrap:nowrap"><button class="sm" data-a="inv">GST invoice</button><button class="sm ghost" data-a="edit">Edit</button></div></td></tr>`).join('');
-  renderBulk(L); }
-function renderBulk(L = shownOrders().list) { $('#bulk').hidden = !sel.size; $('#bCount').textContent = sel.size + ' selected'; $('#bulk [data-b=cod]').hidden = !L.some(o => sel.has(o.id) && codDue(o));
+    <td><div class="row" style="flex-wrap:nowrap"><button class="sm" data-a="inv">GST invoice</button><button class="sm ghost" data-a="edit">Edit</button></div></td></tr>${detailRow(o)}`).join('');
+  renderPages(L); renderBulk(L); }
+function renderBulk(L = shownOrders().list) { $('#bulk').hidden = !sel.size; const away = sel.size - pageOf(L).filter(o => sel.has(o.id)).length; $('#bCount').textContent = sel.size + ' selected' + (away ? ` (${away} on other pages)` : ''); $('#bulk [data-b=cod]').hidden = !L.some(o => sel.has(o.id) && codDue(o));
   $('#bStatus').innerHTML = '<option value="">Change status…</option>' + STATUS.filter(([k]) => !['in_transit', 'cancelled'].includes(k)).map(([k, l]) => `<option value="${k}">${l}</option>`).join('');
   const a = $('#oAll'); a.checked = L.length > 0 && sel.size === L.length; a.indeterminate = sel.size > 0 && sel.size < L.length; }
 const picked = () => shownOrders().list.filter(o => sel.has(o.id));
@@ -695,6 +712,7 @@ $('#oRows').addEventListener('click', async e => {
     if (!trackTpl()) { e.preventDefault(); go('settings'); $('#setForm').tracking_url.focus(); toast('Add your tracking page link here first'); return; }
     if (!trackTpl().includes('{n}')) navigator.clipboard?.writeText(n).then(() => toast(n + ' copied, in case you need to paste it'), () => {}); return; }
   const b = e.target.closest('button[data-a]'); if (!b) return; const o = S.orders.find(x => x.id === b.closest('tr').dataset.id);
+  if (b.dataset.a === 'items') { if (!openItems.delete(o.id)) openItems.add(o.id); renderOrders(); $(`#oRows tr[data-id="${o.id}"] .itm`)?.focus(); return; }
   if (b.dataset.a === 'inv') openInvoice(o); if (b.dataset.a === 'edit') openOrder(o); if (b.dataset.a === 'push') pushOne(o); if (b.dataset.a === 'paid') markPaid(o); if (b.dataset.a === 'cod') openCod([o]); if (b.dataset.a === 'uncod') undoCod(o); if (b.dataset.a === 'trk') openFulfil([o]); if (b.dataset.a === 'wa') sendLink(o); if (b.dataset.a === 'copy') copyLink(o); });
 
 /* ----- fulfil + tracking number ----- */
@@ -790,7 +808,7 @@ function tell(L) { NEWS.L = [...L, ...NEWS.L]; const n = NEWS.L.length, head = n
 let bell; document.addEventListener('pointerdown', () => { try { bell ||= new AudioContext(); if (bell.state === 'suspended') bell.resume(); } catch {} });   // browsers allow sound only after a click
 function ding() { if (!bell || bell.state !== 'running') return; [[880, 0], [1175, .18]].forEach(([f, at]) => { const o = bell.createOscillator(), g = bell.createGain(), t = bell.currentTime + at; o.frequency.value = f; g.gain.setValueAtTime(.18, t); g.gain.exponentialRampToValueAtTime(.001, t + .5); o.connect(g).connect(bell.destination); o.start(t); o.stop(t + .5); }); }
 const newsClose = () => { NEWS.L = []; $('#news').hidden = true; document.title = NEWS.title; };
-function newsView() { newsClose(); S.tab = 'all'; Object.assign(FL, { from: '', to: '', pre: '', sort: 'new' }); $('#q').value = ''; go('orders'); window.scrollTo(0, 0); }
+function newsView() { newsClose(); PG.n = 0; S.tab = 'all'; Object.assign(FL, { from: '', to: '', pre: '', sort: 'new' }); $('#q').value = ''; go('orders'); window.scrollTo(0, 0); }
 $('#newsGo').onclick = newsView; $('#newsX').onclick = newsClose;
 const askNote = () => { $('#askNote').hidden = !(S.shop?.connected && 'Notification' in window && Notification.permission === 'default' && !localStorage.getItem('os-no-note')); };
 $('#askYes').onclick = async () => { const r = await Notification.requestPermission(); askNote(); toast(r === 'granted' ? 'Notifications are on' : 'Notifications stay off. New orders still show on this page.'); };
