@@ -61,6 +61,12 @@ button:disabled{opacity:.5;cursor:default}
 .itm{display:flex;align-items:center;gap:6px;width:230px;min-height:36px;padding:4px 8px;border:1px solid transparent;border-radius:10px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.itm:hover,.itm[aria-expanded=true]{background:var(--soft);border-color:var(--line)}.itm .nm{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.itm .qt{white-space:nowrap;font-weight:700}.itm .qt,.itm .chip,.itm .ar{flex:none}.itm .ar{margin-left:auto;transition:transform .15s}.itm[aria-expanded=true] .ar{transform:rotate(180deg)}
 tr.det td{background:var(--soft);padding:12px 16px}tr.det ul{margin:0;padding:0;list-style:none;display:grid;gap:8px;max-width:900px}tr.det li{display:flex;gap:16px;justify-content:space-between}tr.det li span:last-child{white-space:nowrap}
 .pgr{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;font-size:14px}.pgr label{flex-direction:row;align-items:center;gap:8px;white-space:nowrap}.pgr select{width:auto;min-height:36px;padding:4px 8px}
+#chart{margin-top:16px}.cplot{display:grid;grid-template-columns:auto 1fr;gap:0 10px;font-size:12px;color:var(--mut)}
+.cy{position:relative;width:44px}.cy span{position:absolute;right:0;transform:translateY(50%);white-space:nowrap}.cbars{position:relative;height:210px;display:flex;border-bottom:1px solid var(--mut)}.cbars>i{position:absolute;left:0;right:0;height:1px;background:var(--line)}
+.cb{position:relative;flex:1 1 0;display:flex;align-items:flex-end;justify-content:center;padding:0 1px}.cb s{display:block;width:100%;max-width:24px;border-radius:4px 4px 0 0;background:var(--pri)}.cb:hover{background:var(--soft)}.cb:hover s{filter:brightness(1.15)}.cb em{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;font-style:normal;font-weight:700;color:var(--ink);pointer-events:none}
+.cx{grid-column:2;display:flex;height:22px;padding-top:4px}.cx span{flex:1 1 0;position:relative}.cx b{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;font-weight:500}
+#cTip{position:absolute;z-index:3;bottom:calc(100% + 6px);transform:translateX(-50%);background:var(--ink);color:var(--card);padding:8px 12px;border-radius:10px;white-space:nowrap;pointer-events:none;font-size:13px;line-height:1.5}
+#chart details{margin-top:10px}#chart summary{cursor:pointer;font-size:13.5px;color:var(--mut)}#chart details .tbl{max-height:300px;overflow:auto;margin-top:8px}
 #news{position:fixed;right:20px;bottom:20px;width:min(360px,calc(100% - 40px));z-index:98;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--acc);border-radius:14px;padding:14px 16px;box-shadow:0 12px 34px rgba(0,30,40,.24);display:grid;gap:10px}#news[hidden],#askNote[hidden]{display:none}#news p{margin:0;font-size:14px}
 #askNote{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 14px;border-radius:12px;background:var(--soft);border:1px solid var(--line)}#askNote span{flex:1 1 260px}
 #dCod .tbl{max-height:44vh;overflow:auto}#dCod td,#dCod th{padding:8px 10px;font-size:13.5px}#dCod td:nth-child(2){white-space:nowrap}#dCod tr.x td{color:var(--mut)}
@@ -211,7 +217,7 @@ label.chk{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:va
       <div class="hero"><div><div id="hDate" style="opacity:.9"></div><h1 id="hTitle">0 unfulfilled orders</h1><div id="hSub" style="opacity:.92"></div></div>
         <div class="row"><button class="acc" data-go="orders">Open orders</button></div></div>
       <div class="grid" id="stats"></div>
-      <div class="card"><div class="row" style="justify-content:space-between"><h2>Sales</h2><div class="pills" id="periods"></div></div><div class="grid" id="sales" style="margin-top:12px"></div></div>
+      <div class="card"><div class="row" style="justify-content:space-between"><h2>Sales</h2><div class="pills" id="periods"></div></div><div class="grid" id="sales" style="margin-top:12px"></div><div id="chart"></div><div class="row" id="sNote" style="margin-top:12px" hidden><span class="muted" style="flex:1 1 300px"></span><button type="button" class="sm" id="sGet">Get earlier orders</button></div></div>
     </section>
 
     <!-- ORDERS -->
@@ -550,7 +556,7 @@ $('#themes').innerHTML = '<span class="muted" style="font-weight:600;padding:0 4
 $('#themes').onclick = async e => { const b = e.target.closest('button'); if (!b) return; applyTheme(b.dataset.t); if (S.store) { S.store.theme = b.dataset.t; await sb.from('stores').update({ theme: b.dataset.t }).eq('id', S.store.id); } };
 
 /* ================= STATE ================= */
-const S = { user: null, store: null, orders: [], products: [], view: 'home', tab: 'to_ship', period: 'today' };
+const S = { user: null, store: null, orders: [], products: [], view: 'home', tab: 'to_ship', period: 'month' };
 const STATUS = [['to_ship','Unfulfilled','c-cod'],['in_batch','In batch','c-info'],['in_transit','Fulfilled','c-pre'],['delivered','Delivered','c-pre'],['returned','Returned','c-bad'],['cancelled','Cancelled','c-grey']];
 
 /* ================= AUTH ================= */
@@ -614,17 +620,38 @@ function renderHome() { const O = S.orders, ts = O.filter(o => o.status === 'to_
   $('#hDate').textContent = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
   $('#hTitle').textContent = ts.length + ' unfulfilled order' + (ts.length === 1 ? '' : 's');
   $('#hSub').textContent = `${cod.length} COD worth ${money(sum(cod))} · ${pre.length} prepaid worth ${money(sum(pre))}`;
-  const transit = O.filter(o => o.status === 'in_transit'), due = O.filter(codDue);
+  const transit = O.filter(o => o.status === 'in_transit'), done = O.filter(o => o.status === 'delivered'), open = O.filter(codOpen), due = open.filter(codDue);
   const low = S.products.filter(p => p.stock <= p.low_stock_at), noTrack = O.filter(o => o.tracking_no && !o.tracking_sent && o.status !== 'cancelled');
-  $('#stats').innerHTML = [['Unfulfilled', ts.length, 'Waiting to be packed', 'orders'], ['Fulfilled', transit.length, noTrack.length + ' not sent tracking', 'orders'], ['COD to collect', money(sum(due)), due.length + ' delivered parcels', 'orders', 'cod'], ['Low stock', low.length, low.length ? 'Reorder soon' : 'All in stock', 'products']]
+  $('#stats').innerHTML = [['Unfulfilled', ts.length, 'Waiting to be packed', 'orders', 'to_ship'], ['Fulfilled', transit.length, noTrack.length + ' not sent tracking', 'orders', 'in_transit'], ['Delivered', done.length, due.length + ' with COD not received', 'orders', 'delivered'], ['COD to collect', money(sum(open)), `${open.length} orders · ${money(sum(due))} already delivered`, 'orders', 'cod'], ['Low stock', low.length, low.length ? 'Reorder soon' : 'All in stock', 'products']]
     .map(([l, v, s, g, tab]) => `<button class="stat card" data-go="${g}"${tab ? ` data-tab="${tab}"` : ''}><span class="muted" style="font-weight:600">${l}</span><b>${esc(v)}</b><span class="muted">${esc(s)}</span></button>`).join('');
-  const P = [['today','Today'],['yest','Yesterday'],['7d','7 days'],['month','This month']];
+  const P = [['today','Today'],['yest','Yesterday'],['7d','7 days'],['month','This month'],['year','This year']];
   $('#periods').innerHTML = P.map(([k, l]) => `<button type="button" data-p="${k}" aria-pressed="${k === S.period}">${l}</button>`).join('');
   const d0 = new Date(); d0.setHours(0,0,0,0); const from = new Date(d0), to = new Date(d0); to.setDate(to.getDate() + 1);
-  if (S.period === 'yest') { from.setDate(from.getDate() - 1); to.setDate(to.getDate() - 1); } if (S.period === '7d') from.setDate(from.getDate() - 6); if (S.period === 'month') from.setDate(1);
+  if (S.period === 'yest') { from.setDate(from.getDate() - 1); to.setDate(to.getDate() - 1); } if (S.period === '7d') from.setDate(from.getDate() - 6); if (S.period === 'month') from.setDate(1); if (S.period === 'year') from.setMonth(0, 1);
   const inR = O.filter(o => { const t = new Date(o.created_at); return t >= from && t < to && o.status !== 'cancelled'; });
   const c = inR.filter(o => o.pay_type === 'cod'), p = inR.filter(o => o.pay_type !== 'cod');
-  $('#sales').innerHTML = [['Orders', inR.length], ['Sales', money(sum(inR))], ['COD', money(sum(c))], ['Prepaid', money(sum(p))]].map(([l, v]) => `<div class="stat" style="background:var(--soft)"><span class="muted" style="font-weight:600">${l}</span><b style="font-size:22px">${esc(v)}</b></div>`).join(''); }
+  $('#sales').innerHTML = [['Orders', inR.length], ['Sales', money(sum(inR))], ['COD', money(sum(c))], ['Prepaid', money(sum(p))]].map(([l, v]) => `<div class="stat" style="background:var(--soft)"><span class="muted" style="font-weight:600">${l}</span><b style="font-size:22px">${esc(v)}</b></div>`).join('');
+  salesChart(inR, from);
+  // a month or year total is only as complete as the orders that are here
+  const old = O.length ? new Date(O.reduce((m, o) => o.created_at < m ? o.created_at : m, O[0].created_at)) : null, part = ['month', 'year'].includes(S.period) && old && ymd(old) > ymd(from);
+  $('#sNote').hidden = !part; if (part) $('#sNote span').textContent = `The oldest order here is from ${old.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}, so sales before that are not counted.`; $('#sGet').hidden = !S.shop?.connected; }
+// sales as columns: a day each, or a month each for the year
+const shortRs = n => { const [d, u] = n >= 1e7 ? [1e7, ' Cr'] : n >= 1e5 ? [1e5, 'L'] : n >= 1e4 ? [1e3, 'K'] : [1, '']; return '₹' + (n / d).toLocaleString('en-IN', { maximumFractionDigits: 1 }) + u; };
+function salesChart(L, from) { const box = $('#chart'), kind = S.period; box.hidden = !['7d', 'month', 'year'].includes(kind) || !L.length; if (box.hidden) { box.innerHTML = ''; return; }
+  const year = kind === 'year', n = year ? 12 : kind === '7d' ? 7 : new Date(from.getFullYear(), from.getMonth() + 1, 0).getDate(), now = new Date();
+  const B = Array.from({ length: n }, (_, i) => { const d = new Date(from); if (year) d.setMonth(i); else d.setDate(d.getDate() + i); return { d, sales: 0, count: 0, cod: 0 }; }), at = new Map(B.map((b, i) => [year ? i : ymd(b.d), b]));
+  L.forEach(o => { const d = new Date(o.created_at), b = at.get(year ? d.getMonth() : ymd(d)); if (!b) return; b.sales += num(o.amount); b.count++; if (o.pay_type === 'cod') b.cod += num(o.amount); });
+  const top = Math.max(...B.map(b => b.sales), 1), raw = top / 4, p10 = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map(k => k * p10).find(k => k >= raw), max = Math.ceil(top / step) * step, ticks = []; for (let t = 0; t <= max + step / 2; t += step) ticks.push(t);
+  const name = b => b.d.toLocaleDateString('en-IN', year ? { month: 'long', year: 'numeric' } : { weekday: 'short', day: 'numeric', month: 'short' }), best = B.findIndex(b => b.sales === top), short = (b, i) => year ? b.d.toLocaleDateString('en-IN', { month: 'short' }) : kind === '7d' ? b.d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric' }) : i === 0 || (i + 1) % 5 === 0 ? String(i + 1) : '';
+  box.innerHTML = `<h3 style="font-size:16px;margin-bottom:34px">Sales by ${year ? 'month, ' + from.getFullYear() : kind === '7d' ? 'day, last 7 days' : 'day, ' + from.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}</h3>
+    <div class="cplot" role="img" aria-label="Sales by ${year ? 'month' : 'day'}. Highest: ${esc(name(B[best]))}, ${esc(money(top))}. All values are in the table below."><div class="cy">${ticks.map(t => `<span style="bottom:${t / max * 100}%">${shortRs(t)}</span>`).join('')}</div>
+    <div class="cbars">${ticks.slice(1).map(t => `<i style="bottom:${t / max * 100}%"></i>`).join('')}${B.map((b, i) => `<div class="cb" data-i="${i}"><s style="height:${b.sales ? Math.max(b.sales / max * 100, 1) : 0}%"></s>${i === best ? `<em style="bottom:calc(${b.sales / max * 100}% + 3px)">${shortRs(b.sales)}</em>` : ''}</div>`).join('')}<div id="cTip" hidden></div></div>
+    <div class="cx">${B.map((b, i) => `<span><b>${esc(short(b, i))}</b></span>`).join('')}</div></div>
+    <details><summary>Show as a table</summary><div class="tbl"><table><thead><tr><th>${year ? 'Month' : 'Day'}</th><th class="n">Orders</th><th class="n">COD</th><th class="n">Prepaid</th><th class="n">Sales</th></tr></thead><tbody>${B.filter(b => b.d <= now).map(b => `<tr><td>${esc(name(b))}</td><td class="n">${b.count}</td><td class="n">${money(b.cod)}</td><td class="n">${money(b.sales - b.cod)}</td><td class="n"><b>${money(b.sales)}</b></td></tr>`).join('')}</tbody></table></div></details>`;
+  const bars = box.querySelector('.cbars'), tip = $('#cTip'), show = e => { const c = e.target.closest?.('.cb'); if (!c) return; const b = B[+c.dataset.i]; tip.innerHTML = `<b>${esc(name(b))}</b><br>${money(b.sales)} · ${b.count} order${b.count === 1 ? '' : 's'}`; tip.hidden = false;
+    const w = tip.offsetWidth / 2; tip.style.left = Math.min(Math.max(c.offsetLeft + c.offsetWidth / 2, w), bars.offsetWidth - w) + 'px'; tip.style.bottom = `calc(${b.sales / max * 100}% + 24px)`; };
+  bars.onpointerover = bars.onpointerdown = show; bars.onpointerleave = () => tip.hidden = true; }
+$('#sGet').onclick = () => { const d = new Date(), y = d.getFullYear(), old = S.orders.reduce((m, o) => o.created_at < m ? o.created_at : m, d.toISOString()); $('#btnOImp').click(); iPick('custom'); $('#iFrom').value = S.period === 'year' ? y + '-01-01' : ymd(new Date(y, d.getMonth(), 1)); $('#iTo').value = ymd(old); };
 $('#periods').onclick = e => { const b = e.target.closest('button'); if (b) { S.period = b.dataset.p; renderHome(); } };
 
 /* ================= ORDERS ================= */
@@ -647,7 +674,8 @@ const trackTpl = () => /^https?:\/\//i.test(S.store.tracking_url || '') ? S.stor
 // India Post self-service page: the number travels after "#", where the OrderStudio Chrome extension picks it up
 const trackUrl = n => { const t = trackTpl(), e = encodeURIComponent(n); return /^https:\/\/app\.indiapost\.gov\.in\/customer-selfservice\/track\/?$/i.test(t) ? t + '#os=' + e : t.replaceAll('{n}', e); };
 const codDue = o => o.pay_type === 'cod' && !o.cod_received && o.status === 'delivered';   // money is due only once the parcel is delivered
-const inTab = (o, k) => k === 'all' || (k === 'cod' ? codDue(o) : o.status === k);
+const codOpen = o => o.pay_type === 'cod' && !o.cod_received && !['cancelled', 'returned'].includes(o.status) && o.shopify_financial_status !== 'PAID';   // all COD money not received so far, delivered or not
+const inTab = (o, k) => k === 'all' || (k === 'cod' ? codOpen(o) : o.status === k);
 function shownOrders() { const q = $('#q').value.trim().toLowerCase();
   const base = S.orders.filter(o => { const d = ymd(o.created_at); return (!FL.from || d >= FL.from) && (!FL.to || d <= FL.to) && (!q || [o.order_no, o.shopify_order_name, o.ship_name, o.ship_phone, o.ship_pincode, o.tracking_no, o.invoice_no, o.cod_bill_no, o.ship_city, o.ship_district].join(' ').toLowerCase().includes(q)); });
   return { base, list: base.filter(o => inTab(o, S.tab)).sort(SORT[FL.sort]) }; }
