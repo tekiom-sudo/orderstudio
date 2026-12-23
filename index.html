@@ -33,6 +33,18 @@ button:disabled{opacity:.5;cursor:default}
 .muted{color:var(--mut);font-size:13px}
 .chip{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:8px}
 .c-cod{color:#9A3412;background:#FFEDD5}.c-pre{color:#166534;background:#DCFCE7}.c-info{color:#1E40AF;background:#DBEAFE}.c-bad{color:#B91C1C;background:#FEE2E2}.c-grey{color:#475569;background:#E2E8F0}
+/* theme editor */
+.thx{display:grid;gap:18px;grid-template-columns:minmax(0,400px) minmax(0,1fr);align-items:start}.thx[hidden]{display:none}@media(max-width:1180px){.thx{grid-template-columns:minmax(0,1fr)}.thp{order:-1}}
+.thp{position:sticky;top:12px}@media(max-width:1180px){.thp{position:static}}#thBox{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;height:min(76vh,760px);position:relative}#thBox iframe{border:0;display:block;transform-origin:0 0;background:#fff}
+@media(max-width:1180px){#thBox{height:52vh}}.thp button[aria-pressed=true]{background:var(--pri);border-color:var(--pri);color:#fff}
+#thForm{display:grid;gap:10px}#thForm details{border:1px solid var(--line);border-radius:12px;background:var(--card)}#thForm summary{padding:11px 14px;font-weight:600;cursor:pointer;min-height:44px}#thForm .in{padding:4px 14px 14px;display:grid;gap:12px}
+#thForm .it{border:1px solid var(--line);border-radius:10px;padding:12px;display:grid;gap:10px;background:var(--bg)}#thForm textarea{min-height:84px}
+.thk{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}.thk button{padding:8px;text-align:left;font-size:13px;line-height:1.3;height:auto}.thk button[aria-pressed=true]{border-color:var(--pri);box-shadow:0 0 0 2px var(--pri)}.thk svg{width:100%;display:block;border-radius:6px;margin-bottom:6px;border:1px solid var(--line)}.thk small{font-weight:500;color:var(--mut);display:block}
+.thc{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}.thc input{padding:3px;height:42px}
+.thck{flex-direction:row;align-items:center;gap:10px;font-size:14px;color:var(--ink)}.thck input{width:20px;min-height:20px;flex:none}
+.thimg{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.thimg img,.thimg i{width:64px;height:64px;border-radius:8px;object-fit:cover;background:var(--soft);border:1px solid var(--line)}.thimg select{flex:1 1 150px;width:auto}
+.thpick{max-height:230px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--card)}.thpick label{padding:5px 0;font-weight:500}
+.thsec summary{display:flex;align-items:center;gap:8px}.thsec summary span{flex:1}.thsec summary em{font:600 12px Inter,sans-serif;color:var(--mut)}
 /* layout */
 #app{display:flex;flex-wrap:wrap;min-height:100vh}
 #side{flex:1 1 230px;max-width:100%;background:var(--side);color:#fff;padding:18px 12px;display:flex;flex-direction:column;gap:4px}
@@ -272,9 +284,17 @@ label.chk{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:va
         <p class="muted" style="margin:0">COD: the customer pays the shipping charge of the product's weight range (Products &amp; stock). Prepaid: the customer pays by UPI to your UPI ID and sends the screenshot on WhatsApp; the order shows “UPI to verify” until you press <b>Mark paid</b>.</p>
         <div class="card" style="background:var(--soft);border:0"><div class="muted" style="font-weight:600">Your store link</div><div id="shopLink" style="font-weight:600;word-break:break-all">Save a link name first.</div>
           <div class="row" style="margin-top:8px"><button type="button" class="sm" id="shopCopy">Copy link</button><a class="sm" id="shopOpen" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:34px;padding:4px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:13px;color:var(--ink);text-decoration:none">Open store</a></div></div>
-        <p class="muted" style="margin:0">Delivery charge = “Default shipping” in Settings. Logo, colours and address also come from Settings. Only products with a price above 0 are shown; out-of-stock ones are shown as “Out of stock”.</p>
+        <p class="muted" style="margin:0">Delivery charge = “Default shipping” in Settings. Logo and address also come from Settings; the design is in Theme settings below. Only products with a price above 0 are shown; out-of-stock ones are shown as “Out of stock”.</p>
         <div class="row"><button class="pri">Save online store</button><span class="muted" id="shopSetNote"></span></div>
       </form>
+      <div class="card" id="themeCard">
+        <div class="row" style="justify-content:space-between;margin-bottom:14px"><div><h2>Theme settings</h2><p class="muted" style="margin:4px 0 0">Every change shows in the preview. Customers see it after you press Publish.</p></div>
+          <div class="row"><span class="muted" id="thNote" role="status"></span><button type="button" class="ghost" id="thUndo" disabled>Undo changes</button><button type="button" class="pri" id="thSave" disabled>Publish theme</button></div></div>
+        <p id="thMsg" class="muted">Loading the theme…</p>
+        <div class="thx" id="thx" hidden><div id="thForm"></div>
+          <div class="thp"><div class="row" style="justify-content:space-between;margin-bottom:8px"><b>Preview</b><div class="row" style="gap:6px"><button type="button" class="sm" data-w="390" aria-pressed="false">Phone</button><button type="button" class="sm" data-w="1280" aria-pressed="true">Computer</button></div></div><div id="thBox"></div></div></div>
+        <input type="file" id="thFile" accept="image/*" hidden>
+      </div>
     </section>
 
     <!-- SETTINGS -->
@@ -650,7 +670,7 @@ document.addEventListener('click', e => { const g = e.target.closest('[data-go]'
 $('#q').addEventListener('input', () => { if (S.view !== 'orders') go('orders'); else renderOrders(); });
 
 function render() { const n = S.orders.filter(o => o.status === 'to_ship').length; $('#bToShip').hidden = !n; $('#bToShip').textContent = n;
-  if (S.view === 'home') renderHome(); if (S.view === 'orders') renderOrders(); if (S.view === 'products') renderProducts(); if (S.view === 'settings') { renderSettings(); amzStatus(); } if (S.view === 'shop') renderShop(); }
+  if (S.view === 'home') renderHome(); if (S.view === 'orders') renderOrders(); if (S.view === 'products') renderProducts(); if (S.view === 'settings') { renderSettings(); amzStatus(); } if (S.view === 'shop') { renderShop(); renderTheme(); } }
 
 /* ================= HOME ================= */
 function renderHome() { const O = S.orders, ts = O.filter(o => o.status === 'to_ship');
@@ -1402,7 +1422,100 @@ $('#shopSetForm').onsubmit = async e => { e.preventDefault(); const f = e.target
   if (row.prepaid_enabled && row.upi_id && !/^[\w.\-]{2,}@[a-zA-Z]{2,}$/.test(row.upi_id)) { $('#shopSetNote').textContent = 'UPI ID looks wrong (example: name@okaxis)'; return; }
   const { data, error } = await sb.from('stores').update(row).eq('id', S.store.id).select().single();
   if (error) { $('#shopSetNote').textContent = /duplicate|unique/i.test(error.message) ? 'That link name is taken. Try another.' : error.message; return; }
-  S.store = data; $('#shopSetNote').textContent = 'Saved.'; renderShop(); toast(data.shop_enabled ? 'Online store is open' : 'Online store saved (closed)'); };
+  S.store = data; $('#shopSetNote').textContent = 'Saved.'; renderShop(); renderTheme(); toast(data.shop_enabled ? 'Online store is open' : 'Online store saved (closed)'); };
+/* ================= THEME SETTINGS (Online store) =================
+   store.html owns the designs and their default texts: it runs in the preview frame, sends the full settings once, and redraws on each change. */
+const TH = { sid: null, cfg: null, saved: '', info: null, w: 1280, img: null, busy: false, timer: 0 };
+const TH_SEC = { hero: 'Main banner', benefits: 'Benefit boxes', featured: 'Featured products', categories: 'Categories', banners: 'Offer banners', products: 'All products', about: 'Picture with text', reviews: 'Customer reviews' };
+const TH_IC = { truck: 'Delivery truck', cash: 'Cash', shield: 'Shield', chat: 'Chat', box: 'Parcel', gift: 'Gift', star: 'Star', leaf: 'Leaf', phone: 'Phone', ret: 'Return' };
+const TH_COL = { pri: 'Buttons', dark: 'Dark areas', soft: 'Light areas', bg: 'Page', ink: 'Text' };
+const thDirty = () => !!TH.cfg && JSON.stringify(TH.cfg) !== TH.saved;
+const thCatalog = () => S.products.filter(p => p.active !== false && num(p.price) > 0).map(p => ({ id: p.id, name: p.name, price: num(p.price), mrp: p.compare_at_price, image: p.image_url, images: p.images, description: p.description, shipping: prodShip(p), in_stock: p.stock > 0 }));
+function thStore() { const s = S.store; return { name: s.brand_name || s.name, show_name: !s.logo_url || !!s.logo_show_name, tagline: s.shop_tagline, logo_url: s.logo_url, whatsapp: s.shop_whatsapp, theme: s.theme, email: s.email, address: s.address, prepaid: s.prepaid_enabled !== false && !!s.upi_id, prepaid_free_shipping: s.prepaid_free_shipping !== false, upi_id: s.upi_id, upi_name: s.upi_name }; }
+function thSend(show) { const f = $('#thBox iframe'); if (!f) return; const store = thStore(), products = thCatalog(); TH.sent = JSON.stringify([store, products]); f.contentWindow.postMessage({ type: 'os-draft', store, products, cfg: TH.cfg || S.store.shop_theme || null, show }, location.origin); }
+function renderTheme() { if (TH.sid === S.store.id) { if (TH.cfg && TH.sent !== JSON.stringify([thStore(), thCatalog()])) thSend(); thFit(); return; } Object.assign(TH, { sid: S.store.id, cfg: null, saved: '' });   // once: later redraws of the app must not touch a draft
+  $('#thBox').innerHTML = '<iframe title="Store preview" src="store.html?preview=1"></iframe>'; thFit();
+  clearTimeout(TH.timer); TH.timer = setTimeout(() => { if (!TH.cfg) $('#thMsg').textContent = 'The preview did not open. Upload the new store.html to GitHub next to index.html, then reload this page.'; }, 12000); }
+window.addEventListener('message', e => { const f = $('#thBox iframe'); if (e.origin !== location.origin || !f || e.source !== f.contentWindow) return;
+  if (e.data?.type === 'os-ready') thSend();
+  if (e.data?.type === 'os-config') { TH.info = e.data; if (!TH.cfg) { TH.cfg = e.data.cfg; TH.saved = JSON.stringify(TH.cfg); } $('#thMsg').hidden = true; $('#thx').hidden = false; thForm(); thFit(); thState(); } });
+function thFit() { const b = $('#thBox'), f = b.querySelector('iframe'); if (!f || !b.clientWidth) return; const k = Math.min(1, b.clientWidth / TH.w); f.style.width = TH.w + 'px'; f.style.height = b.clientHeight / k + 'px'; f.style.transform = `scale(${k})`; f.style.marginLeft = Math.max(0, (b.clientWidth - TH.w * k) / 2) + 'px'; }
+new ResizeObserver(thFit).observe($('#thBox'));
+$$('.thp [data-w]').forEach(b => b.onclick = () => { TH.w = +b.dataset.w; $$('.thp [data-w]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); thFit(); });
+function thState(t) { const d = thDirty(); $('#thSave').disabled = !d || TH.busy; $('#thUndo').disabled = !d || TH.busy; $('#thNote').textContent = t || (d ? 'Not published yet' : ''); }
+window.addEventListener('beforeunload', e => { if (thDirty()) e.preventDefault(); });
+
+/* ---- form ---- */
+const thGet = path => path.split('.').reduce((o, k) => o?.[k], TH.cfg);
+function thSet(path, v) { const K = path.split('.'), l = K.pop(); let o = TH.cfg; K.forEach(k => { o = o[k] ??= {}; }); o[l] = v; }
+const thT = (path, label, ph = '', max = 120) => `<label>${label}<input data-k="${path}" value="${esc(thGet(path))}" placeholder="${esc(ph)}" maxlength="${max}"></label>`;
+const thA = (path, label, ph = '') => `<label>${label}<textarea data-k="${path}" placeholder="${esc(ph)}" maxlength="6000">${esc(thGet(path))}</textarea></label>`;
+const thN = (path, label, min, max, v = thGet(path)) => `<label>${label}<input type="number" data-k="${path}" data-num value="${esc(v)}" min="${min}" max="${max}"></label>`;
+const thC = (path, label) => `<label class="thck"><input type="checkbox" data-k="${path}"${thGet(path) ? ' checked' : ''}>${label}</label>`;
+const thS = (path, label, opts, v = thGet(path)) => `<label>${label}<select data-k="${path}">${opts.map(([a, b]) => `<option value="${esc(a)}"${String(a) === String(v ?? '') ? ' selected' : ''}>${esc(b)}</option>`).join('')}</select></label>`;
+function thL(path) { const v = thGet(path) || 'all', web = /^https?:/i.test(v) || v === 'web';
+  const o = [['all', 'All products'], ...TH.cfg.cats.filter(c => c.name).map(c => ['c:' + c.id, 'Category: ' + c.name]), ...TH.cfg.pages.map((p, i) => ['g:' + i, 'Page: ' + p.title]).filter(x => x[1] !== 'Page: '), ...thCatalog().map(p => ['p:' + p.id, 'Product: ' + p.name]), ['web', 'Web address…']];
+  return thS(path, 'Button opens', o, web ? 'web' : v).replace('<select', '<select data-link') + (web ? `<label>Web address<input data-k="${path}" data-web type="url" value="${esc(v === 'web' ? '' : v)}" placeholder="https://"></label>` : ''); }
+function thI(path, label, hint = '') { const v = thGet(path), P = thCatalog().filter(p => p.image);
+  return `<div><div class="muted" style="font-weight:600;margin-bottom:4px">${label}</div><div class="thimg">${v ? `<img src="${esc(v)}" alt="">` : '<i></i>'}<button type="button" class="sm" data-up="${path}">Upload</button><select data-prod="${path}" aria-label="Use a product photo"><option value="">Use a product photo…</option>${P.map(p => `<option value="${esc(p.image)}">${esc(p.name)}</option>`).join('')}</select>${v ? `<button type="button" class="sm ghost" data-x="${path}" style="color:var(--bad)">Remove</button>` : ''}</div>${hint ? `<p class="muted" style="margin:4px 0 0">${hint}</p>` : ''}</div>`; }
+const thP = path => { const v = thGet(path) || []; return `<div class="thpick">${thCatalog().map(p => `<label class="thck"><input type="checkbox" data-pick="${path}" value="${esc(p.id)}"${v.includes(p.id) ? ' checked' : ''}>${esc(p.name)}</label>`).join('') || '<span class="muted">No products yet.</span>'}</div>`; };
+const thB = (path, i, n) => `<div class="row" style="gap:6px">${i ? `<button type="button" class="sm" data-mv="${path}.${i}" data-d="-1" aria-label="Move up">↑</button>` : ''}${i < n - 1 ? `<button type="button" class="sm" data-mv="${path}.${i}" data-d="1" aria-label="Move down">↓</button>` : ''}<button type="button" class="sm ghost" data-rm="${path}.${i}" style="color:var(--bad)">Delete</button></div>`;
+const thList = (path, one, add, max) => { const L = thGet(path) || []; return L.map((_, i) => `<div class="it">${one(path + '.' + i, i)}${thB(path, i, L.length)}</div>`).join('') + (L.length < max ? `<button type="button" class="sm" data-add="${path}">${add}</button>` : ''); };
+const TH_NEW = { slides: () => ({ small: '', title: 'New banner', text: '', button: 'Shop now', link: 'all', image: '', badge: '' }), items: t => t === 'benefits' ? { icon: 'star', title: 'New box', text: '' } : t === 'reviews' ? { name: '', place: '', text: '', stars: 5 } : { small: '', title: 'New offer', button: 'Shop now', link: 'all', image: '' }, cats: () => ({ id: 'c' + Date.now().toString(36), name: '', image: '', ids: [] }), pages: () => ({ title: '', body: '' }) };
+const TH_FORM = {
+  hero: p => thList(p + '.slides', q => thT(q + '.title', 'Heading') + thT(q + '.small', 'Small line above') + thA(q + '.text', 'Text below') + thT(q + '.button', 'Button text', '', 40) + thL(q + '.link') + thT(q + '.badge', 'Offer badge', '15% OFF', 24) + thI(q + '.image', 'Picture', 'Empty: a product photo is shown.'), 'Add a banner', 5) + thC(p + '.auto', 'Change banners by itself'),
+  benefits: p => thList(p + '.items', q => thS(q + '.icon', 'Icon', Object.entries(TH_IC)) + thT(q + '.title', 'Title', '', 40) + thT(q + '.text', 'Text', '', 60), 'Add a box', 4),
+  featured: p => thT(p + '.title', 'Heading') + thT(p + '.text', 'Text') + thS(p + '.mode', 'Products', [['offer', 'Biggest offers, by itself'], ['pick', 'I choose them']]) + (thGet(p + '.mode') === 'pick' ? thP(p + '.ids') : thN(p + '.count', 'How many', 1, 24)),
+  categories: p => thT(p + '.title', 'Heading') + thT(p + '.text', 'Text') + '<p class="muted" style="margin:0">Add the categories in “Categories” below.</p>',
+  banners: p => thT(p + '.title', 'Heading') + thList(p + '.items', q => thT(q + '.title', 'Heading') + thT(q + '.small', 'Small line above') + thT(q + '.button', 'Button text', '', 40) + thL(q + '.link') + thI(q + '.image', 'Picture'), 'Add a banner', 6),
+  products: p => thT(p + '.title', 'Heading') + thT(p + '.text', 'Text') + thN(p + '.count', 'How many on the home page', 2, 60),
+  about: p => thT(p + '.title', 'Heading') + thA(p + '.text', 'Text') + thA(p + '.points', 'Points with a tick, one on each line') + thI(p + '.image', 'Picture') + thC(p + '.flip', 'Picture on the right') + thT(p + '.button', 'Button text', 'Empty: no button', 40) + thL(p + '.link'),
+  reviews: p => thT(p + '.title', 'Heading') + '<p class="muted" style="margin:0">Use only real words from your customers.</p>' + thList(p + '.items', q => thA(q + '.text', 'Review') + thT(q + '.name', 'Customer name', '', 60) + thT(q + '.place', 'Place', '', 60) + thN(q + '.stars', 'Stars', 1, 5), 'Add a review', 12) };
+const TH_PIC = { comforty: '<rect width="120" height="80" fill="#EFF3F4"/><rect width="120" height="6" fill="#12313A"/><rect x="8" y="24" width="42" height="6" fill="#17252A"/><rect x="8" y="33" width="30" height="6" fill="#17252A"/><rect x="8" y="44" width="20" height="6" rx="1" fill="#00677A"/><rect x="66" y="14" width="44" height="40" rx="5" fill="#B9C8CC"/><rect x="8" y="60" width="104" height="16" rx="3" fill="#fff"/>', olog: '<rect width="120" height="80" fill="#fff"/><rect x="8" y="5" width="16" height="4" fill="#1B1C20"/><rect x="8" y="30" width="40" height="6" fill="#1B1C20"/><rect x="8" y="39" width="32" height="6" fill="#1B1C20"/><rect x="8" y="51" width="22" height="7" fill="#1F2937"/><path d="M58 32a18 18 0 0 1 18-18h36v58H58z" fill="#C9C5BC"/>', shopery: '<rect width="120" height="80" fill="#fff"/><rect y="11" width="120" height="8" fill="#1F2421"/><rect x="8" y="11" width="24" height="8" fill="#15803D"/><rect x="8" y="24" width="24" height="34" fill="none" stroke="#C6CFC8"/><rect x="36" y="24" width="76" height="34" rx="2" fill="#35523E"/><rect x="42" y="34" width="28" height="5" fill="#fff"/><rect x="42" y="44" width="16" height="6" rx="3" fill="#15803D"/><rect x="8" y="63" width="32" height="14" fill="#DCE9DF"/><rect x="44" y="63" width="32" height="14" fill="#DCE9DF"/><rect x="80" y="63" width="32" height="14" fill="#DCE9DF"/>' };
+function thForm() { const c = TH.cfg, k = c.theme, I = TH.info.info, base = { ...I[k].colors }; if (k === 'comforty' && TH.info.mainColor) base.pri = TH.info.mainColor;
+  const open = new Set($$('#thForm details[open]').map(d => d.dataset.o)), box = (o, t, h) => `<details data-o="${o}"${open.has(o) ? ' open' : ''}><summary>${t}</summary><div class="in">${h}</div></details>`;
+  $('#thForm').innerHTML = `<div class="thk" role="group" aria-label="Design">${Object.entries(I).map(([n, t]) => `<button type="button" data-theme="${n}" aria-pressed="${n === k}"><svg viewBox="0 0 120 80" aria-hidden="true">${TH_PIC[n] || ''}</svg>${esc(t.name)}<small>${esc(t.note)}</small></button>`).join('')}</div>`
+    + box('look', 'Colours, font and logo', `<div class="thc">${Object.entries(TH_COL).map(([n, l]) => `<label>${l}<input type="color" data-k="colors.${k}.${n}" value="${esc(c.colors[k]?.[n] || base[n])}"></label>`).join('')}</div>` + thS('font.' + k, 'Font', TH.info.fonts.map(f => [f, f]), c.font[k] || I[k].font) + thN('corners.' + k, 'Round corners (0 = square)', 0, 24, c.corners[k] ?? I[k].r) + thN('logo_h', 'Logo height', 28, 90) + `<div class="row"><button type="button" class="sm" data-go="settings">Change logo in Settings</button><button type="button" class="sm ghost" data-reset>Reset this design’s look</button></div>`)
+    + box('top', 'Top line and WhatsApp button', thC('announce.on', 'Show the line at the top') + thT('announce.text', 'Text', '', 140) + thC('wa', 'Show the round WhatsApp button'))
+    + '<div class="muted" style="font-weight:600;margin-top:8px">Home page sections, in order</div>'
+    + c.sections.map((s, i) => { const n = c.sections.length, o = 's:' + s.t; return `<details class="thsec" data-o="${o}" data-sec="${s.t}"${open.has(o) ? ' open' : ''}><summary><span>${TH_SEC[s.t]}</span><em>${s.on ? 'On' : 'Off'}</em></summary><div class="in"><div class="row" style="justify-content:space-between">${thC('sections.' + i + '.on', 'Show this section')}<div class="row" style="gap:6px"><button type="button" class="sm" data-mv="sections.${i}" data-d="-1" aria-label="Move section up"${i ? '' : ' disabled'}>↑</button><button type="button" class="sm" data-mv="sections.${i}" data-d="1" aria-label="Move section down"${i < n - 1 ? '' : ' disabled'}>↓</button></div></div>${TH_FORM[s.t]('sections.' + i)}</div></details>`; }).join('')
+    + '<div class="muted" style="font-weight:600;margin-top:8px">Whole store</div>'
+    + box('cats', 'Categories', '<p class="muted" style="margin:0">For example Knives, Wooden boards, Kitchen tools. A category shows when it has a name and a product.</p>' + thList('cats', q => thT(q + '.name', 'Name', 'Knives', 40) + thP(q + '.ids') + thI(q + '.image', 'Picture', 'Empty: the first product’s photo is shown.'), 'Add a category', 20))
+    + box('foot', 'Footer', thA('footer.about', 'About your store', 'Empty: your address is shown.') + thT('footer.instagram', 'Instagram link', 'https://instagram.com/…', 200) + thT('footer.facebook', 'Facebook link', 'https://facebook.com/…', 200) + thT('footer.youtube', 'YouTube link', 'https://youtube.com/…', 200))
+    + box('pages', 'Pages', '<p class="muted" style="margin:0">For example About us, Shipping, Returns, Privacy.</p>' + thList('pages', q => thT(q + '.title', 'Page name', 'Shipping', 40) + thA(q + '.body', 'Text'), 'Add a page', 8)); }
+const thShow = el => el?.closest?.('[data-sec]')?.dataset.sec;
+function thChange(redraw, el) { const show = thShow(el); if (redraw) thForm(); thState(); clearTimeout(TH.timer); TH.timer = setTimeout(() => thSend(show), redraw ? 0 : 200); }
+const thF = $('#thForm');
+thF.addEventListener('input', e => { const t = e.target; if (!t.dataset.k || t.type === 'checkbox' || t.tagName === 'SELECT') return; thSet(t.dataset.k, 'num' in t.dataset ? num(t.value) : 'web' in t.dataset ? (t.value.trim() || 'web') : t.value); thChange(false, t); });
+thF.addEventListener('change', e => { const t = e.target, d = t.dataset;
+  if (d.pick) { const v = [...(thGet(d.pick) || [])].filter(x => x !== t.value); if (t.checked) v.push(t.value); thSet(d.pick, v); thChange(false, t); return; }
+  if (d.prod) { if (t.value) { thSet(d.prod, t.value); thChange(true, t); } return; }
+  if (!d.k) return; if (t.type === 'checkbox') { thSet(d.k, t.checked); thChange(/^sections\.\d+\.on$/.test(d.k), t); } else if (t.tagName === 'SELECT') { thSet(d.k, t.value); thChange('link' in d || /\.mode$/.test(d.k), t); } });
+// a page link holds the page's place in the list, so links follow when pages move or go
+function thPageLinks(f) { const w = o => { if (Array.isArray(o)) o.forEach(w); else if (o && typeof o === 'object') Object.entries(o).forEach(([k, v]) => { if (k === 'link' && /^g:\d+$/.test(v)) o[k] = f(+v.slice(2)); else w(v); }); }; w(TH.cfg.sections); }
+thF.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) { const s = e.target.closest('summary')?.parentElement; if (s?.dataset.sec && !s.open) thSend(s.dataset.sec); return; } const d = b.dataset;
+  const split = p => { const i = p.lastIndexOf('.'); return [p.slice(0, i), +p.slice(i + 1)]; };
+  if (d.theme) { TH.cfg.theme = d.theme; thChange(true); }
+  else if ('reset' in d) { ['colors', 'font', 'corners'].forEach(k => delete TH.cfg[k][TH.cfg.theme]); thChange(true); }
+  else if (d.add) { const key = d.add.split('.').pop(), sec = d.add.startsWith('sections.') ? TH.cfg.sections[+d.add.split('.')[1]] : null, L = thGet(d.add) || []; thSet(d.add, [...L, TH_NEW[key](sec?.t)]); thChange(true, b); }
+  else if (d.rm) { const [p, i] = split(d.rm); if (!confirm('Delete this item?')) return; thGet(p).splice(i, 1); if (p === 'pages') thPageLinks(n => n === i ? 'all' : 'g:' + (n > i ? n - 1 : n)); if (p === 'cats') TH.cfg.sections.forEach(function w(o) { if (o && typeof o === 'object') { if (/^c:/.test(o.link || '') && !TH.cfg.cats.some(c => 'c:' + c.id === o.link)) o.link = 'all'; Object.values(o).forEach(w); } }); thChange(true, b); }
+  else if (d.mv) { const [p, i] = split(d.mv), L = thGet(p), j = i + +d.d; if (j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]]; if (p === 'pages') thPageLinks(n => 'g:' + (n === i ? j : n === j ? i : n)); thChange(true, b); }
+  else if (d.x) { thSet(d.x, ''); thChange(true, b); }
+  else if (d.up) { TH.img = d.up; $('#thFile').click(); } });
+async function thPhoto(file) { const img = await loadImage(file), k = Math.min(1, 1800 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round((img.naturalWidth || 1000) * k)); c.height = Math.max(1, Math.round((img.naturalHeight || 1000) * k));
+  const x = c.getContext('2d'); x.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(img.src); const blob = (type, q) => new Promise(r => c.toBlob(r, type, q));
+  let b = await blob('image/webp', .84); if (!b || b.type !== 'image/webp') { x.globalCompositeOperation = 'destination-over'; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); b = await blob('image/jpeg', .85); }   // Safari cannot write WEBP
+  if (b && b.size > 1900000) b = await blob(b.type, .6); if (!b) throw new Error('Could not read the picture'); return b; }
+$('#thFile').onchange = async e => { const f = e.target.files[0], path = TH.img, holder = path && thGet(path.slice(0, path.lastIndexOf('.'))); e.target.value = ''; if (!f || !holder) return;
+  try { if (f.size > 25 * 1048576) throw new Error('This file is too big (over 25 MB).'); toast('Uploading picture…'); const b = await thPhoto(f);
+    const up = await sb.storage.from('store-assets').upload(`${S.store.id}/theme-${Date.now()}.${b.type === 'image/webp' ? 'webp' : 'jpg'}`, b, { contentType: b.type }); if (up.error) throw up.error;
+    holder[path.split('.').pop()] = sb.storage.from('store-assets').getPublicUrl(up.data.path).data.publicUrl; thChange(true); toast('Picture added. Press Publish theme when you are ready.'); }
+  catch (err) { toast('Picture: ' + (err.message || err)); } };
+$('#thUndo').onclick = () => { if (!confirm('Go back to the last published theme?')) return; TH.cfg = JSON.parse(TH.saved); thChange(true); };
+$('#thSave').onclick = async () => { const cfg = JSON.parse(JSON.stringify(TH.cfg)), text = JSON.stringify(cfg); TH.busy = true; thState('Publishing…');
+  const { data, error } = await sb.from('stores').update({ shop_theme: cfg }).eq('id', S.store.id).select().single(); TH.busy = false;
+  if (error) { thState(/shop_theme/.test(error.message) ? 'Run the part 17 SQL in Supabase first, then publish again.' : error.message); return; }
+  S.store = data; TH.saved = text; thState(thDirty() ? '' : 'Published'); toast(data.shop_enabled ? 'Theme published' : 'Theme saved. Your store is closed: tick “Store is open” to show it.'); };
 $('#shopCopy').onclick = async () => { try { await navigator.clipboard.writeText(shopUrl(S.store.slug)); toast('Store link copied'); } catch (_) { toast('Copy was blocked: select the link and copy'); } };
 // new online-store orders go to Shopify automatically when the seller opens the app
 async function autoPushStoreOrders() { if (!S.shop?.connected || S.store.shopify_auto_push === false) return;
