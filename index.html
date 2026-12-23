@@ -67,8 +67,8 @@ tr.det td{background:var(--soft);padding:12px 16px}tr.det ul{margin:0;padding:0;
 .cx{grid-column:2;display:flex;height:22px;padding-top:4px}.cx span{flex:1 1 0;position:relative}.cx b{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;font-weight:500}
 #cTip{position:absolute;z-index:3;bottom:calc(100% + 6px);transform:translateX(-50%);background:var(--ink);color:var(--card);padding:8px 12px;border-radius:10px;white-space:nowrap;pointer-events:none;font-size:13px;line-height:1.5}
 #chart details{margin-top:10px}#chart summary{cursor:pointer;font-size:13.5px;color:var(--mut)}#chart details .tbl{max-height:300px;overflow:auto;margin-top:8px}
-#news{position:fixed;right:20px;bottom:20px;width:min(360px,calc(100% - 40px));z-index:98;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--acc);border-radius:14px;padding:14px 16px;box-shadow:0 12px 34px rgba(0,30,40,.24);display:grid;gap:10px}#news[hidden],#askNote[hidden]{display:none}#news p{margin:0;font-size:14px}
-#askNote{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 14px;border-radius:12px;background:var(--soft);border:1px solid var(--line)}#askNote span{flex:1 1 260px}
+#news{position:fixed;right:20px;bottom:20px;width:min(360px,calc(100% - 40px));z-index:98;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--acc);border-radius:14px;padding:14px 16px;box-shadow:0 12px 34px rgba(0,30,40,.24);display:grid;gap:10px}#news[hidden],#askNote[hidden],#amzBar[hidden]{display:none}#news p{margin:0;font-size:14px}
+#askNote,#amzBar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 14px;border-radius:12px;background:var(--soft);border:1px solid var(--line)}#askNote span,#amzBar span{flex:1 1 260px}#amzBar{border-left:5px solid var(--acc);font-weight:600}
 #dCod .tbl,#dDel .tbl{max-height:44vh;overflow:auto}#dCod td,#dCod th,#dDel td,#dDel th{padding:8px 10px;font-size:13.5px}#dCod td:nth-child(2),#dDel td:nth-child(2){white-space:nowrap}#dCod tr.x td,#dDel tr.x td{color:var(--mut)}
 #cbDrop,#drDrop{border:2px dashed var(--line,#cde);border-radius:14px;padding:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}#cbDrop.over,#drDrop.over{background:var(--soft)}
 .cstep{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 14px;border-radius:12px;background:var(--soft)}.cstep button{min-width:190px}.cstep .chk{flex:1 1 260px;margin:0}
@@ -211,7 +211,9 @@ label.chk{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:va
       <button class="pri" id="btnNew">+ New order</button>
     </div>
 
-    <div id="askNote" hidden><span>Get a notification on this computer when a new Shopify order comes in.</span><button type="button" class="pri sm" id="askYes">Turn on</button><button type="button" class="sm" id="askNo">Not now</button></div>
+    <div id="askNote" hidden><span>Get a notification on this computer when a new order comes in.</span><button type="button" class="pri sm" id="askYes">Turn on</button><button type="button" class="sm" id="askNo">Not now</button></div>
+
+    <div id="amzBar" hidden><span id="amzBarT"></span><button type="button" class="pri sm" id="amzBarGo">Review</button></div>
 
     <!-- HOME -->
     <section data-view="home" class="db" style="padding:0">
@@ -351,14 +353,31 @@ label.chk{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:va
         <label class="chk"><input type="checkbox" id="autoSync"> Bring fulfilled, delivered, tracking number and cancelled from Shopify automatically</label>
         <div class="row"><button class="pri" id="shopBtn">Connect Shopify</button></div>
       </form>
+      <div class="card db" style="margin-top:18px">
+        <h2>Amazon orders</h2>
+        <p class="muted" style="margin:0" id="amzStatus">Not set up.</p>
+        <p class="muted" style="margin:0">A small script in your Gmail reads Amazon's “Sold, ship now” emails at about 9 AM and 4 PM and sends the order details here. You add the customer's name and address from Seller Central, and it becomes an order only when you confirm it.</p>
+        <div class="row"><button type="button" class="pri" id="amzMake">Make the Gmail script</button></div>
+        <div id="amzOut" class="db" style="padding:0" hidden>
+          <p style="margin:0"><b>Copy this now: it is shown only once.</b> It holds a private key, so paste it only in script.google.com and do not send it to anyone.</p>
+          <textarea id="amzCode" rows="8" readonly spellcheck="false" aria-label="Gmail script" style="font:12px/1.45 ui-monospace,Consolas,monospace"></textarea>
+          <div class="row"><button type="button" class="acc" id="amzCopy">Copy script</button><a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">Open Google Apps Script</a></div>
+          <ol class="muted" style="margin:0;padding-left:20px"><li>Open Google Apps Script with the Gmail account that gets the Amazon emails.</li><li>Delete what is in the editor, paste the script and save.</li><li>Choose <b>setup</b> at the top, press <b>Run</b> and allow access.</li></ol>
+        </div>
+      </div>
     </section>
   </main>
 </div>
+
+<!-- ============ AMAZON ORDERS TO REVIEW ============ -->
+<dialog id="dAmz" style="width:min(720px,96vw)"><div class="dh"><h2>Amazon orders to review</h2><button type="button" class="ghost sm" data-close>Close</button></div>
+  <div class="db" id="amzList"></div></dialog>
 
 <!-- ============ NEW / EDIT ORDER ============ -->
 <dialog id="dOrder"><form id="oForm" method="dialog">
   <div class="dh"><h2 id="oTitle">New order</h2><button type="button" class="ghost sm" data-close>Close</button></div>
   <div class="db">
+    <div class="card" id="oAmz" style="border-left:5px solid var(--acc)" hidden></div>
     <div class="card" style="background:var(--soft);border:0">
       <label>Paste the customer's message or address<textarea id="oPaste" rows="4" placeholder="Rahul Menon&#10;Kalarikkal House, Kottakkal PO&#10;Malappuram 676503&#10;Ph 98470 12345&#10;COD"></textarea></label>
       <div class="row" style="margin-top:8px"><button type="button" class="acc sm" id="oFill">Fill details</button><span class="muted">Fills phone, pincode, state and name. AI reading comes in the AI step.</span></div>
@@ -609,7 +628,7 @@ $('#storeForm').onsubmit = async e => { e.preventDefault(); const st = $('#nsSta
 async function start() { $('#app').hidden = false; applyTheme(S.store.theme || 'tekiom');
   $('#stName').textContent = S.store.brand_name || S.store.name; $('#stAv').textContent = (S.store.brand_name || S.store.name || 'S').slice(0, 2).toUpperCase();
   const days = Math.ceil((new Date(S.store.trial_ends_at) - Date.now()) / 864e5); $('#stPlan').textContent = S.store.plan === 'trial' ? 'Trial · ' + Math.max(0, days) + ' days left' : S.store.plan;
-  await Promise.all([loadOrders(), loadProducts(), shopStatus()]); go(location.hash.slice(1) || 'home'); askNote(); await autoPushStoreOrders(); syncOrders(); newOrders(); }
+  await Promise.all([loadOrders(), loadProducts(), shopStatus()]); go(location.hash.slice(1) || 'home'); askNote(); loadAmz(); await autoPushStoreOrders(); syncOrders(); newOrders(); }
 
 /* ================= DATA ================= */
 async function loadOrders() { const all = [];
@@ -631,7 +650,7 @@ document.addEventListener('click', e => { const g = e.target.closest('[data-go]'
 $('#q').addEventListener('input', () => { if (S.view !== 'orders') go('orders'); else renderOrders(); });
 
 function render() { const n = S.orders.filter(o => o.status === 'to_ship').length; $('#bToShip').hidden = !n; $('#bToShip').textContent = n;
-  if (S.view === 'home') renderHome(); if (S.view === 'orders') renderOrders(); if (S.view === 'products') renderProducts(); if (S.view === 'settings') renderSettings(); if (S.view === 'shop') renderShop(); }
+  if (S.view === 'home') renderHome(); if (S.view === 'orders') renderOrders(); if (S.view === 'products') renderProducts(); if (S.view === 'settings') { renderSettings(); amzStatus(); } if (S.view === 'shop') renderShop(); }
 
 /* ================= HOME ================= */
 function renderHome() { const O = S.orders, ts = O.filter(o => o.status === 'to_ship');
@@ -730,7 +749,7 @@ function renderOrders() { const { base, list: L } = shownOrders();
   $('#oRows').innerHTML = pageOf(L).map(o => `<tr data-id="${o.id}"${sel.has(o.id) ? ' class="on"' : ''}>
     <td><input type="checkbox" class="ck pick" aria-label="Select ${esc(o.order_no)}"${sel.has(o.id) ? ' checked' : ''}></td>
     <td><b>${esc(o.order_no)}</b>${NEWS.ids.has(o.id) ? ' <span class="chip c-pre">New</span>' : ''}<div class="muted">${esc(new Date(o.created_at).toLocaleDateString('en-IN'))}${o.invoice_no ? ' · ' + esc(o.invoice_no) : ''}</div>${o.printed_at ? `<span class="chip c-grey" title="${esc(new Date(o.printed_at).toLocaleString('en-IN'))}">Printed</span>` : ''}</td>
-    <td><b>${esc(o.ship_name)}</b>${o.source === 'store' ? ' <span class="chip c-info">Online store</span>' : ''}<div class="muted">${esc([o.ship_city || o.ship_district, o.ship_pincode].filter(Boolean).join(' · '))} · ${esc(o.ship_phone || '')}</div></td>
+    <td><b>${esc(o.ship_name)}</b>${o.source === 'store' ? ' <span class="chip c-info">Online store</span>' : o.source === 'amazon' ? ' <span class="chip c-info">Amazon</span>' : ''}<div class="muted">${esc([o.ship_city || o.ship_district, o.ship_pincode].filter(Boolean).join(' · '))} · ${esc(o.ship_phone || '')}</div></td>
     <td>${itemCell(o)}</td>
     <td class="n"><b>${money(o.amount)}</b></td>
     <td><span class="chip ${o.pay_type === 'cod' ? 'c-cod' : 'c-pre'}">${o.pay_type === 'cod' ? 'COD' : 'Prepaid'}</span>${o.payment_status === 'pending' ? '<div style="margin-top:4px"><span class="chip c-bad">UPI to verify</span> <button class="sm" data-a="paid">Mark paid</button></div>' : ''}${codDue(o) ? '<div style="margin-top:4px"><button class="sm" data-a="cod" style="white-space:nowrap">COD received</button></div>' : o.pay_type === 'cod' && o.cod_received && o.status === 'delivered' ? `<div style="margin-top:4px;white-space:nowrap"><span class="chip c-pre"${o.cod_bill_no ? ` title="Bill ${esc(o.cod_bill_no)}"` : ''}>Received</span>${o.shopify_financial_status === 'PAID' ? '' : ' <button class="sm ghost" data-a="uncod">Undo</button>'}</div>` : ''}</td>
@@ -859,20 +878,122 @@ async function newOrders() { if (!S.store || !S.shop?.connected || S.store.shopi
     if (!document.activeElement?.closest('#oRows')) render(); if ($('#dCod').open && !CB.busy) cbDraw(); if ($('#dDel').open && !DR.busy) drDraw(); if (N.length) tell(N); }
   catch (err) { $('#oSync').textContent = 'New Shopify orders are not coming in: ' + (/unknown action/i.test(err.message) ? 'deploy the new index.ts in Supabase first.' : err.message); }
   finally { NEWS.busy = false; } }
-const newsLine = o => `${o.order_no} · ${o.ship_name} · ${money(o.amount)} · ${o.pay_type === 'cod' ? 'COD' : 'Prepaid'}`;
-function tell(L) { NEWS.L = [...L, ...NEWS.L]; const n = NEWS.L.length, head = n === 1 ? 'New order from Shopify' : n + ' new orders from Shopify';
+const newsLine = o => o.amz ? `Amazon ${o.id} · ${o.items.map(i => i.name).join(', ').slice(0, 50)} · ${money(o.total)}` : `${o.order_no} · ${o.ship_name} · ${money(o.amount)} · ${o.pay_type === 'cod' ? 'COD' : 'Prepaid'}`;
+function tell(L) { NEWS.L = [...L, ...NEWS.L]; const n = NEWS.L.length, az = NEWS.L.filter(o => o.amz).length, from = az === n ? ' from Amazon' : az ? '' : ' from Shopify', head = n === 1 ? 'New order' + from : n + ' new orders' + from; $('#newsGo').textContent = az === n ? 'Review' : 'View orders';
   $('#newsT').textContent = head; $('#newsL').innerHTML = NEWS.L.slice(0, 4).map(o => `<p>${esc(newsLine(o))}</p>`).join('') + (n > 4 ? `<p class="muted">and ${n - 4} more</p>` : ''); $('#news').hidden = false; document.title = `(${n}) ${NEWS.title}`; ding();
   if ('Notification' in window && Notification.permission === 'granted') try { const w = new Notification(head, { body: NEWS.L.slice(0, 4).map(newsLine).join('\n'), tag: 'os-new', renotify: true }); w.onclick = () => { window.focus(); newsView(); w.close(); }; } catch { /* phones: the card on the page is enough */ } }
 let bell; document.addEventListener('pointerdown', () => { try { bell ||= new AudioContext(); if (bell.state === 'suspended') bell.resume(); } catch {} });   // browsers allow sound only after a click
 function ding() { if (!bell || bell.state !== 'running') return; [[880, 0], [1175, .18]].forEach(([f, at]) => { const o = bell.createOscillator(), g = bell.createGain(), t = bell.currentTime + at; o.frequency.value = f; g.gain.setValueAtTime(.18, t); g.gain.exponentialRampToValueAtTime(.001, t + .5); o.connect(g).connect(bell.destination); o.start(t); o.stop(t + .5); }); }
 const newsClose = () => { NEWS.L = []; $('#news').hidden = true; document.title = NEWS.title; };
-function newsView() { newsClose(); PG.n = 0; S.tab = 'all'; Object.assign(FL, { from: '', to: '', pre: '', sort: 'new' }); $('#q').value = ''; go('orders'); window.scrollTo(0, 0); }
+function newsView() { const amz = NEWS.L.length > 0 && NEWS.L.every(o => o.amz); newsClose(); if (amz) { openAmz(); return; } PG.n = 0; S.tab = 'all'; Object.assign(FL, { from: '', to: '', pre: '', sort: 'new' }); $('#q').value = ''; go('orders'); window.scrollTo(0, 0); }
 $('#newsGo').onclick = newsView; $('#newsX').onclick = newsClose;
-const askNote = () => { $('#askNote').hidden = !(S.shop?.connected && 'Notification' in window && Notification.permission === 'default' && !localStorage.getItem('os-no-note')); };
+const askNote = () => { $('#askNote').hidden = !((S.shop?.connected || S.amzOn) && 'Notification' in window && Notification.permission === 'default' && !localStorage.getItem('os-no-note')); };
 $('#askYes').onclick = async () => { const r = await Notification.requestPermission(); askNote(); toast(r === 'granted' ? 'Notifications are on' : 'Notifications stay off. New orders still show on this page.'); };
 $('#askNo').onclick = () => { localStorage.setItem('os-no-note', '1'); askNote(); };
 setInterval(newOrders, 60000);   // also while the tab is in the background
 document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - NEWS.last > 20000) newOrders(); });
+/* ----- Amazon: orders read from its "Sold, ship now" emails, waiting for a name and address ----- */
+const AMZ_F = ['Order ID','Order date','Please ship this order using','Ship by','Item','Condition','SKU','Quantity','Price','Tax','Shipping tax','Shipping','Amazon fees','Your earnings'];
+const amzDay = t => { const m = String(t || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : ''; };
+function amzParse(text) { const t = String(text || '').replace(/[*|]+(?=\s*(?:Order ID|Order date|Please ship|Ship by|Item|Condition|SKU|Quantity|Price|Tax|Shipping|Amazon fees|Your earnings))|:\*+/g, x => x[0] === ':' ? ':' : ' ').replace(/\s+/g, ' ');
+  const id = (t.match(/\d{3}-\d{7}-\d{7}/) || [])[0]; if (!id) return null;
+  const re = new RegExp('(?:^|\\s)(' + AMZ_F.join('|') + ')\\s*:', 'g'), H = [...t.matchAll(re)], o = { id, items: [], fees: 0, earn: null }; let it = null;
+  const amt = v => { const m = v.replace(/,/g, '').match(/\d+(?:\.\d+)?/); return m ? +m[0] : 0; };
+  H.forEach((h, i) => { const k = h[1], v = t.slice(h.index + h[0].length, H[i + 1]?.index).trim();
+    if (k === 'Order date') o.date = amzDay(v); else if (k === 'Ship by') o.shipBy ||= amzDay(v); else if (k === 'Please ship this order using') o.speed = v;
+    else if (k === 'Item') o.items.push(it = { name: v, sku: '', qty: 1, price: 0, tax: 0, ship: 0, shipTax: 0 });
+    else if (k === 'Amazon fees') o.fees += amt(v); else if (k === 'Your earnings') o.earn = (o.earn || 0) + amt(v);
+    else if (it) { if (k === 'SKU') it.sku = v.split(' ')[0]; if (k === 'Quantity') it.qty = Math.max(1, Math.round(amt(v))); if (k === 'Price') it.price = amt(v); if (k === 'Tax') it.tax = amt(v); if (k === 'Shipping') it.ship = amt(v); if (k === 'Shipping tax') it.shipTax = amt(v); } });
+  // the email does not say if the price of 2 or more is for one or for all: whichever adds up to "Your earnings" is right
+  const sum = f => r2(o.items.reduce((a, i) => a + f(i), 0)), ok = g => o.earn != null && Math.abs(g - o.fees - o.earn) < 1, many = o.items.some(i => i.qty > 1);
+  const all = sum(i => i.price + i.tax + i.ship + i.shipTax), each = sum(i => i.qty * (i.price + i.tax) + i.ship + i.shipTax), unit = many && !ok(all) && ok(each);
+  o.check = !o.items.length || !all || (many && !ok(all) && !unit); o.ship = sum(i => i.ship + i.shipTax); o.total = unit ? each : all;
+  o.items.forEach(i => { i.gst = i.price ? Math.round(i.tax / i.price * 100) : num(S.store.default_gst_rate); i.each = r2((i.price + i.tax) / (unit ? 1 : i.qty)); }); return o; }
+S.amz = [];
+async function loadAmz() { if (!S.store || S.amzBusy) return; S.amzBusy = true; S.amzAt = Date.now(); const store = S.store.id;
+  try { const { data, error } = await sb.from('inbox_messages').select('id, raw_text, received_at').eq('store_id', store).eq('channel', 'amazon').eq('status', 'new').order('received_at').limit(300); if (error) throw error; if (S.store.id !== store) return;
+    const by = new Map();   // Amazon may send one email per product of the same order
+    data.forEach(m => { const p = amzParse(m.raw_text); if (!p) return; const o = by.get(p.id); if (!o) { by.set(p.id, { ...p, amz: true, at: m.received_at, rows: [m.id] }); return; }
+      o.rows.push(m.id); const same = i => JSON.stringify([i.sku, i.name, i.qty, i.price]), had = new Set(o.items.map(same)), more = p.items.filter(i => !had.has(same(i))); if (!more.length) return;
+      o.items.push(...more); o.ship = r2(o.ship + p.ship); o.total = r2(o.total + p.total); o.earn = r2((o.earn || 0) + (p.earn || 0)); o.check = true; });
+    S.amz = [...by.values()]; if (S.amz.length) S.amzOn = true;
+    let told = []; try { told = JSON.parse(localStorage.getItem('os-amz-told')) || []; } catch {} const fresh = S.amz.filter(o => !told.includes(o.id) && !amzHave(o));
+    localStorage.setItem('os-amz-told', JSON.stringify(S.amz.map(o => o.id))); amzBar(); if (fresh.length) { askNote(); tell(fresh); } }
+  catch (err) { console.warn('Amazon orders:', err.message); } finally { S.amzBusy = false; } }
+const amzHave = o => S.orders.find(x => x.order_no === o.id);
+function amzBar() { const n = S.amz.length; $('#amzBar').hidden = !n; $('#amzBarT').textContent = n + (n === 1 ? ' Amazon order is' : ' Amazon orders are') + ' waiting for a name and address'; if ($('#dAmz').open) amzDraw(); }
+const amzLink = id => 'https://sellercentral.amazon.in/orders-v3/order/' + encodeURIComponent(id);
+const amzDate = d => d ? new Date(d + 'T00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '–';
+function amzDraw() { $('#amzList').innerHTML = S.amz.map(o => { const late = o.shipBy && o.shipBy < today(), have = amzHave(o); return `<div class="card" data-id="${o.id}" style="display:grid;gap:8px">
+    <div class="row" style="justify-content:space-between"><b>${o.id}</b><b>${money(o.total)}</b></div>
+    <div class="row" style="gap:8px"><span class="muted">Ordered ${amzDate(o.date)}</span><span class="chip ${late ? 'c-bad' : 'c-info'}">Ship by ${amzDate(o.shipBy)}${late ? ' · date passed' : ''}</span>${/expedited/i.test(o.speed || '') ? '<span class="chip c-cod">Expedited</span>' : ''}${have ? '<span class="chip c-pre">Already in Orders</span>' : ''}</div>
+    ${o.items.map(i => `<div>${i.qty} × ${esc(i.name)}<div class="muted">SKU ${esc(i.sku || '–')}</div></div>`).join('') || '<div class="muted">The products could not be read from the email.</div>'}
+    ${o.earn != null ? `<div class="muted">You get ${money(o.earn)} after Amazon fees</div>` : ''}
+    <div class="row">${have ? '<button type="button" class="pri sm" data-m="drop">Remove from this list</button>' : '<button type="button" class="pri sm" data-m="open">Add address and confirm</button>'}<a href="${amzLink(o.id)}" target="_blank" rel="noopener">Open in Seller Central</a>${have ? '' : '<button type="button" class="sm ghost" data-m="drop" style="margin-left:auto">Ignore</button>'}</div></div>`; }).join('') || '<p class="muted" style="margin:0">Nothing to review.</p>'; }
+function openAmz() { amzDraw(); if (!$('#dAmz').open) $('#dAmz').showModal(); }
+$('#amzBarGo').onclick = openAmz;
+async function amzDone(o, patch) { const { error } = await sb.from('inbox_messages').update(patch).in('id', o.rows); if (error) throw error; S.amz = S.amz.filter(x => x.id !== o.id); amzBar(); }
+$('#amzList').onclick = async e => { const b = e.target.closest('[data-m]'); if (!b) return; const o = S.amz.find(x => x.id === b.closest('[data-id]').dataset.id); if (!o) return;
+  if (b.dataset.m === 'open') { $('#dAmz').close(); openAmzOrder(o); return; }
+  const have = amzHave(o); if (!have && !confirm('Ignore Amazon order ' + o.id + '? It will not come back to this list. Nothing changes on Amazon.')) return;
+  b.disabled = true; try { await amzDone(o, have ? { status: 'confirmed', order_id: have.id } : { status: 'ignored' }); } catch (err) { b.disabled = false; toast('Could not save: ' + err.message); } };
+const amzSkus = () => { try { return JSON.parse(localStorage.getItem('os-amz-sku')) || {}; } catch { return {}; } };   // Amazon SKU → my product, learned when an order is confirmed
+function openAmzOrder(o) { openOrder(null); const known = amzSkus();
+  F.amz = o; F.items = o.items.map(i => { const p = S.products.find(x => x.id === known[i.sku]) || (i.sku && S.products.find(x => x.sku === i.sku)); return { ...blankItem(), product_id: p?.id || null, name: p?.name || i.name, sku: p?.sku || i.sku || null, qty: i.qty, price: i.each, gst_rate: i.gst, asku: i.sku }; }); if (!F.items.length) F.items = [blankItem()];
+  $('#oTitle').textContent = 'Amazon order'; $('#o_pay').value = 'prepaid'; $('#o_service').value = S.store.prepaid_service || 'Business Parcel'; $('#o_ship').value = o.ship || ''; shipTouched = true;
+  $('#oAmz').innerHTML = `<div class="row" style="justify-content:space-between"><b>${o.id}</b><span class="chip c-info">Ship by ${amzDate(o.shipBy)}</span></div><p style="margin:6px 0">Copy the customer's name, address and phone from Seller Central, paste them in the box below and press “Fill details”.</p><a href="${amzLink(o.id)}" target="_blank" rel="noopener">Open this order in Seller Central</a>${o.check ? '<p style="margin:8px 0 0;color:var(--bad)"><b>Check the products, quantity and prices with Seller Central:</b> the email was not clear.</p>' : ''}<p class="muted" style="margin:8px 0 0">Set to Prepaid, because the customer pays Amazon. It is not sent to Shopify.</p>`;
+  $('#oAmz').hidden = false; $('#oSave').textContent = 'Confirm order'; $('#oSaveInv').textContent = 'Confirm + GST invoice'; renderItems(); renderTot(); }
+setInterval(loadAmz, 300000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - (S.amzAt || 0) > 30000) loadAmz(); });
+async function amzStatus() { const p = $('#amzStatus'); $('#amzMake').hidden = S.role !== 'owner'; const { data, error } = await sb.rpc('mail_status', { p_store: S.store.id });
+  if (error) { p.textContent = /mail_status/.test(error.message) ? 'Run part 16 SQL in Supabase first.' : error.message; return; }
+  if (data) S.amzOn = true; $('#amzMake').textContent = data ? 'Make a new script' : 'Make the Gmail script';
+  p.textContent = !data ? 'Not set up.' : data.last_at ? 'Working. Gmail last checked in at ' + new Date(data.last_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) + '.' : 'Script made, but Gmail has not checked in yet.';
+  if (data?.last_at && Date.now() - new Date(data.last_at) > 36 * 36e5) p.textContent += ' That is more than a day and a half ago: open the script in Google Apps Script and run setup again.'; }
+$('#amzMake').onclick = async () => { if ($('#amzMake').textContent !== 'Make the Gmail script' && !confirm('The script that is in Gmail now will stop working until you replace it with the new one. Go on?')) return;
+  const { data, error } = await sb.rpc('new_mail_key', { p_store: S.store.id }); if (error) { toast(/new_mail_key/.test(error.message) ? 'Run part 16 SQL in Supabase first' : error.message); return; }
+  $('#amzCode').value = gmailScript(data); $('#amzOut').hidden = false; amzStatus(); };
+$('#amzCopy').onclick = async () => { try { await navigator.clipboard.writeText($('#amzCode').value); toast('Script copied'); } catch { $('#amzCode').select(); toast('Press Ctrl+C to copy'); } };
+const gmailScript = key => `// OrderStudio: sends Amazon "Sold, ship now" emails to OrderStudio for review.
+// It only reads those emails. It never changes, sends or deletes mail.
+const HOURS = [9, 16];   // when to check, India time (24-hour clock). After a change, run setup again.
+const DAYS = 7;          // how far back each check looks. The same email is never added twice.
+
+const API = '${SUPABASE_URL}/rest/v1/rpc/add_amazon_mails';
+const APP_KEY = '${SUPABASE_KEY}';
+const MY_KEY = '${key}';   // private: do not share
+
+function setup() {
+  ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t));
+  HOURS.forEach(h => ScriptApp.newTrigger('checkAmazonMail').timeBased().atHour(h).nearMinute(0).everyDays(1).inTimezone('Asia/Kolkata').create());
+  const p = PropertiesService.getScriptProperties();
+  if (!p.getProperty('from')) p.setProperty('from', String(Date.now() - 2 * 864e5));   // do not bring in old orders
+  checkAmazonMail();
+}
+
+function checkAmazonMail() {
+  const from = Number(PropertiesService.getScriptProperties().getProperty('from')) || 0;
+  const mails = [];
+  for (let start = 0; ; start += 50) {
+    const threads = GmailApp.search('from:seller-notification@amazon.in subject:"Sold, ship now" newer_than:' + DAYS + 'd', start, 50);
+    GmailApp.getMessagesForThreads(threads).forEach(list => list.forEach(m => {
+      if (m.getDate().getTime() < from || !/seller-notification@amazon\\.in/i.test(m.getFrom()) || !/^Sold, ship now/i.test(m.getSubject())) return;
+      const body = m.getPlainBody(), a = body.search(/Order ID/i);
+      if (a < 0) { console.warn('No order found in the email of ' + m.getDate()); return; }
+      const end = body.slice(a).search(/Report an issue/i);
+      mails.push({ id: m.getId(), at: m.getDate().toISOString(), text: body.slice(a, end > 0 ? a + end : a + 6000) });
+    }));
+    if (threads.length < 50) break;
+  }
+  let added = 0;
+  for (let i = 0; i === 0 || i < mails.length; i += 100) {
+    const r = UrlFetchApp.fetch(API, { method: 'post', contentType: 'application/json', headers: { apikey: APP_KEY }, payload: JSON.stringify({ p_key: MY_KEY, p_mails: mails.slice(i, i + 100) }), muteHttpExceptions: true });
+    if (r.getResponseCode() !== 200) throw new Error('OrderStudio did not accept it: ' + r.getContentText());
+    added += Number(r.getContentText()) || 0;
+  }
+  console.log(mails.length + ' Amazon order emails found, ' + added + ' new ones sent to OrderStudio');
+}
+`;
 /* ----- Shopify → here: orders of a date range ----- */
 const IPRE = [['7d','Last 7 days',6],['30d','Last 30 days',29],['90d','Last 90 days',89],['custom','Custom dates']];
 let iPre = '30d', iRun = 0;
@@ -1072,11 +1193,11 @@ async function markPaid(o) { if (!confirm('Did you receive ' + money(o.amount) +
 function shopCell(o) {
   if (o.shopify_order_name) return `<span class="chip c-pre" title="Order generated in Shopify">Shopify ${esc(o.shopify_order_name)}</span>${o.shopify_fulfillment_status === 'PARTIALLY_FULFILLED' ? '<div style="margin-top:4px"><span class="chip c-cod">Partially fulfilled</span></div>' : ''}`;
   if (pushing.has(o.id) || o.shopify_push_status === 'pushing') return '<span class="chip c-info">Sending…</span>';
-  if (!S.shop?.connected) return '<span class="muted">—</span>';
+  if (!S.shop?.connected || o.source === 'amazon') return '<span class="muted">—</span>';
   if (o.shopify_push_status === 'failed') return `<button class="sm" data-a="push" title="${esc(o.shopify_push_error || '')}" style="color:var(--bad)">Retry Shopify</button>`;
   return '<button class="sm" data-a="push">To Shopify</button>'; }
 const pushing = new Set();
-async function pushOne(o, quiet) { if (o.shopify_order_name || pushing.has(o.id)) return !!o.shopify_order_name;
+async function pushOne(o, quiet) { if (o.shopify_order_name || pushing.has(o.id) || o.source === 'amazon') return !!o.shopify_order_name;   // Amazon orders stay out of Shopify
   pushing.add(o.id); render();
   try { const d = await shopCall({ action: 'push_order', order_id: o.id });
     Object.assign(o, { shopify_order_id: d.id, shopify_order_name: d.name, shopify_push_status: 'pushed', shopify_push_error: null });
@@ -1107,12 +1228,14 @@ function openOrder(o) { const it = o ? (o.order_items || []).map(i => ({ ...i })
   CF.forEach(k => $('#c_' + k).value = v[k] || '');
   $('#o_pay').value = o?.pay_type || 'cod'; $('#o_service').value = o?.service || 'Speed Post'; $('#o_ship').value = o ? o.shipping_charge : (S.store.default_shipping || '');
   $('#o_disc').value = o?.discount || ''; $('#o_code').value = o?.discount_code || ''; $('#o_weight').value = o?.weight_g || ''; $('#o_note').value = o?.notes || '';
+  $('#oAmz').hidden = true; $('#oSave').textContent = 'Save order'; $('#oSaveInv').textContent = 'Save + GST invoice';
   shipTouched = !!o; renderItems(); renderTot(); $('#dOrder').showModal(); }
 $('#btnNew').onclick = () => openOrder(null);
 $('#oAdd').onclick = () => { F.items.push(blankItem()); renderItems(); };
 $('#oItems').addEventListener('input', e => { const row = e.target.closest('.item'); if (!row) return; const it = F.items[+row.dataset.i];
   if (e.target.classList.contains('ip')) { it.name = e.target.value; const p = S.products.find(x => x.name.toLowerCase() === it.name.trim().toLowerCase());
-    if (p) { Object.assign(it, { product_id: p.id, name: p.name, price: p.price, gst_rate: p.gst_rate, sku: p.sku, compare_price: p.compare_at_price }); row.querySelector('.ipr').value = p.price; row.querySelector('.ig').value = p.gst_rate; } else it.product_id = null; }
+    if (p && it.asku) Object.assign(it, { product_id: p.id, name: p.name, sku: p.sku });   // Amazon's price and GST stay
+    else if (p) { Object.assign(it, { product_id: p.id, name: p.name, price: p.price, gst_rate: p.gst_rate, sku: p.sku, compare_price: p.compare_at_price }); row.querySelector('.ipr').value = p.price; row.querySelector('.ig').value = p.gst_rate; } else it.product_id = null; }
   if (e.target.classList.contains('iq')) it.qty = num(e.target.value); if (e.target.classList.contains('ipr')) it.price = num(e.target.value); if (e.target.classList.contains('ig')) it.gst_rate = num(e.target.value);
   autoShip(); renderTot(); });
 $('#oItems').addEventListener('click', e => { if (!e.target.classList.contains('x')) return; F.items.splice(+e.target.closest('.item').dataset.i, 1); if (!F.items.length) F.items.push(blankItem()); renderItems(); renderTot(); });
@@ -1147,12 +1270,15 @@ async function saveOrder(withInv) {
     const row = { store_id: S.store.id, ship_name: $('#c_name').value.trim(), ship_phone: phone, ship_phone2: $('#c_phone2').value.replace(/\D/g, '').slice(-10) || null, ship_address: $('#c_line1').value.trim(), ship_post_office: $('#c_line2').value.trim(), ship_landmark: $('#c_landmark').value.trim(), ship_city: $('#c_city').value.trim(), ship_district: $('#c_district').value.trim(), ship_state: $('#c_state').value, ship_pincode: pin, ship_email: $('#c_email').value.trim() || null,
       pay_type: $('#o_pay').value, service: $('#o_service').value, shipping_charge: t.ship, discount: t.disc, discount_type: 'amt', discount_code: $('#o_code').value.trim() || null, weight_g: num($('#o_weight').value) || null, notes: $('#o_note').value.trim() || null, amount: t.total,
       payment_label: $('#o_pay').value === 'cod' ? 'Cash on Delivery (COD)' : 'Paid', shipping_method: ($('#o_service').value || 'Speed Post') + ' (INDIA POST)' };
-    let id = F.id;
+    let id = F.id; const isNew = !id, amz = F.amz;
+    if (amz) row.payment_label = row.pay_type === 'cod' ? row.payment_label : 'Paid (Amazon)';
     if (id) { const { error } = await sb.from('orders').update(row).eq('id', id); if (error) throw error; }
+    else if (amz) { const { data, error } = await sb.from('orders').insert({ ...row, order_no: amz.id, source: 'amazon', status: 'to_ship', order_date: amz.date || today(), created_at: amz.at }).select('id').single(); if (error) throw error.code === '23505' ? new Error('Amazon order ' + amz.id + ' is already in Orders') : error; id = F.id = data.id; }   // F.id: a second try after an error updates this order
     else { const { data: no, error: e0 } = await sb.rpc('next_order_no', { p_store: S.store.id }); if (e0) throw e0;
       const { data, error } = await sb.from('orders').insert({ ...row, order_no: no, source: 'manual', status: 'to_ship', order_date: today() }).select('id').single(); if (error) throw error; id = data.id; }
-    await saveItems(id, items); const isNew = !F.id, was = S.orders.find(x => x.id === id);
+    await saveItems(id, items); const was = S.orders.find(x => x.id === id);
     if (was?.invoice_no) await refreshInvoice(id);
+    if (amz) { await amzDone(amz, { status: 'confirmed', order_id: id }); const m = amzSkus(); items.forEach(i => { if (i.asku && i.product_id) m[i.asku] = i.product_id; }); localStorage.setItem('os-amz-sku', JSON.stringify(m)); }
     await loadOrders(); $('#dOrder').close(); render(); const o = S.orders.find(x => x.id === id); toast('Order ' + (o?.order_no || '') + ' saved');
     if (o && isNew && S.shop?.connected && S.store.shopify_auto_push !== false) await pushOne(o);
     if (withInv && o) openInvoice(o);
