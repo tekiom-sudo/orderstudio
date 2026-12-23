@@ -329,7 +329,7 @@ label.chk{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:va
           <label class="full">…or old token (shpat_…)<input name="token" type="password" autocomplete="off"></label>
         </div>
         <label style="flex-direction:row;align-items:center;gap:10px;font-size:15px;color:var(--ink)"><input type="checkbox" id="autoPush" style="width:22px;min-height:22px"> Send every new order to Shopify automatically</label>
-        <label class="chk"><input type="checkbox" id="autoSync"> Bring fulfilled, tracking number and cancelled from Shopify automatically</label>
+        <label class="chk"><input type="checkbox" id="autoSync"> Bring fulfilled, delivered, tracking number and cancelled from Shopify automatically</label>
         <div class="row"><button class="pri" id="shopBtn">Connect Shopify</button></div>
       </form>
     </section>
@@ -652,6 +652,7 @@ $('#bulk').onclick = e => { const b = e.target.closest('button[data-b]'); if (!b
 $('#bStatus').onchange = e => { const v = e.target.value; if (v) setStatus(picked(), v); };
 
 async function setStatus(list, status) {
+  if (status === 'delivered' && list.some(inShop)) { openDeliver(list); return; }
   // Shopify is the boss of "fulfilled": undo it there and it comes back here as Unfulfilled
   const held = ['to_ship', 'in_batch'].includes(status) ? list.filter(o => o.shopify_order_id && o.shopify_fulfillment_status === 'FULFILLED') : [], L = list.filter(o => !held.includes(o));
   if (L.length) { const { error } = await sb.from('orders').update({ status }).in('id', L.map(o => o.id)); if (error) { toast(error.message); render(); return; } L.forEach(o => o.status = status); }
@@ -699,17 +700,27 @@ function openAct(kind, L) { if (!L.length) { toast('These orders are already can
   const inv = L.filter(o => o.invoice_no).length;
   $('#xText').textContent = del ? `${names} will be removed from OrderStudio${inv ? ' with ' + (inv === 1 ? 'its GST invoice' : inv + ' GST invoices') : ''}. This cannot be undone.${L.some(o => o.shopify_order_id) ? ' The order in Shopify stays as it is.' : ''}${inv ? ' If an invoice was already given to a customer, cancel the order instead so your GST record stays.' : ''}` : `${names} will move to Cancelled. The details stay here.`;
   $('#xShopW').hidden = del || !linked.length; $('#xShop').checked = false; $('#xShopT').textContent = `Also cancel ${linked.length === 1 ? linked[0].shopify_order_name : linked.length + ' orders'} in Shopify and put the stock back. This cannot be undone, and no refund is made.`;
+  $('#xGo').style.background = $('#xGo').style.borderColor = 'var(--bad)';
+  $('#xErr').textContent = ''; $('#dAct').showModal(); }
+function openDeliver(L) { act = { kind: 'dlv', L }; const n = L.length, linked = L.filter(inShop);
+  $('#xTitle').textContent = 'Mark ' + (n === 1 ? L[0].order_no : n + ' orders') + ' as delivered?'; $('#xGo').textContent = 'Mark delivered'; $('#xGo').style.background = $('#xGo').style.borderColor = '';
+  $('#xText').textContent = L.slice(0, 8).map(o => o.order_no).join(', ') + (n > 8 ? ` and ${n - 8} more` : '') + ' will move to Delivered.';
+  $('#xShopW').hidden = false; $('#xShop').checked = true; $('#xShopT').textContent = `Also mark ${linked.length === 1 ? linked[0].shopify_order_name : linked.length + ' orders'} as delivered in Shopify. This cannot be undone from here. If “Delivered” emails are on in Shopify, the customer gets one.`;
   $('#xErr').textContent = ''; $('#dAct').showModal(); }
 $('#xForm').onsubmit = async e => { e.preventDefault(); const { kind, L } = act, ids = L.map(o => o.id), b = $('#xGo'); b.disabled = true;
   try {
     if (kind === 'del') { for (let i = 0; i < ids.length; i += 100) { const { error } = await sb.from('orders').delete().in('id', ids.slice(i, i + 100)); if (error) throw error; }
       S.orders = S.orders.filter(o => !ids.includes(o.id)); }
-    else { const shop = $('#xShop').checked && !$('#xShopW').hidden, bad = [];
-      for (const o of L) { try { if (shop && inShop(o)) Object.assign(o, (await shopCall({ action: 'cancel_order', order_id: o.id })).patch);
-          else { const { error } = await sb.from('orders').update({ status: 'cancelled' }).eq('id', o.id); if (error) throw error; o.status = 'cancelled'; } }
-        catch (err) { bad.push([o, err.message]); } }
-      if (bad.length) { act.L = bad.map(x => x[0]); throw new Error('Not cancelled: ' + bad.map(([o, m]) => o.order_no + ' (' + m + ')').join(', ')); } }
-    ids.forEach(id => sel.delete(id)); $('#dAct').close(); toast((L.length === 1 ? L[0].order_no : L.length + ' orders') + (kind === 'del' ? ' deleted' : ' cancelled')); }
+    else { const shop = $('#xShop').checked && !$('#xShopW').hidden, bad = [], dlv = kind === 'dlv', to = dlv ? 'delivered' : 'cancelled', label = b.textContent;
+      for (const [i, o] of L.entries()) { if (L.length > 1) b.textContent = `Saving ${i + 1} of ${L.length}…`;
+        try { if (shop && inShop(o)) Object.assign(o, (await shopCall({ action: dlv ? 'deliver_order' : 'cancel_order', order_id: o.id })).patch);
+          else { const { error } = await sb.from('orders').update({ status: to }).eq('id', o.id); if (error) throw error; o.status = to; } }
+        catch (err) { if (/NEED_SCOPE/.test(err.message)) { act.L = [...bad.map(x => x[0]), ...L.slice(i)]; b.textContent = label;   // the same for every order: stop here
+            throw new Error('Shopify did not allow this yet. In Shopify Dev Dashboard open your app → Create version, add write_fulfillments to the scopes (keep the others) and press Release. Then approve the new access on the app in Shopify admin and try again. To save only here, untick the box.'); }
+          bad.push([o, /unknown action/i.test(err.message) ? 'deploy the new index.ts in Supabase first' : err.message]); } }
+      b.textContent = label;
+      if (bad.length) { act.L = bad.map(x => x[0]); throw new Error('Not ' + to + ': ' + bad.map(([o, m]) => o.order_no + ' (' + m + ')').join(', ')); } }
+    ids.forEach(id => sel.delete(id)); $('#dAct').close(); toast((L.length === 1 ? L[0].order_no : L.length + ' orders') + (kind === 'del' ? ' deleted' : kind === 'dlv' ? ' delivered' : ' cancelled')); }
   catch (err) { $('#xErr').textContent = err.message; }
   finally { b.disabled = false; render(); } };
 
