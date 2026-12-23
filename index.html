@@ -58,6 +58,8 @@ button:disabled{opacity:.5;cursor:default}
 .stat{text-align:left;border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:4px;background:var(--card)}
 .stat b{font:700 28px 'Space Grotesk',sans-serif}
 .pills{display:flex;gap:6px;flex-wrap:wrap}
+#news{position:fixed;right:20px;bottom:20px;width:min(360px,calc(100% - 40px));z-index:98;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--acc);border-radius:14px;padding:14px 16px;box-shadow:0 12px 34px rgba(0,30,40,.24);display:grid;gap:10px}#news[hidden],#askNote[hidden]{display:none}#news p{margin:0;font-size:14px}
+#askNote{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 14px;border-radius:12px;background:var(--soft);border:1px solid var(--line)}#askNote span{flex:1 1 260px}
 #dCod .tbl{max-height:44vh;overflow:auto}#dCod td,#dCod th{padding:8px 10px;font-size:13.5px}#dCod td:nth-child(2){white-space:nowrap}#dCod tr.x td{color:var(--mut)}
 #cbDrop{border:2px dashed var(--line,#cde);border-radius:14px;padding:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}#cbDrop.over{background:var(--soft)}
 .cstep{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 14px;border-radius:12px;background:var(--soft)}.cstep button{min-width:190px}.cstep .chk{flex:1 1 260px;margin:0}
@@ -137,7 +139,7 @@ a.trk{font-weight:600;color:var(--priText);white-space:nowrap}
 label.chk{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:var(--ink);font-weight:500}label.chk input{width:22px;min-height:22px;flex:none}
 #printArea{display:none}
 #printArea.measure{display:block;position:fixed;left:-10000px;top:0}
-@media print{@page{size:A5 portrait;margin:0}body{background:#fff}#app,#auth,dialog,#toast{display:none!important}#printArea{display:block}.inv{margin:0;min-height:209mm}.inv.a4{min-height:296mm}#printArea>*{break-after:page}#printArea>:last-child{break-after:auto}.slip{margin:0;overflow:hidden}}
+@media print{@page{size:A5 portrait;margin:0}body{background:#fff}#app,#auth,dialog,#toast,#news{display:none!important}#printArea{display:block}.inv{margin:0;min-height:209mm}.inv.a4{min-height:296mm}#printArea>*{break-after:page}#printArea>:last-child{break-after:auto}.slip{margin:0;overflow:hidden}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 <style id="pageSize"></style>
@@ -198,6 +200,8 @@ label.chk{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:va
       <div class="themes" role="group" aria-label="Theme" id="themes"></div>
       <button class="pri" id="btnNew">+ New order</button>
     </div>
+
+    <div id="askNote" hidden><span>Get a notification on this computer when a new Shopify order comes in.</span><button type="button" class="pri sm" id="askYes">Turn on</button><button type="button" class="sm" id="askNo">Not now</button></div>
 
     <!-- HOME -->
     <section data-view="home" class="db" style="padding:0">
@@ -490,6 +494,7 @@ label.chk{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:va
 
 <div id="printArea"></div>
 <div id="toast" role="status" hidden></div>
+<div id="news" role="alert" hidden><b id="newsT"></b><div id="newsL"></div><div class="row"><button type="button" class="pri sm" id="newsGo">View orders</button><button type="button" class="sm" id="newsX">Close</button></div></div>
 
 <script>
 (() => {
@@ -574,7 +579,7 @@ $('#storeForm').onsubmit = async e => { e.preventDefault(); const st = $('#nsSta
 async function start() { $('#app').hidden = false; applyTheme(S.store.theme || 'tekiom');
   $('#stName').textContent = S.store.brand_name || S.store.name; $('#stAv').textContent = (S.store.brand_name || S.store.name || 'S').slice(0, 2).toUpperCase();
   const days = Math.ceil((new Date(S.store.trial_ends_at) - Date.now()) / 864e5); $('#stPlan').textContent = S.store.plan === 'trial' ? 'Trial · ' + Math.max(0, days) + ' days left' : S.store.plan;
-  await Promise.all([loadOrders(), loadProducts(), shopStatus()]); go(location.hash.slice(1) || 'home'); await autoPushStoreOrders(); syncOrders(); }
+  await Promise.all([loadOrders(), loadProducts(), shopStatus()]); go(location.hash.slice(1) || 'home'); askNote(); await autoPushStoreOrders(); syncOrders(); newOrders(); }
 
 /* ================= DATA ================= */
 async function loadOrders() { const all = [];
@@ -649,7 +654,7 @@ function renderOrders() { const { base, list: L } = shownOrders();
   $('#oEmpty').hidden = !!L.length; $('#oEmpty').textContent = S.orders.length ? 'No orders match. Change the status, dates or search.' : 'No orders here yet. Press “+ New order”.';
   $('#oRows').innerHTML = L.map(o => `<tr data-id="${o.id}"${sel.has(o.id) ? ' class="on"' : ''}>
     <td><input type="checkbox" class="ck pick" aria-label="Select ${esc(o.order_no)}"${sel.has(o.id) ? ' checked' : ''}></td>
-    <td><b>${esc(o.order_no)}</b><div class="muted">${esc(new Date(o.created_at).toLocaleDateString('en-IN'))}${o.invoice_no ? ' · ' + esc(o.invoice_no) : ''}</div>${o.printed_at ? `<span class="chip c-grey" title="${esc(new Date(o.printed_at).toLocaleString('en-IN'))}">Printed</span>` : ''}</td>
+    <td><b>${esc(o.order_no)}</b>${NEWS.ids.has(o.id) ? ' <span class="chip c-pre">New</span>' : ''}<div class="muted">${esc(new Date(o.created_at).toLocaleDateString('en-IN'))}${o.invoice_no ? ' · ' + esc(o.invoice_no) : ''}</div>${o.printed_at ? `<span class="chip c-grey" title="${esc(new Date(o.printed_at).toLocaleString('en-IN'))}">Printed</span>` : ''}</td>
     <td><b>${esc(o.ship_name)}</b>${o.source === 'store' ? ' <span class="chip c-info">Online store</span>' : ''}<div class="muted">${esc([o.ship_city || o.ship_district, o.ship_pincode].filter(Boolean).join(' · '))} · ${esc(o.ship_phone || '')}</div></td>
     <td>${esc((o.order_items || []).map(i => i.name + ' ×' + i.qty).join(', '))}</td>
     <td class="n"><b>${money(o.amount)}</b></td>
@@ -763,9 +768,35 @@ async function syncOrders(manual) { if (!S.shop?.connected || syncing || (!manua
     if (d.changed.length && !document.activeElement?.closest('#oRows')) render(); if (manual || moved.length) toast(moved.length ? moved.length + (moved.length === 1 ? ' order' : ' orders') + ' updated from Shopify' : 'Everything already matches Shopify'); }
   catch (err) { $('#oSync').textContent = 'Shopify sync did not work: ' + (/unknown action/i.test(err.message) ? 'deploy the new index.ts in Supabase first.' : err.message); if (manual) toast($('#oSync').textContent); }
   finally { syncing = false; $('#btnOSync').disabled = false; } }
-$('#btnOSync').onclick = () => syncOrders(true);
+$('#btnOSync').onclick = async () => { await syncOrders(true); newOrders(); };
 setInterval(() => { if (S.store) syncOrders(); }, 120000);
 document.addEventListener('visibilitychange', () => { if (S.store && !document.hidden && Date.now() - lastSync > 30000) syncOrders(); });
+/* ----- new Shopify orders: come in by themselves, with a notification ----- */
+const NEWS = { L: [], ids: new Set(), wait: new Set(), busy: false, last: 0, title: document.title };
+async function newOrders() { if (!S.store || !S.shop?.connected || S.store.shopify_sync === false || NEWS.busy || $('#iGo').disabled) return; NEWS.busy = true; NEWS.last = Date.now(); const store = S.store.id;
+  try { const d = await shopCall({ action: 'new_orders' }), miss = d.recent.filter(id => !S.orders.some(o => o.id === id)); if (!miss.length) return;
+    const got = []; for (let i = 0; i < miss.length; i += 100) { const { data, error } = await sb.from('orders').select('*, order_items(*)').in('id', miss.slice(i, i + 100)); if (error) throw error; got.push(...data); }
+    if (S.store.id !== store) return;
+    // an order without products may still be on its way in from another device: look once more next time
+    const L = got.filter(o => !S.orders.some(x => x.id === o.id) && (o.order_items.length || NEWS.wait.has(o.id) || !NEWS.wait.add(o.id))); if (!L.length) return;
+    S.orders = [...L, ...S.orders].sort((a, b) => b.created_at.localeCompare(a.created_at)); const N = L.filter(o => o.status !== 'cancelled'); N.forEach(o => NEWS.ids.add(o.id));
+    if (!document.activeElement?.closest('#oRows')) render(); if ($('#dCod').open && !CB.busy) cbDraw(); if (N.length) tell(N); }
+  catch (err) { $('#oSync').textContent = 'New Shopify orders are not coming in: ' + (/unknown action/i.test(err.message) ? 'deploy the new index.ts in Supabase first.' : err.message); }
+  finally { NEWS.busy = false; } }
+const newsLine = o => `${o.order_no} · ${o.ship_name} · ${money(o.amount)} · ${o.pay_type === 'cod' ? 'COD' : 'Prepaid'}`;
+function tell(L) { NEWS.L = [...L, ...NEWS.L]; const n = NEWS.L.length, head = n === 1 ? 'New order from Shopify' : n + ' new orders from Shopify';
+  $('#newsT').textContent = head; $('#newsL').innerHTML = NEWS.L.slice(0, 4).map(o => `<p>${esc(newsLine(o))}</p>`).join('') + (n > 4 ? `<p class="muted">and ${n - 4} more</p>` : ''); $('#news').hidden = false; document.title = `(${n}) ${NEWS.title}`; ding();
+  if ('Notification' in window && Notification.permission === 'granted') try { const w = new Notification(head, { body: NEWS.L.slice(0, 4).map(newsLine).join('\n'), tag: 'os-new', renotify: true }); w.onclick = () => { window.focus(); newsView(); w.close(); }; } catch { /* phones: the card on the page is enough */ } }
+let bell; document.addEventListener('pointerdown', () => { try { bell ||= new AudioContext(); if (bell.state === 'suspended') bell.resume(); } catch {} });   // browsers allow sound only after a click
+function ding() { if (!bell || bell.state !== 'running') return; [[880, 0], [1175, .18]].forEach(([f, at]) => { const o = bell.createOscillator(), g = bell.createGain(), t = bell.currentTime + at; o.frequency.value = f; g.gain.setValueAtTime(.18, t); g.gain.exponentialRampToValueAtTime(.001, t + .5); o.connect(g).connect(bell.destination); o.start(t); o.stop(t + .5); }); }
+const newsClose = () => { NEWS.L = []; $('#news').hidden = true; document.title = NEWS.title; };
+function newsView() { newsClose(); S.tab = 'all'; Object.assign(FL, { from: '', to: '', pre: '', sort: 'new' }); $('#q').value = ''; go('orders'); window.scrollTo(0, 0); }
+$('#newsGo').onclick = newsView; $('#newsX').onclick = newsClose;
+const askNote = () => { $('#askNote').hidden = !(S.shop?.connected && 'Notification' in window && Notification.permission === 'default' && !localStorage.getItem('os-no-note')); };
+$('#askYes').onclick = async () => { const r = await Notification.requestPermission(); askNote(); toast(r === 'granted' ? 'Notifications are on' : 'Notifications stay off. New orders still show on this page.'); };
+$('#askNo').onclick = () => { localStorage.setItem('os-no-note', '1'); askNote(); };
+setInterval(newOrders, 60000);   // also while the tab is in the background
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - NEWS.last > 20000) newOrders(); });
 /* ----- Shopify → here: orders of a date range ----- */
 const IPRE = [['7d','Last 7 days',6],['30d','Last 30 days',29],['90d','Last 90 days',89],['custom','Custom dates']];
 let iPre = '30d', iRun = 0;
