@@ -69,8 +69,8 @@ tr.det td{background:var(--soft);padding:12px 16px}tr.det ul{margin:0;padding:0;
 #chart details{margin-top:10px}#chart summary{cursor:pointer;font-size:13.5px;color:var(--mut)}#chart details .tbl{max-height:300px;overflow:auto;margin-top:8px}
 #news{position:fixed;right:20px;bottom:20px;width:min(360px,calc(100% - 40px));z-index:98;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--acc);border-radius:14px;padding:14px 16px;box-shadow:0 12px 34px rgba(0,30,40,.24);display:grid;gap:10px}#news[hidden],#askNote[hidden]{display:none}#news p{margin:0;font-size:14px}
 #askNote{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 14px;border-radius:12px;background:var(--soft);border:1px solid var(--line)}#askNote span{flex:1 1 260px}
-#dCod .tbl{max-height:44vh;overflow:auto}#dCod td,#dCod th{padding:8px 10px;font-size:13.5px}#dCod td:nth-child(2){white-space:nowrap}#dCod tr.x td{color:var(--mut)}
-#cbDrop{border:2px dashed var(--line,#cde);border-radius:14px;padding:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}#cbDrop.over{background:var(--soft)}
+#dCod .tbl,#dDel .tbl{max-height:44vh;overflow:auto}#dCod td,#dCod th,#dDel td,#dDel th{padding:8px 10px;font-size:13.5px}#dCod td:nth-child(2),#dDel td:nth-child(2){white-space:nowrap}#dCod tr.x td,#dDel tr.x td{color:var(--mut)}
+#cbDrop,#drDrop{border:2px dashed var(--line,#cde);border-radius:14px;padding:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}#cbDrop.over,#drDrop.over{background:var(--soft)}
 .cstep{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 14px;border-radius:12px;background:var(--soft)}.cstep button{min-width:190px}.cstep .chk{flex:1 1 260px;margin:0}
 .pills button{min-height:36px;border-radius:18px;font-size:13px}
 .pills button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -137,6 +137,7 @@ dialog::backdrop{background:#0008}
 #bulk .bad,button.bad{color:var(--bad)}#bulk .plain{background:transparent;color:inherit;border-color:currentColor}
 input.ck{width:20px;height:20px;min-height:0;padding:0;accent-color:var(--pri);cursor:pointer;display:block}
 tr.on td{background:var(--soft)}
+.lev{max-width:230px;margin-top:4px;font-size:12.5px;line-height:1.35;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lev b{color:var(--ink);font-weight:600}
 a.trk{font-weight:600;color:var(--priText);white-space:nowrap}
 .pbar{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap;max-width:210mm;width:100%;margin:0 auto 8px;color:#0D2A30;font-size:14px}
 .pbar button{background:#fff;color:#0D2A30;border-color:#cbd5e1}
@@ -217,12 +218,12 @@ label.chk{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:va
       <div class="hero"><div><div id="hDate" style="opacity:.9"></div><h1 id="hTitle">0 unfulfilled orders</h1><div id="hSub" style="opacity:.92"></div></div>
         <div class="row"><button class="acc" data-go="orders">Open orders</button></div></div>
       <div class="grid" id="stats"></div>
-      <div class="card"><div class="row" style="justify-content:space-between"><h2>Sales</h2><div class="pills" id="periods"></div></div><div class="grid" id="sales" style="margin-top:12px"></div><div id="chart"></div><div class="row" id="sNote" style="margin-top:12px" hidden><span class="muted" style="flex:1 1 300px"></span><button type="button" class="sm" id="sGet">Get earlier orders</button></div></div>
+      <div class="card"><div class="row" style="justify-content:space-between"><div class="pills" id="dash" role="group" aria-label="Sales or RTO"></div><div class="pills" id="periods"></div></div><div class="grid" id="sales" style="margin-top:12px"></div><div class="cstep" id="rtoSet" style="margin-top:12px" hidden><label style="flex-direction:row;align-items:center;gap:8px;white-space:nowrap">Tariff for one RTO parcel ₹<input type="number" id="rtoT" min="0" step="0.01" style="width:110px"></label><button type="button" class="sm" id="rtoSave" style="min-width:0">Save</button><span class="muted" id="rtoTx" style="flex:1 1 280px"></span></div><div id="chart"></div><div class="row" id="sNote" style="margin-top:12px" hidden><span class="muted" style="flex:1 1 300px"></span><button type="button" class="sm" id="sGet">Get earlier orders</button></div></div>
     </section>
 
     <!-- ORDERS -->
     <section data-view="orders" class="db" style="padding:0" hidden>
-      <div class="row" style="justify-content:space-between;align-items:flex-end"><div><h1 style="font-size:30px">Orders</h1><p class="muted" style="margin:4px 0 0" id="oSync">Tick orders to print, fulfil, cancel or delete them together.</p></div><div class="row"><button id="btnCod">Upload COD bill</button><button id="btnOImp" hidden>Get orders from Shopify</button><button class="acc" id="btnOSync" hidden>Sync with Shopify</button></div></div>
+      <div class="row" style="justify-content:space-between;align-items:flex-end"><div><h1 style="font-size:30px">Orders</h1><p class="muted" style="margin:4px 0 0" id="oSync">Tick orders to print, fulfil, cancel or delete them together.</p></div><div class="row"><button id="btnDel">Upload delivery report</button><button id="btnCod">Upload COD bill</button><button id="btnOImp" hidden>Get orders from Shopify</button><button class="acc" id="btnOSync" hidden>Sync with Shopify</button></div></div>
       <div class="pills" id="tabs"></div>
       <div class="flt"><label>From date<input type="date" id="fFrom"></label><label>To date<input type="date" id="fTo"></label>
         <label>Sort by<select id="fSort"><option value="new">Date: newest first</option><option value="old">Date: oldest first</option><option value="hi">Order no: high to low</option><option value="lo">Order no: low to high</option></select></label>
@@ -494,6 +495,24 @@ label.chk{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:va
     <div class="row"><button type="button" id="cbClose">Close</button><button type="button" class="ghost" id="cbReset" hidden>Start again</button></div>
   </div></dialog>
 
+<!-- ============ INDIA POST DELIVERY / LAST EVENT REPORT (EXCEL) ============ -->
+<dialog id="dDel" style="width:min(1040px,97vw)">
+  <div class="dh"><h2>India Post delivery report</h2></div>
+  <div class="db">
+    <div id="drDrop"><button type="button" class="pri" id="drPick">Choose Excel files</button><span class="muted">Delivery report or last event report. You can choose many files together, or drop them here. Orders are found by article (tracking) number.</span><input type="file" id="drFile" accept=".xlsx,.csv" multiple hidden></div>
+    <p id="drErr" style="margin:0;color:var(--bad)" role="alert"></p>
+    <div id="drBody" class="db" style="padding:0" hidden>
+      <div id="drFiles" class="muted" style="font-size:13.5px"></div>
+      <div class="pills" id="drTabs" role="group" aria-label="Show"></div>
+      <div id="drMiss" class="cstep" hidden><span id="drMissT" style="flex:1 1 300px"></span><button type="button" class="sm" id="drGet" style="min-width:0">Get orders from Shopify</button></div>
+      <div class="tbl"><table><thead><tr><th><input type="checkbox" class="ck" id="drAll" aria-label="Select all"></th><th>Article</th><th>Order</th><th>Last event</th><th>Status now</th><th>Result</th></tr></thead><tbody id="drRows"></tbody></table></div>
+      <div class="cstep"><button type="button" id="drGo"></button><span id="drSum" style="flex:1 1 300px"></span></div>
+      <label class="chk" id="drSW"><input type="checkbox" id="drS" checked> <span>Mark the delivered ones in Shopify too. This cannot be undone from here. If “Delivered” emails are on in Shopify, customers get one. Returned parcels are changed only here.</span></label>
+    </div>
+    <p id="drMsg" style="margin:0" role="status"></p>
+    <div class="row"><button type="button" id="drClose">Close</button><button type="button" class="ghost" id="drReset" hidden>Start again</button></div>
+  </div></dialog>
+
 <!-- ============ CANCEL / DELETE ============ -->
 <dialog id="dAct" style="width:min(520px,96vw)"><form id="xForm" method="dialog">
   <div class="dh"><h2 id="xTitle"></h2></div>
@@ -556,8 +575,8 @@ $('#themes').innerHTML = '<span class="muted" style="font-weight:600;padding:0 4
 $('#themes').onclick = async e => { const b = e.target.closest('button'); if (!b) return; applyTheme(b.dataset.t); if (S.store) { S.store.theme = b.dataset.t; await sb.from('stores').update({ theme: b.dataset.t }).eq('id', S.store.id); } };
 
 /* ================= STATE ================= */
-const S = { user: null, store: null, orders: [], products: [], view: 'home', tab: 'to_ship', period: 'month' };
-const STATUS = [['to_ship','Unfulfilled','c-cod'],['in_batch','In batch','c-info'],['in_transit','Fulfilled','c-pre'],['delivered','Delivered','c-pre'],['returned','Returned','c-bad'],['cancelled','Cancelled','c-grey']];
+const S = { user: null, store: null, orders: [], products: [], view: 'home', tab: 'to_ship', period: 'month', dash: 'sales' };
+const STATUS = [['to_ship','Unfulfilled','c-cod'],['in_batch','In batch','c-info'],['in_transit','Fulfilled','c-pre'],['delivered','Delivered','c-pre'],['returned','Returned (RTO)','c-bad'],['cancelled','Cancelled','c-grey']];
 
 /* ================= AUTH ================= */
 let signUp = false;
@@ -620,38 +639,49 @@ function renderHome() { const O = S.orders, ts = O.filter(o => o.status === 'to_
   $('#hDate').textContent = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
   $('#hTitle').textContent = ts.length + ' unfulfilled order' + (ts.length === 1 ? '' : 's');
   $('#hSub').textContent = `${cod.length} COD worth ${money(sum(cod))} · ${pre.length} prepaid worth ${money(sum(pre))}`;
-  const transit = O.filter(o => o.status === 'in_transit'), done = O.filter(o => o.status === 'delivered'), open = O.filter(codOpen), due = open.filter(codDue);
-  const low = S.products.filter(p => p.stock <= p.low_stock_at), noTrack = O.filter(o => o.tracking_no && !o.tracking_sent && o.status !== 'cancelled');
-  $('#stats').innerHTML = [['Unfulfilled', ts.length, 'Waiting to be packed', 'orders', 'to_ship'], ['Fulfilled', transit.length, noTrack.length + ' not sent tracking', 'orders', 'in_transit'], ['Delivered', done.length, due.length + ' with COD not received', 'orders', 'delivered'], ['COD to collect', money(sum(open)), `${open.length} orders · ${money(sum(due))} already delivered`, 'orders', 'cod'], ['Low stock', low.length, low.length ? 'Reorder soon' : 'All in stock', 'products']]
+  const transit = O.filter(o => o.status === 'in_transit'), done = O.filter(o => o.status === 'delivered'), rto = O.filter(o => o.status === 'returned'), open = O.filter(codOpen), due = open.filter(codDue);
+  const low = S.products.filter(p => p.stock <= p.low_stock_at), noTrack = transit.filter(o => o.tracking_no && !o.tracking_sent);
+  $('#stats').innerHTML = [['Unfulfilled', ts.length, 'Waiting to be packed', 'orders', 'to_ship'], ['Fulfilled', transit.length, noTrack.length + ' not sent tracking', 'orders', 'in_transit'], ['Delivered', done.length, due.length + ' with COD not received', 'orders', 'delivered'], ['RTO', rto.length, money(sum(rto)) + ' came back', 'orders', 'returned'], ['COD to collect', money(sum(open)), `${open.length} orders · ${money(sum(due))} already delivered`, 'orders', 'cod'], ['Low stock', low.length, low.length ? 'Reorder soon' : 'All in stock', 'products']]
     .map(([l, v, s, g, tab]) => `<button class="stat card" data-go="${g}"${tab ? ` data-tab="${tab}"` : ''}><span class="muted" style="font-weight:600">${l}</span><b>${esc(v)}</b><span class="muted">${esc(s)}</span></button>`).join('');
   const P = [['today','Today'],['yest','Yesterday'],['7d','7 days'],['month','This month'],['year','This year']];
   $('#periods').innerHTML = P.map(([k, l]) => `<button type="button" data-p="${k}" aria-pressed="${k === S.period}">${l}</button>`).join('');
   const d0 = new Date(); d0.setHours(0,0,0,0); const from = new Date(d0), to = new Date(d0); to.setDate(to.getDate() + 1);
   if (S.period === 'yest') { from.setDate(from.getDate() - 1); to.setDate(to.getDate() - 1); } if (S.period === '7d') from.setDate(from.getDate() - 6); if (S.period === 'month') from.setDate(1); if (S.period === 'year') from.setMonth(0, 1);
   const inR = O.filter(o => { const t = new Date(o.created_at); return t >= from && t < to && o.status !== 'cancelled'; });
-  const c = inR.filter(o => o.pay_type === 'cod'), p = inR.filter(o => o.pay_type !== 'cod');
-  $('#sales').innerHTML = [['Orders', inR.length], ['Sales', money(sum(inR))], ['COD', money(sum(c))], ['Prepaid', money(sum(p))]].map(([l, v]) => `<div class="stat" style="background:var(--soft)"><span class="muted" style="font-weight:600">${l}</span><b style="font-size:22px">${esc(v)}</b></div>`).join('');
-  salesChart(inR, from);
+  $('#dash').innerHTML = [['sales','Sales'],['rto','RTO']].map(([k, l]) => `<button type="button" data-d="${k}" aria-pressed="${k === S.dash}">${l}</button>`).join('');
+  const isRto = S.dash === 'rto', c = inR.filter(o => o.pay_type === 'cod'), p = inR.filter(o => o.pay_type !== 'cod'), back = inR.filter(o => o.status === 'returned'), fin = back.length + inR.filter(o => o.status === 'delivered').length, own = back.filter(o => num(o.postage) > 0).length;
+  const K = isRto ? [['RTO parcels', back.length], ['RTO amount', money(sum(back))], ['RTO tariff', money(back.reduce((t, o) => t + rtoCost(o), 0))], ['RTO %', pct(back.length, fin), `${back.length} of ${fin} finished parcels`]] : [['Orders', inR.length], ['Sales', money(sum(inR))], ['COD', money(sum(c))], ['Prepaid', money(sum(p))]];
+  $('#sales').innerHTML = K.map(([l, v, s]) => `<div class="stat" style="background:var(--soft)"><span class="muted" style="font-weight:600">${l}</span><b style="font-size:22px">${esc(v)}</b>${s ? `<span class="muted">${esc(s)}</span>` : ''}</div>`).join('');
+  $('#rtoSet').hidden = !isRto; if (isRto) { if (document.activeElement !== $('#rtoT')) $('#rtoT').value = S.store.rto_tariff ?? ''; $('#rtoTx').textContent = 'Sending and return together. ' + (own ? `${own} of these parcels have their own tariff from a report; this amount is used for the others.` : 'The India Post delivery report has no tariff, so this amount is used for every RTO parcel.') + ' RTO % = returned ÷ (delivered + returned), by order date.'; }
+  (isRto ? rtoChart : salesChart)(isRto ? inR.filter(o => ['delivered', 'returned'].includes(o.status)) : inR, from);
   // a month or year total is only as complete as the orders that are here
   const old = O.length ? new Date(O.reduce((m, o) => o.created_at < m ? o.created_at : m, O[0].created_at)) : null, part = ['month', 'year'].includes(S.period) && old && ymd(old) > ymd(from);
-  $('#sNote').hidden = !part; if (part) $('#sNote span').textContent = `The oldest order here is from ${old.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}, so sales before that are not counted.`; $('#sGet').hidden = !S.shop?.connected; }
+  $('#sNote').hidden = !part; if (part) $('#sNote span').textContent = `The oldest order here is from ${old.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}, so ${isRto ? 'parcels' : 'sales'} before that are not counted.`; $('#sGet').hidden = !S.shop?.connected; }
 // sales as columns: a day each, or a month each for the year
 const shortRs = n => { const [d, u] = n >= 1e7 ? [1e7, ' Cr'] : n >= 1e5 ? [1e5, 'L'] : n >= 1e4 ? [1e3, 'K'] : [1, '']; return '₹' + (n / d).toLocaleString('en-IN', { maximumFractionDigits: 1 }) + u; };
-function salesChart(L, from) { const box = $('#chart'), kind = S.period; box.hidden = !['7d', 'month', 'year'].includes(kind) || !L.length; if (box.hidden) { box.innerHTML = ''; return; }
+const salesChart = (L, from) => columns(L, from, { title: 'Sales', val: o => num(o.amount), tick: shortRs, tip: b => `${money(b.v)} · ${b.L.length} order${b.L.length === 1 ? '' : 's'}`, say: money,
+  head: ['Orders', 'COD', 'Prepaid', 'Sales'], row: b => { const cod = b.L.reduce((t, o) => t + (o.pay_type === 'cod' ? num(o.amount) : 0), 0); return [b.L.length, money(cod), money(b.v - cod), money(b.v)]; } });
+const rtoChart = (L, from) => columns(L, from, { title: 'RTO parcels', whole: true, val: o => o.status === 'returned' ? 1 : 0, tick: String, tip: b => { const R = b.L.filter(o => o.status === 'returned'); return `${R.length} RTO · ${pct(R.length, b.L.length)} · ${money(R.reduce((t, o) => t + num(o.amount), 0))}`; }, say: n => n + ' parcels',
+  head: ['Delivered', 'RTO', 'RTO amount', 'RTO tariff', 'RTO %'], row: b => { const R = b.L.filter(o => o.status === 'returned'); return [b.L.length - R.length, R.length, money(R.reduce((t, o) => t + num(o.amount), 0)), money(R.reduce((t, o) => t + rtoCost(o), 0)), pct(R.length, b.L.length)]; } });
+function columns(L, from, spec) { const box = $('#chart'), kind = S.period; box.hidden = !['7d', 'month', 'year'].includes(kind) || !L.length; if (box.hidden) { box.innerHTML = ''; return; }
   const year = kind === 'year', n = year ? 12 : kind === '7d' ? 7 : new Date(from.getFullYear(), from.getMonth() + 1, 0).getDate(), now = new Date();
-  const B = Array.from({ length: n }, (_, i) => { const d = new Date(from); if (year) d.setMonth(i); else d.setDate(d.getDate() + i); return { d, sales: 0, count: 0, cod: 0 }; }), at = new Map(B.map((b, i) => [year ? i : ymd(b.d), b]));
-  L.forEach(o => { const d = new Date(o.created_at), b = at.get(year ? d.getMonth() : ymd(d)); if (!b) return; b.sales += num(o.amount); b.count++; if (o.pay_type === 'cod') b.cod += num(o.amount); });
-  const top = Math.max(...B.map(b => b.sales), 1), raw = top / 4, p10 = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map(k => k * p10).find(k => k >= raw), max = Math.ceil(top / step) * step, ticks = []; for (let t = 0; t <= max + step / 2; t += step) ticks.push(t);
-  const name = b => b.d.toLocaleDateString('en-IN', year ? { month: 'long', year: 'numeric' } : { weekday: 'short', day: 'numeric', month: 'short' }), best = B.findIndex(b => b.sales === top), short = (b, i) => year ? b.d.toLocaleDateString('en-IN', { month: 'short' }) : kind === '7d' ? b.d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric' }) : i === 0 || (i + 1) % 5 === 0 ? String(i + 1) : '';
-  box.innerHTML = `<h3 style="font-size:16px;margin-bottom:34px">Sales by ${year ? 'month, ' + from.getFullYear() : kind === '7d' ? 'day, last 7 days' : 'day, ' + from.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}</h3>
-    <div class="cplot" role="img" aria-label="Sales by ${year ? 'month' : 'day'}. Highest: ${esc(name(B[best]))}, ${esc(money(top))}. All values are in the table below."><div class="cy">${ticks.map(t => `<span style="bottom:${t / max * 100}%">${shortRs(t)}</span>`).join('')}</div>
-    <div class="cbars">${ticks.slice(1).map(t => `<i style="bottom:${t / max * 100}%"></i>`).join('')}${B.map((b, i) => `<div class="cb" data-i="${i}"><s style="height:${b.sales ? Math.max(b.sales / max * 100, 1) : 0}%"></s>${i === best ? `<em style="bottom:calc(${b.sales / max * 100}% + 3px)">${shortRs(b.sales)}</em>` : ''}</div>`).join('')}<div id="cTip" hidden></div></div>
+  const B = Array.from({ length: n }, (_, i) => { const d = new Date(from); if (year) d.setMonth(i); else d.setDate(d.getDate() + i); return { d, v: 0, L: [] }; }), at = new Map(B.map((b, i) => [year ? i : ymd(b.d), b]));
+  L.forEach(o => { const d = new Date(o.created_at), b = at.get(year ? d.getMonth() : ymd(d)); if (!b) return; b.v += spec.val(o); b.L.push(o); });
+  const top = Math.max(...B.map(b => b.v), 1), raw = top / 4, p10 = 10 ** Math.floor(Math.log10(raw)), step = Math.max(spec.whole ? 1 : 0, [1, 2, spec.whole ? 5 : 2.5, 5, 10].map(k => k * p10).find(k => k >= raw)), max = Math.ceil(top / step) * step, ticks = []; for (let t = 0; t <= max + step / 2; t += step) ticks.push(t);
+  const name = b => b.d.toLocaleDateString('en-IN', year ? { month: 'long', year: 'numeric' } : { weekday: 'short', day: 'numeric', month: 'short' }), best = B.findIndex(b => b.v === top), short = (b, i) => year ? b.d.toLocaleDateString('en-IN', { month: 'short' }) : kind === '7d' ? b.d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric' }) : i === 0 || (i + 1) % 5 === 0 ? String(i + 1) : '';
+  box.innerHTML = `<h3 style="font-size:16px;margin-bottom:34px">${spec.title} by ${year ? 'month, ' + from.getFullYear() : kind === '7d' ? 'day, last 7 days' : 'day, ' + from.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}</h3>
+    <div class="cplot" role="img" aria-label="${spec.title} by ${year ? 'month' : 'day'}. ${best < 0 ? '' : `Highest: ${esc(name(B[best]))}, ${esc(spec.say(top))}.`} All values are in the table below."><div class="cy">${ticks.map(t => `<span style="bottom:${t / max * 100}%">${spec.tick(t)}</span>`).join('')}</div>
+    <div class="cbars">${ticks.slice(1).map(t => `<i style="bottom:${t / max * 100}%"></i>`).join('')}${B.map((b, i) => `<div class="cb" data-i="${i}"><s style="height:${b.v ? Math.max(b.v / max * 100, 1) : 0}%"></s>${i === best ? `<em style="bottom:calc(${b.v / max * 100}% + 3px)">${spec.tick(b.v)}</em>` : ''}</div>`).join('')}<div id="cTip" hidden></div></div>
     <div class="cx">${B.map((b, i) => `<span><b>${esc(short(b, i))}</b></span>`).join('')}</div></div>
-    <details><summary>Show as a table</summary><div class="tbl"><table><thead><tr><th>${year ? 'Month' : 'Day'}</th><th class="n">Orders</th><th class="n">COD</th><th class="n">Prepaid</th><th class="n">Sales</th></tr></thead><tbody>${B.filter(b => b.d <= now).map(b => `<tr><td>${esc(name(b))}</td><td class="n">${b.count}</td><td class="n">${money(b.cod)}</td><td class="n">${money(b.sales - b.cod)}</td><td class="n"><b>${money(b.sales)}</b></td></tr>`).join('')}</tbody></table></div></details>`;
-  const bars = box.querySelector('.cbars'), tip = $('#cTip'), show = e => { const c = e.target.closest?.('.cb'); if (!c) return; const b = B[+c.dataset.i]; tip.innerHTML = `<b>${esc(name(b))}</b><br>${money(b.sales)} · ${b.count} order${b.count === 1 ? '' : 's'}`; tip.hidden = false;
-    const w = tip.offsetWidth / 2; tip.style.left = Math.min(Math.max(c.offsetLeft + c.offsetWidth / 2, w), bars.offsetWidth - w) + 'px'; tip.style.bottom = `calc(${b.sales / max * 100}% + 24px)`; };
+    <details><summary>Show as a table</summary><div class="tbl"><table><thead><tr><th>${year ? 'Month' : 'Day'}</th>${spec.head.map(x => `<th class="n">${x}</th>`).join('')}</tr></thead><tbody>${B.filter(b => b.d <= now).map(b => `<tr><td>${esc(name(b))}</td>${spec.row(b).map((x, i, A) => `<td class="n">${i === A.length - 1 ? `<b>${x}</b>` : x}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
+  const bars = box.querySelector('.cbars'), tip = $('#cTip'), show = e => { const c = e.target.closest?.('.cb'); if (!c) return; const b = B[+c.dataset.i]; tip.innerHTML = `<b>${esc(name(b))}</b><br>${spec.tip(b)}`; tip.hidden = false;
+    const w = tip.offsetWidth / 2; tip.style.left = Math.min(Math.max(c.offsetLeft + c.offsetWidth / 2, w), bars.offsetWidth - w) + 'px'; tip.style.bottom = `calc(${b.v / max * 100}% + 24px)`; };
   bars.onpointerover = bars.onpointerdown = show; bars.onpointerleave = () => tip.hidden = true; }
 $('#sGet').onclick = () => { const d = new Date(), y = d.getFullYear(), old = S.orders.reduce((m, o) => o.created_at < m ? o.created_at : m, d.toISOString()); $('#btnOImp').click(); iPick('custom'); $('#iFrom').value = S.period === 'year' ? y + '-01-01' : ymd(new Date(y, d.getMonth(), 1)); $('#iTo').value = ymd(old); };
+const rtoCost = o => num(o.postage) || num(S.store.rto_tariff), pct = (n, of) => of ? (n / of * 100).toLocaleString('en-IN', { maximumFractionDigits: 1 }) + '%' : '–';
+$('#dash').onclick = e => { const b = e.target.closest('button'); if (b) { S.dash = b.dataset.d; renderHome(); } };
+$('#rtoSave').onclick = async () => { if (!('rto_tariff' in S.store)) { toast('Run the part 15 SQL in Supabase first, then reload this page'); return; }
+  const v = $('#rtoT').value === '' ? null : Math.max(0, num($('#rtoT').value)), { error } = await sb.from('stores').update({ rto_tariff: v }).eq('id', S.store.id); if (error) { toast(error.message); return; } S.store.rto_tariff = v; renderHome(); toast('RTO tariff saved'); };
 $('#periods').onclick = e => { const b = e.target.closest('button'); if (b) { S.period = b.dataset.p; renderHome(); } };
 
 /* ================= ORDERS ================= */
@@ -662,11 +692,11 @@ const PRE = [['today','Today',0,0],['yest','Yesterday',1,1],['7d','Last 7 days',
 const SORT = { new: (a, b) => b.created_at.localeCompare(a.created_at) || orderNum(b) - orderNum(a), old: (a, b) => a.created_at.localeCompare(b.created_at) || orderNum(a) - orderNum(b), hi: (a, b) => orderNum(b) - orderNum(a), lo: (a, b) => orderNum(a) - orderNum(b) };
 function trackCell(o) { if (!o.tracking_no) return '<input class="tr" placeholder="EK123456789IN" aria-label="Tracking number">';
   const u = trackUrl(o.tracking_no), n = esc(o.tracking_no);
-  return `<div class="row" style="flex-wrap:nowrap;gap:4px"><a class="trk" ${u ? `href="${esc(u)}" target="_blank" rel="noopener"` : 'href="#settings"'} data-n="${n}" title="Open tracking page">${n}</a><button class="sm ghost" data-a="trk" aria-label="Change tracking number ${n}" title="Change">✎</button></div>${o.track_token ? `<div class="row" style="flex-wrap:nowrap;gap:4px;margin-top:4px"><button class="sm" data-a="wa" style="white-space:nowrap" title="Send the tracking page to the customer on WhatsApp">${o.tracking_sent ? 'Sent ✓' : 'Send link'}</button><button class="sm ghost" data-a="copy" style="white-space:nowrap">Copy link</button></div>` : ''}`; }
+  return `<div class="row" style="flex-wrap:nowrap;gap:4px"><a class="trk" ${u ? `href="${esc(u)}" target="_blank" rel="noopener"` : 'href="#settings"'} data-n="${n}" title="Open tracking page">${n}</a><button class="sm ghost" data-a="trk" aria-label="Change tracking number ${n}" title="Change">✎</button></div>${o.track_token ? `<div class="row" style="flex-wrap:nowrap;gap:4px;margin-top:4px"><button class="sm" data-a="wa" style="white-space:nowrap" title="Send the tracking page to the customer on WhatsApp">${o.tracking_sent ? 'Sent ✓' : 'Send link'}</button><button class="sm ghost" data-a="copy" style="white-space:nowrap">Copy link</button></div>` : ''}${lastEvent(o) ? `<div class="lev" title="${esc(evLine(lastEvent(o)))}"><b${lastEvent(o).why ? ' style="color:var(--bad)"' : ''}>${esc(evText(lastEvent(o)))}</b><br>${esc([lastEvent(o).place, evWhen(lastEvent(o))].filter(Boolean).join(' · '))}</div>` : ''}`; }
 // tracking page for the customer
 const pageUrl = o => new URL('track.html?t=' + o.track_token, location.href.split('#')[0]).href;
 async function sendLink(o) { const ph = String(o.ship_phone || '').replace(/\D/g, '').slice(-10); if (ph.length !== 10) { toast('This order has no 10-digit phone number'); return; }
-  const text = `Hi ${o.ship_name},\nYour ${S.store.brand_name || S.store.name} order ${o.shopify_order_name || o.order_no} is on the way.\nTracking number: ${o.tracking_no}\nTrack it here: ${pageUrl(o)}`;
+  const text = `Hi ${o.ship_name},\nYour ${S.store.brand_name || S.store.name} order ${o.shopify_order_name || o.order_no} ${o.status === 'delivered' ? 'was delivered' : o.status === 'returned' ? 'came back to us' : 'is on the way'}.\nTracking number: ${o.tracking_no}${lastEvent(o) && !['delivered', 'returned'].includes(o.status) ? '\nLast update: ' + evLine(lastEvent(o)) : ''}\nTrack it here: ${pageUrl(o)}`;
   window.open(`https://wa.me/91${ph}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
   const { error } = await sb.from('orders').update({ tracking_sent: true }).eq('id', o.id); if (!error) { o.tracking_sent = true; render(); } }
 async function copyLink(o) { try { await navigator.clipboard.writeText(pageUrl(o)); toast('Tracking page link copied'); } catch (_) { prompt('Copy this link', pageUrl(o)); } }
@@ -826,7 +856,7 @@ async function newOrders() { if (!S.store || !S.shop?.connected || S.store.shopi
     // an order without products may still be on its way in from another device: look once more next time
     const L = got.filter(o => !S.orders.some(x => x.id === o.id) && (o.order_items.length || NEWS.wait.has(o.id) || !NEWS.wait.add(o.id))); if (!L.length) return;
     S.orders = [...L, ...S.orders].sort((a, b) => b.created_at.localeCompare(a.created_at)); const N = L.filter(o => o.status !== 'cancelled'); N.forEach(o => NEWS.ids.add(o.id));
-    if (!document.activeElement?.closest('#oRows')) render(); if ($('#dCod').open && !CB.busy) cbDraw(); if (N.length) tell(N); }
+    if (!document.activeElement?.closest('#oRows')) render(); if ($('#dCod').open && !CB.busy) cbDraw(); if ($('#dDel').open && !DR.busy) drDraw(); if (N.length) tell(N); }
   catch (err) { $('#oSync').textContent = 'New Shopify orders are not coming in: ' + (/unknown action/i.test(err.message) ? 'deploy the new index.ts in Supabase first.' : err.message); }
   finally { NEWS.busy = false; } }
 const newsLine = o => `${o.order_no} · ${o.ship_name} · ${money(o.amount)} · ${o.pay_type === 'cod' ? 'COD' : 'Prepaid'}`;
@@ -866,7 +896,7 @@ $('#iForm').onsubmit = async e => { e.preventDefault(); const f = $('#iFrom').va
     else toast('Stopped. ' + added + ' orders added.'); }
   catch (err) { $('#iMsg').textContent = added ? added + ' orders were added before it stopped. Press Get orders to continue.' : '';
     $('#iErr').textContent = /unknown action/i.test(err.message) ? 'Deploy the new index.ts in Supabase first.' : err.message.replace(/ Then press Retry:.*$/, ''); if (run !== iRun) toast('Shopify: ' + $('#iErr').textContent); }
-  finally { lock(false); if (added || linked) { await loadOrders(); if ($('#dCod').open) cbDraw(); Object.assign(FL, { from: f, to: t, pre: '' }); S.tab = 'all'; render(); } } };
+  finally { lock(false); if (added || linked) { await loadOrders(); if ($('#dCod').open) cbDraw(); if ($('#dDel').open) drDraw(); Object.assign(FL, { from: f, to: t, pre: '' }); S.tab = 'all'; render(); } } };
 
 /* ----- India Post COD bills: Excel → delivered → COD received ----- */
 // a small .xlsx reader: an .xlsx file is a zip with XML inside
@@ -891,7 +921,7 @@ function billDate(s) { let m = String(s || '').match(/^(\d{1,2})[-\/.](\d{1,2})[
   return +s > 30000 && +s < 80000 ? new Date(Math.round((+s - 25569) * 864e5)).toISOString().slice(0, 10) : ''; }
 async function readBill(file) { for (const rows of await readSheets(file)) { const key = c => String(c).toLowerCase().replace(/[^a-z]/g, '');
     const h = rows.findIndex(r => r.some(c => /^article(number|no)$/.test(key(c)))); if (h < 0) continue; const H = rows[h].map(key), col = re => H.findIndex(x => re.test(x));
-    const a = col(/^article(number|no)$/), v = col(/^cod(value|amount)$/), d = col(/^deliver(y|ed)(date)$/), b = col(/^codinvoice(number|no)$/), bd = col(/^billdate$/); if (v < 0) throw new Error('there is no cod_value column');
+    const a = col(/^article(number|no)$/), v = col(/^cod(value|amount)$/), d = col(/^deliver(y|ed)(date)$/), b = col(/^codinvoice(number|no)$/), bd = col(/^billdate$/); if (v < 0) throw new Error(col(/^(last)?event/) >= 0 ? 'this is a delivery report. Use “Upload delivery report” for it' : 'there is no cod_value column');
     const L = rows.slice(h + 1).filter(r => artNo(r[a]).length > 8).map(r => ({ no: artNo(r[a]), cod: num(String(r[v]).replace(/,/g, '')), date: billDate(r[d]), bill: String(r[b] || '').trim() || file.name, billDate: billDate(r[bd]) }));
     if (!L.length) throw new Error('there are no articles in it'); return { name: file.name, rows: L }; }
   throw new Error('there is no article_number column'); }
@@ -952,6 +982,86 @@ $('#cbRows').onchange = e => { const x = cbList().find(y => y.no === e.target.cl
 $('#cbAll').onchange = e => { cbList().filter(x => x.pick !== undefined && (CB.tab === 'all' || x.kind === CB.tab)).forEach(x => cbTick(x, e.target.checked && (x.kind === 'ready' || CB.tab === 'check'))); cbDraw(); };   // a different amount is never ticked from “All”
 $('#cbGet').onclick = () => { const D = cbList().filter(x => x.kind === 'miss').map(x => x.date || x.billDate).filter(Boolean).sort(); $('#btnOImp').click(); if (D.length) { iPick('custom'); const d = new Date(D[0] + 'T00:00:00'); d.setDate(d.getDate() - 30); $('#iFrom').value = ymd(d); $('#iTo').value = D[D.length - 1]; } };
 $('#dImp').addEventListener('close', () => { if ($('#dCod').open) cbDraw(); });
+
+/* ----- India Post delivery / last event report: Excel → last event, delivered, returned ----- */
+const lastEvent = o => (Array.isArray(o.track_events) && o.track_events[0]) || null;
+const evWhen = e => e?.at ? new Date(e.at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
+const evText = e => e.text + (e.why ? ': ' + e.why : '');   // why: the reason a parcel is held
+const evLine = e => [evText(e), e.place, evWhen(e)].filter(Boolean).join(' · ');
+const evKey = e => (e.at ? new Date(e.at).getTime() : '') + '|' + e.text;
+const evTime = e => e?.at ? new Date(e.at).getTime() : 0;
+// "Item Delivered(Addressee)" = delivered, "Item Delivered(Sender)" = came back; everything else is still moving
+const evWhat = t => /\bdelivered\b/i.test(t) && !/\b(not|to be|un)[\s-]*delivered/i.test(t) ? (/sender/i.test(t) ? 'returned' : 'delivered') : 'moving';
+function istTime(s) { const m = String(s || '').match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})[,\s]*(?:(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([ap]m)?)?/i), p = x => String(x).padStart(2, '0');
+  if (m) { const h = m[4] == null ? 12 : m[7] ? +m[4] % 12 + (/p/i.test(m[7]) ? 12 : 0) : +m[4], d = new Date(`${m[3]}-${p(m[2])}-${p(m[1])}T${p(h)}:${m[5] || '00'}:${m[6] || '00'}+05:30`); return isNaN(d) ? null : d.toISOString(); }
+  if (+s > 30000 && +s < 80000) return new Date(Math.round((+s - 25569) * 86400) * 1000 - 198e5).toISOString();   // an Excel date cell
+  const i = String(s || '').match(/^(\d{4}-\d\d-\d\d)[T\s](\d\d:\d\d(?::\d\d)?)/); return i ? new Date(`${i[1]}T${i[2]}+05:30`).toISOString() : null; }
+async function readReport(file) { for (const rows of await readSheets(file)) { const key = c => String(c).toLowerCase().replace(/[^a-z]/g, '');
+    const h = rows.findIndex(r => r.some(c => /^article(number|no)$/.test(key(c)))); if (h < 0) continue; const H = rows[h].map(key), col = re => H.findIndex(x => re.test(x));
+    const a = col(/^article(number|no)$/), t = col(/^(last)?event(description|desc|name)?$/), d = col(/^(last)?event(datetime|date|time)$/), p = col(/^(last)?event(officename|office)$/), b = col(/^booking(datetime|date)$/), f = col(/^(total)?(tariff|postage)(amount|value)?$/), w = col(/^nondeliveryreason(description)?$/);
+    if (t < 0) throw new Error(col(/^cod(value|amount)$/) >= 0 ? 'this is a COD bill. Use “Upload COD bill” for it' : 'there is no event-description column');
+    const L = rows.slice(h + 1).filter(r => artNo(r[a]).length > 8 && String(r[t] || '').trim()).map(r => ({ no: artNo(r[a]), ev: { at: istTime(r[d]), place: String(r[p] || '').trim(), text: String(r[t]).trim(), ...(evWhat(String(r[t])) === 'moving' && String(r[w] || '').trim() ? { why: String(r[w]).replace(/\[.*?\]/g, '').trim() } : {}) }, booked: billDate(r[b]), tariff: f >= 0 && num(String(r[f]).replace(/,/g, '')) > 0 ? num(String(r[f]).replace(/,/g, '')) : null }));
+    if (!L.length) throw new Error('there are no articles in it'); return { name: file.name, rows: L }; }
+  throw new Error('there is no article-number column'); }
+
+const DR = { files: [], off: new Set(), on: new Set(), now: new Set(), err: new Map(), tab: 'all', busy: false };
+function drList() { const by = new Map(), art = new Map(), out = []; S.orders.forEach(o => { const n = artNo(o.tracking_no); if (n) by.set(n, [...(by.get(n) || []), o]); });
+  DR.files.forEach((f, fi) => f.rows.forEach((r, ri) => { const g = art.get(r.no) || { no: r.no, seen: new Map(), evs: [] }; if (!art.has(r.no)) { art.set(r.no, g); out.push(g); }
+    const k = evKey(r.ev), was = g.seen.get(k); if (was) { out.push({ no: r.no, ev: r.ev, kind: 'dup', note: 'Duplicate: also in ' + (was.fi === fi ? 'row ' + (was.ri + 2) + ' of the same file' : was.name) }); return; }
+    g.seen.set(k, { fi, ri, name: f.name }); g.evs.push(r.ev); g.booked = r.booked || g.booked; g.tariff = r.tariff ?? g.tariff ?? null; }));
+  out.forEach(x => { const hit = by.get(x.no) || [], live = hit.filter(o => o.status !== 'cancelled'), o = x.o = (live.length ? live : hit)[0]; if (x.kind) return;
+    x.evs.sort((a, b) => evTime(b) - evTime(a)); x.ev = x.evs[0]; x.what = x.kind = evWhat(x.ev.text); x.note = '';
+    if (!o) { x.kind = 'miss'; x.note = 'Not in OrderStudio'; return; }
+    const have = new Set((o.track_events || []).map(evKey)), stop = m => { x.kind = 'check'; x.note = m; }, ask = m => { x.kind = 'check'; x.ask = true; x.note = m; };
+    if (live.length > 1) return stop('This number is on ' + live.length + ' orders: ' + live.map(y => y.order_no).join(', '));
+    if (o.status === 'cancelled') return stop('The order is cancelled here');
+    if (evTime(lastEvent(o)) > evTime(x.ev)) { x.kind = 'same'; x.note = 'A newer event is already here'; return; }
+    x.change = x.what !== 'moving' && o.status !== x.what;
+    if (!x.change && x.evs.every(e => have.has(evKey(e))) && (x.tariff == null || !('postage' in o) || num(o.postage) === x.tariff)) { x.kind = 'same'; x.note = DR.now.has(o.id) ? 'Updated' : 'Already up to date'; return; }
+    if (x.what === 'returned' && o.cod_received) return stop('Came back to you, but the COD is marked received here. Undo that first.');
+    if (x.change && x.what === 'returned' && o.status === 'delivered') ask('Delivered here, but the report says it came back. Tick it to change.');
+    if (x.change && x.what === 'delivered' && o.status === 'returned') ask('Returned here, but the report says delivered. Tick it to change.');
+    if (x.what === 'moving' && ['delivered', 'returned'].includes(o.status)) ask('The order is already ' + o.status + ' here. Tick it to save only the event.');
+    x.pick = x.ask ? DR.on.has(x.no) : !DR.off.has(x.no); if (DR.err.has(o.id)) x.err = DR.err.get(o.id); });
+  return out; }
+function drDraw() { const L = drList(), has = DR.files.length > 0, cnt = k => L.filter(x => x.kind === k).length; $('#drBody').hidden = $('#drReset').hidden = !has; if (!has) return;
+  $('#drPick').textContent = 'Add more files'; $('#drFiles').innerHTML = DR.files.map(f => `<div><b>${esc(f.name)}</b> · ${f.rows.length} rows</div>`).join('');
+  const T = [['all','All',L.length],['delivered','Delivered',cnt('delivered')],['returned','Returned (RTO)',cnt('returned')],['moving','On the way',cnt('moving')],['same','Up to date',cnt('same')],['dup','Duplicate',cnt('dup')],['check','Please check',cnt('check')],['miss','Not found',cnt('miss')]].filter(t => t[0] === 'all' || t[2]); if (!T.some(t => t[0] === DR.tab)) DR.tab = 'all';
+  $('#drTabs').innerHTML = T.map(([k, l, n]) => `<button type="button" data-t="${k}" aria-pressed="${k === DR.tab}">${l} ${n}</button>`).join('');
+  const miss = L.filter(x => x.kind === 'miss'); $('#drMiss').hidden = !miss.length; $('#drMissT').textContent = `${miss.length} article${miss.length === 1 ? ' is' : 's are'} not in OrderStudio. If they are older orders, get those dates from Shopify and they will be matched here.`; $('#drGet').hidden = !S.shop?.connected;
+  const chip = { same: 'c-grey', dup: 'c-bad', check: 'c-cod', miss: 'c-grey' }, V = L.filter(x => DR.tab === 'all' || x.kind === DR.tab), can = V.filter(x => x.pick !== undefined);
+  $('#drRows').innerHTML = V.map(x => { const o = x.o, st = o && STATUS.find(s => s[0] === o.status);
+    const res = x.err ? `<span style="color:var(--bad)">${esc(x.err)}</span>` : x.note ? `<span class="chip ${x.note === 'Updated' ? 'c-pre' : chip[x.kind] || 'c-grey'}" style="white-space:normal">${esc(x.note)}</span>` : x.change ? `<span class="chip ${x.what === 'returned' ? 'c-bad' : 'c-pre'}">${x.what === 'returned' ? 'Change to Returned (RTO)' : 'Change to Delivered'}</span>` : 'Update the last event';
+    return `<tr data-no="${esc(x.no)}"${x.pick === undefined ? ' class="x"' : ''}><td>${x.pick === undefined ? '' : `<input type="checkbox" class="ck" aria-label="Select ${esc(x.no)}"${x.pick ? ' checked' : ''}${DR.busy ? ' disabled' : ''}>`}</td><td><b>${esc(x.no)}</b></td><td>${o ? `<b>${esc(o.order_no)}</b><div class="muted">${esc(o.ship_name)}</div>` : '–'}</td><td>${esc(evText(x.ev))}<div class="muted">${esc([x.ev.place, evWhen(x.ev)].filter(Boolean).join(' · '))}</div></td><td>${st ? `<span class="chip ${st[2]}">${st[1]}</span>` : '–'}</td><td>${res}</td></tr>`; }).join('');
+  const all = $('#drAll'), on = can.filter(x => x.pick).length; all.disabled = DR.busy || !can.length; all.checked = on > 0 && on === can.length; all.indeterminate = on > 0 && on < can.length;
+  const P = L.filter(x => x.pick), d = P.filter(x => x.change && x.what === 'delivered'), r = P.filter(x => x.change && x.what === 'returned'), go = $('#drGo'); go.disabled = DR.busy || !P.length; go.className = P.length ? 'pri' : ''; go.textContent = P.length ? `Update ${P.length} order${P.length === 1 ? '' : 's'}` : 'Nothing to update';
+  $('#drSum').textContent = P.length ? [d.length && d.length + ' to Delivered', r.length && r.length + ' to Returned (RTO)', P.length - d.length - r.length && (P.length - d.length - r.length) + ' only the last event'].filter(Boolean).join(' · ') : '';
+  $('#drSW').hidden = !d.some(x => inShop(x.o)); ['#drPick','#drReset','#drClose','#drS','#drGet'].forEach(s => $(s).disabled = DR.busy); }
+async function drAdd(files) { const bad = []; $('#drErr').textContent = $('#drMsg').textContent = '';
+  for (const f of files) { try { DR.files.push(await readReport(f)); } catch (err) { bad.push(f.name + ': ' + err.message); } }
+  if (bad.length) $('#drErr').textContent = 'Could not read ' + bad.join(' · '); drDraw(); }
+async function drSave(x, shop) { const o = x.o, seen = new Set(), evs = [...x.evs, ...(o.track_events || [])].filter(e => !seen.has(evKey(e)) && seen.add(evKey(e))).sort((a, b) => evTime(b) - evTime(a)).slice(0, 40);
+  await cbSave(o, { track_events: evs, ...(x.tariff != null && 'postage' in o ? { postage: x.tariff } : {}) });
+  if (x.what === 'delivered') { const at = x.ev.at ? { delivered_at: x.ev.at } : {};
+    if (x.change && shop && inShop(o)) { Object.assign(o, (await shopCall({ action: 'deliver_order', order_id: o.id, delivered_at: x.ev.at })).patch); if (x.ev.at) await cbSave(o, at); }
+    else if (x.change || x.ev.at) await cbSave(o, { ...(x.change ? { status: 'delivered' } : {}), ...at }); }
+  if (x.what === 'returned' && x.change) await cbSave(o, { status: 'returned', delivered_at: null }); }
+$('#drGo').onclick = async () => { const L = drList().filter(x => x.pick), shop = $('#drS').checked; DR.busy = true; DR.err.clear(); let i = 0, n = 0, stop = ''; drDraw(); const step = () => $('#drMsg').textContent = `Updating ${n} of ${L.length}… Keep this page open.`; step();
+  await Promise.all([1, 2, 3].map(async () => { while (i < L.length && !stop) { const x = L[i++]; try { await drSave(x, shop); DR.now.add(x.o.id); n++; step(); } catch (err) { DR.err.set(x.o.id, err.message); if (/^Check 16|^NEED_SCOPE/.test(err.message)) stop = err.message; } } }));
+  DR.busy = false; $('#drMsg').textContent = `${n} of ${L.length} done.` + (stop ? ' Stopped: ' + stop : DR.err.size ? ' The others show the reason in the list.' : ''); drDraw(); render(); };
+const drClear = () => { DR.files = []; ['off', 'on', 'now', 'err'].forEach(k => DR[k].clear()); DR.tab = 'all'; $('#drErr').textContent = $('#drMsg').textContent = ''; $('#drPick').textContent = 'Choose Excel files'; $('#drS').checked = true; drDraw(); };
+$('#btnDel').onclick = () => { drClear(); $('#dDel').showModal(); };
+$('#drPick').onclick = () => $('#drFile').click(); $('#drReset').onclick = drClear; $('#drClose').onclick = () => $('#dDel').close();
+$('#drFile').onchange = async e => { const L = [...e.target.files]; e.target.value = ''; await drAdd(L); };
+$('#dDel').addEventListener('cancel', e => { if (DR.busy && e.target === $('#dDel')) e.preventDefault(); });
+$('#dDel').addEventListener('dragover', e => { e.preventDefault(); $('#drDrop').classList.add('over'); }); $('#dDel').addEventListener('dragleave', () => $('#drDrop').classList.remove('over'));
+$('#dDel').addEventListener('drop', e => { e.preventDefault(); $('#drDrop').classList.remove('over'); if (!DR.busy) drAdd([...e.dataTransfer.files]); });
+$('#drTabs').onclick = e => { const b = e.target.closest('button'); if (b) { DR.tab = b.dataset.t; drDraw(); } };
+const drTick = (x, v) => { if (x.ask) DR.on[v ? 'add' : 'delete'](x.no); else DR.off[v ? 'delete' : 'add'](x.no); };
+$('#drRows').onchange = e => { const x = drList().find(y => y.no === e.target.closest('tr').dataset.no && y.pick !== undefined); if (x) drTick(x, e.target.checked); drDraw(); };
+$('#drAll').onchange = e => { drList().filter(x => x.pick !== undefined && (DR.tab === 'all' || x.kind === DR.tab)).forEach(x => drTick(x, e.target.checked && (!x.ask || DR.tab === 'check'))); drDraw(); };   // a conflict is never ticked from “All”
+$('#drGet').onclick = () => { const D = drList().filter(x => x.kind === 'miss').map(x => x.booked).filter(Boolean).sort(); $('#btnOImp').click(); if (D.length) { iPick('custom'); const d = new Date(D[0] + 'T00:00:00'); d.setDate(d.getDate() - 7); $('#iFrom').value = ymd(d); $('#iTo').value = D[D.length - 1]; } };
+$('#dImp').addEventListener('close', () => { if ($('#dDel').open) drDraw(); });
 
 async function markPaid(o) { if (!confirm('Did you receive ' + money(o.amount) + ' for ' + o.order_no + ' in your bank / UPI app?')) return;
   try { if (o.shopify_order_id) { const d = await shopCall({ action: 'mark_paid', order_id: o.id }); if (d.warn) toast(d.warn); }

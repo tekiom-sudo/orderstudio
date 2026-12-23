@@ -61,6 +61,9 @@ async function load() {
   if (!d) return msg('Order not found', 'This link no longer works. Please ask the store.');
   show(d);
 }
+// India Post wording → what a customer understands
+const WORDS = [[/delivered.*sender/i, 'Returned to the store'], [/delivered.*addressee|^item delivered$/i, 'Delivered'], [/out for delivery/i, 'Out for delivery'], [/kept on hold/i, 'Kept at the post office'], [/invoiced to bo/i, 'Sent to your branch post office'], [/bag received/i, 'Arrived'], [/dispatched/i, 'Left for the next office'], [/booked/i, 'Booked at the post office']];
+const plain = e => { const s = String(e.text || ''), w = WORDS.find(x => x[0].test(s)); return (w ? w[1] : s.replace(/^item\s+/i, '').replace(/^./, c => c.toUpperCase())) + (e.why ? ': ' + e.why : ''); };
 function show(d) {
   const s = d.store; document.documentElement.style.setProperty('--pri', PRI[s.theme] || PRI.tekiom); document.title = d.order_no + ' · ' + s.name;
   $('#hd').innerHTML = (s.logo_url ? `<img src="${esc(s.logo_url)}" alt="${esc(s.name)}">` : '') + (s.show_name ? `<b>${esc(s.name)}</b>` : '');
@@ -72,10 +75,11 @@ function show(d) {
   const post = d.tracking_no && d.service !== 'Courier', wa = String(s.whatsapp || '').replace(/\D/g, '').slice(-10);
   $('#m').innerHTML = `<section class="card"><div class="top"><div><div class="mut">Order ${esc(d.order_no)}</div><h1 class="st${['cancelled', 'returned'].includes(d.status) ? ' bad' : ''}">${head}</h1></div>
       <div class="mut" style="text-align:right">For ${esc(d.first_name)}<br>${esc([d.city, d.pincode].filter(Boolean).join(' · '))}</div></div>
+      ${ev[0] && d.status === 'in_transit' ? `<div style="margin-top:10px"><b>${esc(plain(ev[0]))}</b><div class="mut">${esc([ev[0].place, when(ev[0].at, true)].filter(Boolean).join(' · '))}</div></div>` : ''}
       ${d.tracking_no ? `<div class="num"><div><div class="mut">${esc(d.service || 'Tracking number')}</div><b>${esc(d.tracking_no)}</b></div><button class="btn" id="copy">Copy number</button></div>` : ''}
       <ol>${steps.map(([t, at, on]) => `<li class="${on ? 'on' : 'off'}"><b>${t}</b><span class="mut">${on ? when(at) : ''}</span></li>`).join('')}</ol></section>
     ${d.cod ? `<div class="cod">Keep ₹${Number(d.cod).toLocaleString('en-IN')} ready to pay on delivery.</div>` : ''}
-    ${ev.length ? `<section class="card"><h2 style="font-size:19px">India Post updates</h2><ol>${ev.map((e, i) => `<li class="${i ? '' : 'on'}"><b>${esc(e.text)}</b><span class="mut">${esc([e.place, when(e.at, true)].filter(Boolean).join(' · '))}</span></li>`).join('')}</ol></section>`
+    ${ev.length ? `<section class="card"><h2 style="font-size:19px">India Post updates</h2><ol>${ev.map((e, i) => `<li class="${i ? '' : 'on'}"><b>${esc(plain(e))}</b><span class="mut">${esc([e.place, when(e.at, true)].filter(Boolean).join(' · '))}</span></li>`).join('')}</ol></section>`
       : post ? `<section class="card"><h2 style="font-size:19px">Where is it right now?</h2><p class="mut" style="margin:6px 0 14px">See every stop on the India Post website. Your number is copied when you press the button: paste it in the tracking box there.</p><a class="btn pri" id="ip" href="https://www.indiapost.gov.in/" target="_blank" rel="noopener">Open India Post</a></section>` : ''}
     <section class="card"><h2 style="font-size:19px;margin-bottom:6px">In this parcel</h2>${d.items.map(i => `<div class="it">${i.image ? `<img src="${esc(i.image)}" alt="">` : '<i></i>'}<div style="flex:1">${esc(i.name)}</div><b>×${esc(i.qty)}</b></div>`).join('')}</section>
     ${wa.length === 10 ? `<div class="row"><a class="btn" href="https://wa.me/91${wa}?text=${encodeURIComponent('Hi, about my order ' + d.order_no)}" target="_blank" rel="noopener">Ask ${esc(s.name)} on WhatsApp</a></div>` : ''}`;
