@@ -220,6 +220,7 @@ label.chk{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:va
     <div class="top">
       <label class="sp" style="flex-direction:row;align-items:center"><span hidden>Search</span><input id="q" type="search" placeholder="Search orders: name, phone, pincode, order no, tracking"></label>
       <div class="themes" role="group" aria-label="Theme" id="themes"></div>
+      <button class="acc" id="btnWa" hidden>WhatsApp orders</button>
       <button class="pri" id="btnNew">+ New order</button>
     </div>
 
@@ -385,6 +386,20 @@ label.chk{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:va
           <ol class="muted" style="margin:0;padding-left:20px"><li>Open Google Apps Script with the Gmail account that gets the Amazon emails.</li><li>Delete what is in the editor, paste the script and save.</li><li>Choose <b>setup</b> at the top, press <b>Run</b> and allow access.</li></ol>
         </div>
       </div>
+      <form class="card db" id="waForm" style="margin-top:18px" autocomplete="off">
+        <h2>WhatsApp orders (Libromi)</h2>
+        <p class="muted" style="margin:0" id="waStatus">Not set up.</p>
+        <p class="muted" style="margin:0">When a customer sends an address or a cart to your Libromi WhatsApp number, the chat is shown under “WhatsApp orders”. It becomes an order only when you confirm it. Nothing is sent to the customer.</p>
+        <label>Endpoint URL for Libromi<div class="row"><input id="waUrl" readonly style="flex:1 1 260px;font:13px/1.45 ui-monospace,Consolas,monospace"><button type="button" class="acc" id="waCopy">Copy</button></div></label>
+        <ol class="muted" style="margin:0;padding-left:20px"><li>In Libromi open Settings → Developers → Webhooks → Endpoints and press <b>Add endpoint</b>.</li><li>Paste the URL above and choose the events <b>message.created</b> and <b>order.message_received</b>.</li><li>Libromi shows the signing secret (whsec_…) only once. Paste it below.</li><li>In Libromi's Developer portal make an API key that can only read data, and paste it below.</li></ol>
+        <div class="f2" id="waKeys">
+          <label>Signing secret<input name="signing_secret" type="password" autocomplete="off" placeholder="whsec_…"></label>
+          <label>Libromi API key<input name="api_key" type="password" autocomplete="off"></label>
+          <label class="full">Claude API key (optional)<input name="ai_key" type="password" autocomplete="off"><span class="muted">With this key, AI reads the chat, also in Malayalam, and fills in the address and product. The chat text is sent to Anthropic for this. Without it, only phone, pincode and simple addresses are filled in.</span></label>
+          <label class="full chk" id="waNoAi" hidden><input type="checkbox" name="remove_ai"> Stop using AI and delete the saved Claude key</label>
+        </div>
+        <div class="row"><button class="pri" id="waSave">Save</button></div>
+      </form>
     </section>
   </main>
 </div>
@@ -392,6 +407,10 @@ label.chk{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:va
 <!-- ============ AMAZON ORDERS TO REVIEW ============ -->
 <dialog id="dAmz" style="width:min(720px,96vw)"><div class="dh"><h2>Amazon orders to review</h2><button type="button" class="ghost sm" data-close>Close</button></div>
   <div class="db" id="amzList"></div></dialog>
+
+<!-- ============ WHATSAPP ORDERS TO REVIEW ============ -->
+<dialog id="dWa" style="width:min(720px,96vw)"><div class="dh"><h2>WhatsApp orders to review</h2><button type="button" class="ghost sm" data-close>Close</button></div>
+  <div class="db" id="waList"></div></dialog>
 
 <!-- ============ NEW / EDIT ORDER ============ -->
 <dialog id="dOrder"><form id="oForm" method="dialog">
@@ -648,7 +667,7 @@ $('#storeForm').onsubmit = async e => { e.preventDefault(); const st = $('#nsSta
 async function start() { $('#app').hidden = false; applyTheme(S.store.theme || 'tekiom');
   $('#stName').textContent = S.store.brand_name || S.store.name; $('#stAv').textContent = (S.store.brand_name || S.store.name || 'S').slice(0, 2).toUpperCase();
   const days = Math.ceil((new Date(S.store.trial_ends_at) - Date.now()) / 864e5); $('#stPlan').textContent = S.store.plan === 'trial' ? 'Trial · ' + Math.max(0, days) + ' days left' : S.store.plan;
-  await Promise.all([loadOrders(), loadProducts(), shopStatus()]); go(location.hash.slice(1) || 'home'); askNote(); loadAmz(); await autoPushStoreOrders(); syncOrders(); newOrders(); }
+  await Promise.all([loadOrders(), loadProducts(), shopStatus()]); go(location.hash.slice(1) || 'home'); askNote(); loadAmz(); loadWa(); waStatus(); await autoPushStoreOrders(); syncOrders(); newOrders(); }
 
 /* ================= DATA ================= */
 async function loadOrders() { const all = [];
@@ -670,7 +689,7 @@ document.addEventListener('click', e => { const g = e.target.closest('[data-go]'
 $('#q').addEventListener('input', () => { if (S.view !== 'orders') go('orders'); else renderOrders(); });
 
 function render() { const n = S.orders.filter(o => o.status === 'to_ship').length; $('#bToShip').hidden = !n; $('#bToShip').textContent = n;
-  if (S.view === 'home') renderHome(); if (S.view === 'orders') renderOrders(); if (S.view === 'products') renderProducts(); if (S.view === 'settings') { renderSettings(); amzStatus(); } if (S.view === 'shop') { renderShop(); renderTheme(); } }
+  if (S.view === 'home') renderHome(); if (S.view === 'orders') renderOrders(); if (S.view === 'products') renderProducts(); if (S.view === 'settings') { renderSettings(); amzStatus(); waStatus(); } if (S.view === 'shop') { renderShop(); renderTheme(); } }
 
 /* ================= HOME ================= */
 function renderHome() { const O = S.orders, ts = O.filter(o => o.status === 'to_ship');
@@ -769,7 +788,7 @@ function renderOrders() { const { base, list: L } = shownOrders();
   $('#oRows').innerHTML = pageOf(L).map(o => `<tr data-id="${o.id}"${sel.has(o.id) ? ' class="on"' : ''}>
     <td><input type="checkbox" class="ck pick" aria-label="Select ${esc(o.order_no)}"${sel.has(o.id) ? ' checked' : ''}></td>
     <td><b>${esc(o.order_no)}</b>${NEWS.ids.has(o.id) ? ' <span class="chip c-pre">New</span>' : ''}<div class="muted">${esc(new Date(o.created_at).toLocaleDateString('en-IN'))}${o.invoice_no ? ' · ' + esc(o.invoice_no) : ''}</div>${o.printed_at ? `<span class="chip c-grey" title="${esc(new Date(o.printed_at).toLocaleString('en-IN'))}">Printed</span>` : ''}</td>
-    <td><b>${esc(o.ship_name)}</b>${o.source === 'store' ? ' <span class="chip c-info">Online store</span>' : o.source === 'amazon' ? ' <span class="chip c-info">Amazon</span>' : ''}<div class="muted">${esc([o.ship_city || o.ship_district, o.ship_pincode].filter(Boolean).join(' · '))} · ${esc(o.ship_phone || '')}</div></td>
+    <td><b>${esc(o.ship_name)}</b>${o.source === 'store' ? ' <span class="chip c-info">Online store</span>' : o.source === 'amazon' ? ' <span class="chip c-info">Amazon</span>' : o.source === 'whatsapp' ? ' <span class="chip c-info">WhatsApp</span>' : ''}<div class="muted">${esc([o.ship_city || o.ship_district, o.ship_pincode].filter(Boolean).join(' · '))} · ${esc(o.ship_phone || '')}</div></td>
     <td>${itemCell(o)}</td>
     <td class="n"><b>${money(o.amount)}</b></td>
     <td><span class="chip ${o.pay_type === 'cod' ? 'c-cod' : 'c-pre'}">${o.pay_type === 'cod' ? 'COD' : 'Prepaid'}</span>${o.payment_status === 'pending' ? '<div style="margin-top:4px"><span class="chip c-bad">UPI to verify</span> <button class="sm" data-a="paid">Mark paid</button></div>' : ''}${codDue(o) ? '<div style="margin-top:4px"><button class="sm" data-a="cod" style="white-space:nowrap">COD received</button></div>' : o.pay_type === 'cod' && o.cod_received && o.status === 'delivered' ? `<div style="margin-top:4px;white-space:nowrap"><span class="chip c-pre"${o.cod_bill_no ? ` title="Bill ${esc(o.cod_bill_no)}"` : ''}>Received</span>${o.shopify_financial_status === 'PAID' ? '' : ' <button class="sm ghost" data-a="uncod">Undo</button>'}</div>` : ''}</td>
@@ -898,16 +917,17 @@ async function newOrders() { if (!S.store || !S.shop?.connected || S.store.shopi
     if (!document.activeElement?.closest('#oRows')) render(); if ($('#dCod').open && !CB.busy) cbDraw(); if ($('#dDel').open && !DR.busy) drDraw(); if (N.length) tell(N); }
   catch (err) { $('#oSync').textContent = 'New Shopify orders are not coming in: ' + (/unknown action/i.test(err.message) ? 'deploy the new index.ts in Supabase first.' : err.message); }
   finally { NEWS.busy = false; } }
-const newsLine = o => o.amz ? `Amazon ${o.id} · ${o.items.map(i => i.name).join(', ').slice(0, 50)} · ${money(o.total)}` : `${o.order_no} · ${o.ship_name} · ${money(o.amount)} · ${o.pay_type === 'cod' ? 'COD' : 'Prepaid'}`;
-function tell(L) { NEWS.L = [...L, ...NEWS.L]; const n = NEWS.L.length, az = NEWS.L.filter(o => o.amz).length, from = az === n ? ' from Amazon' : az ? '' : ' from Shopify', head = n === 1 ? 'New order' + from : n + ' new orders' + from; $('#newsGo').textContent = az === n ? 'Review' : 'View orders';
+const newsLine = o => o.wa ? `WhatsApp · ${o.name} · ${o.items.map(i => i.name).join(', ').slice(0, 60) || 'product not clear'}` : o.amz ? `Amazon ${o.id} · ${o.items.map(i => i.name).join(', ').slice(0, 50)} · ${money(o.total)}` : `${o.order_no} · ${o.ship_name} · ${money(o.amount)} · ${o.pay_type === 'cod' ? 'COD' : 'Prepaid'}`;
+const newsKind = o => o.wa ? 'WhatsApp' : o.amz ? 'Amazon' : 'Shopify';
+function tell(L) { NEWS.L = [...L, ...NEWS.L]; const n = NEWS.L.length, kinds = new Set(NEWS.L.map(newsKind)), from = kinds.size === 1 ? ' from ' + [...kinds][0] : '', review = kinds.size === 1 && !kinds.has('Shopify'), head = n === 1 ? 'New order' + from : n + ' new orders' + from; $('#newsGo').textContent = review ? 'Review' : 'View orders';
   $('#newsT').textContent = head; $('#newsL').innerHTML = NEWS.L.slice(0, 4).map(o => `<p>${esc(newsLine(o))}</p>`).join('') + (n > 4 ? `<p class="muted">and ${n - 4} more</p>` : ''); $('#news').hidden = false; document.title = `(${n}) ${NEWS.title}`; ding();
   if ('Notification' in window && Notification.permission === 'granted') try { const w = new Notification(head, { body: NEWS.L.slice(0, 4).map(newsLine).join('\n'), tag: 'os-new', renotify: true }); w.onclick = () => { window.focus(); newsView(); w.close(); }; } catch { /* phones: the card on the page is enough */ } }
 let bell; document.addEventListener('pointerdown', () => { try { bell ||= new AudioContext(); if (bell.state === 'suspended') bell.resume(); } catch {} });   // browsers allow sound only after a click
 function ding() { if (!bell || bell.state !== 'running') return; [[880, 0], [1175, .18]].forEach(([f, at]) => { const o = bell.createOscillator(), g = bell.createGain(), t = bell.currentTime + at; o.frequency.value = f; g.gain.setValueAtTime(.18, t); g.gain.exponentialRampToValueAtTime(.001, t + .5); o.connect(g).connect(bell.destination); o.start(t); o.stop(t + .5); }); }
 const newsClose = () => { NEWS.L = []; $('#news').hidden = true; document.title = NEWS.title; };
-function newsView() { const amz = NEWS.L.length > 0 && NEWS.L.every(o => o.amz); newsClose(); if (amz) { openAmz(); return; } PG.n = 0; S.tab = 'all'; Object.assign(FL, { from: '', to: '', pre: '', sort: 'new' }); $('#q').value = ''; go('orders'); window.scrollTo(0, 0); }
+function newsView() { const all = k => NEWS.L.length > 0 && NEWS.L.every(o => newsKind(o) === k), amz = all('Amazon'), wa = all('WhatsApp'); newsClose(); if (amz) { openAmz(); return; } if (wa) { openWa(); return; } PG.n = 0; S.tab = 'all'; Object.assign(FL, { from: '', to: '', pre: '', sort: 'new' }); $('#q').value = ''; go('orders'); window.scrollTo(0, 0); }
 $('#newsGo').onclick = newsView; $('#newsX').onclick = newsClose;
-const askNote = () => { $('#askNote').hidden = !((S.shop?.connected || S.amzOn) && 'Notification' in window && Notification.permission === 'default' && !localStorage.getItem('os-no-note')); };
+const askNote = () => { $('#askNote').hidden = !((S.shop?.connected || S.amzOn || S.waOn) && 'Notification' in window && Notification.permission === 'default' && !localStorage.getItem('os-no-note')); };
 $('#askYes').onclick = async () => { const r = await Notification.requestPermission(); askNote(); toast(r === 'granted' ? 'Notifications are on' : 'Notifications stay off. New orders still show on this page.'); };
 $('#askNo').onclick = () => { localStorage.setItem('os-no-note', '1'); askNote(); };
 setInterval(newOrders, 60000);   // also while the tab is in the background
@@ -965,6 +985,76 @@ function openAmzOrder(o) { openOrder(null); const known = amzSkus();
   $('#oAmz').hidden = false; $('#oSave').textContent = 'Confirm order'; $('#oSaveInv').textContent = 'Confirm + GST invoice'; renderItems(); renderTot(); }
 setInterval(loadAmz, 300000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - (S.amzAt || 0) > 30000) loadAmz(); });
+/* ----- WhatsApp: chats that look like an order, collected by the "whatsapp-orders" Edge Function, waiting for a check ----- */
+S.wa = [];
+async function waCall(body) { const { data, error } = await sb.functions.invoke('whatsapp-orders', { body: { store_id: S.store.id, ...body } });
+  if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch {} throw new Error(m); } return data; }
+const waPhone = t => { const m = String(t || '').match(/(?<!\d)(?:\+?91[\s-]*|0)?[6-9](?:[ -]?\d){9}(?!\d)/); return m ? m[0].replace(/\D/g, '').slice(-10) : ''; };
+const waPin = t => { const m = String(t || '').replace(/(?<!\d)(?:\+?91[\s-]*|0)?[6-9](?:[ -]?\d){9}(?!\d)/g, ' ').match(/(?<!\d)([1-9]\d{2})[ -]?(\d{3})(?!\d)/); return m ? m[1] + m[2] : ''; };
+const waWords = t => String(t || '').toLowerCase().match(/[\p{L}\p{M}\p{N}]{3,}/gu) || [];
+function waGuess(text) { const said = new Set(waWords(text)); let best = null, top = 0.59;   // the product whose name appears most in the chat
+  S.products.forEach(p => { if (p.active === false) return; const w = [...new Set(waWords(p.name))], hit = w.filter(x => said.has(x)).length; if (!hit || (w.length > 2 && hit < 2)) return; const score = hit / w.length + hit / 1000; if (score > top) { top = score; best = p; } }); return best; }
+function waRead(m) { const d = m.ai_data || {}, a = d.ai, prod = (p, name, qty, price) => ({ p, name: p?.name || name || '', qty: qty || 1, price: price || p?.price || '' });
+  let items = [], sure = true;
+  if (d.cart?.items?.length) items = d.cart.items.map(i => { const id = String(i.rid).split('_').pop().split('/').pop(); return prod(S.products.find(p => i.rid && (String(p.shopify_variant_id || '').split('/').pop() === id || p.sku === i.rid)), 'Catalog item ' + i.rid, i.qty, i.price); });
+  else if (a?.items?.length) items = a.items.map(i => prod(S.products.find(p => p.id === i.product_id), i.words, i.qty));
+  else { const p = waGuess(m.raw_text); sure = false; if (p) items = [prod(p)]; }
+  const phone = waPhone(a?.phone) || waPhone(d.address) || waPhone(d.contact?.phone);
+  return { id: m.id, wa: true, at: m.received_at, last: d.last_id, name: a?.name || m.sender || 'WhatsApp customer', phone, chatPhone: waPhone(d.contact?.phone), pin: waPin(a?.pincode) || (a ? '' : waPin(d.address)), address: d.address || '', cart: !!d.cart, note: a?.note || d.cart?.note || '', ai: a, items, sure, chat: m.raw_text || '' }; }
+async function loadWa() { if (!S.store || S.waBusy) return; S.waBusy = true; S.waAt = Date.now(); const store = S.store.id;
+  try { const { data, error } = await sb.from('inbox_messages').select('id, sender, raw_text, ai_data, received_at').eq('store_id', store).eq('channel', 'whatsapp').eq('status', 'new').order('received_at', { ascending: false }).limit(200); if (error) throw error; if (S.store.id !== store) return;
+    S.wa = data.filter(m => m.ai_data?.last_id && !(m.ai_data.reading && !m.ai_data.ai && Date.now() - new Date(m.ai_data.reading) < 120000)).map(waRead);   // AI is still reading: shown within 2 minutes at most
+    let told = []; try { told = JSON.parse(localStorage.getItem('os-wa-told')) || []; } catch {} const fresh = S.wa.filter(o => !told.includes(o.id));
+    localStorage.setItem('os-wa-told', JSON.stringify(S.wa.map(o => o.id))); waBar(); if (fresh.length) { askNote(); tell(fresh); } }
+  catch (err) { console.warn('WhatsApp orders:', err.message); } finally { S.waBusy = false; } }
+function waBar() { const n = S.wa.length; $('#btnWa').hidden = !(n || S.waOn); $('#btnWa').textContent = 'WhatsApp orders' + (n ? ` (${n})` : ''); if ($('#dWa').open) waDraw(); }
+const waOrders = o => { const t = [o.phone, o.chatPhone].filter(Boolean), from = Date.now() - 14 * 864e5; return S.orders.filter(x => x.status !== 'cancelled' && new Date(x.created_at) > from && t.includes(String(x.ship_phone || '').replace(/\D/g, '').slice(-10))); };
+const waTime = t => new Date(t).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+const waChat = o => `<div style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto;padding:10px 12px;border-radius:10px;background:var(--soft);font-size:14px">${esc(o.chat)}</div>`;
+const waAddr = o => o.ai ? [o.ai.house_street, o.ai.post_office, o.ai.landmark, o.ai.city, o.ai.district, o.ai.state, o.ai.pincode].filter(Boolean).join(', ') : o.address;
+function waDraw() { const open = new Set([...$('#waList').querySelectorAll('details[open]')].map(x => x.closest('[data-id]').dataset.id));
+  $('#waList').innerHTML = S.wa.map(o => { const had = waOrders(o); return `<div class="card" data-id="${o.id}" style="display:grid;gap:8px">
+    <div class="row" style="justify-content:space-between"><b>${esc(o.name)}</b><span class="muted">${waTime(o.at)}</span></div>
+    <div class="row" style="gap:8px">${o.cart ? '<span class="chip c-pre">Sent a cart</span>' : o.ai ? (o.ai.confirmed ? '<span class="chip c-pre">Customer confirmed</span>' : '<span class="chip c-cod">Not confirmed yet</span>') : ''}${o.phone ? `<span class="chip c-info">${o.phone}</span>` : '<span class="chip c-bad">No phone</span>'}${o.pin ? `<span class="chip c-info">PIN ${o.pin}</span>` : '<span class="chip c-bad">No pincode</span>'}${had.map(x => `<span class="chip c-bad">Same phone in ${esc(x.order_no)}</span>`).join('')}</div>
+    <div>${o.items.map(i => `${i.qty} × ${esc(i.name)}${i.p ? '' : ' <span class="muted">(not in your products)</span>'}`).join('<br>') || '<span class="muted">Product not clear. Read the chat.</span>'}${o.items.length && !o.sure ? ' <span class="muted">(guess from the chat)</span>' : ''}</div>
+    ${waAddr(o) ? `<div style="white-space:pre-line;overflow-wrap:anywhere">${esc(waAddr(o))}</div>` : ''}${o.note ? `<div class="muted">${esc(o.note)}</div>` : ''}
+    <details${open.has(o.id) ? ' open' : ''}><summary>Read the chat</summary>${waChat(o)}</details>
+    <div class="row"><button type="button" class="pri sm" data-m="open">Check and make order</button><button type="button" class="sm ghost" data-m="drop" style="margin-left:auto">Not an order</button></div></div>`; }).join('') || '<p class="muted" style="margin:0">Nothing to review.</p>'; }
+function openWa() { waDraw(); if (!$('#dWa').open) $('#dWa').showModal(); loadWa(); }
+$('#btnWa').onclick = openWa;
+async function waDone(o, patch) { const { error } = await sb.from('inbox_messages').update(patch).eq('id', o.id); if (error) throw error; S.wa = S.wa.filter(x => x.id !== o.id); waBar(); }
+$('#waList').onclick = async e => { const b = e.target.closest('[data-m]'); if (!b) return; const o = S.wa.find(x => x.id === b.closest('[data-id]').dataset.id); if (!o) return;
+  if (b.dataset.m === 'open') { $('#dWa').close(); openWaOrder(o); return; }
+  if (!confirm(`Remove ${o.name} from this list? The chat stays in Libromi. It comes back here only if the customer sends an address again.`)) return;
+  b.disabled = true; try { await waDone(o, { status: 'ignored' }); } catch (err) { b.disabled = false; toast('Could not save: ' + err.message); } };
+function openWaOrder(o) { openOrder(null); const a = o.ai, set = (k, v) => { if (v) $('#c_' + k).value = v; };
+  F.wa = o; F.items = o.items.map(i => ({ ...blankItem(), product_id: i.p?.id || null, name: i.name, sku: i.p?.sku || null, qty: i.qty, price: i.price, gst_rate: i.p?.gst_rate ?? blankItem().gst_rate, compare_price: i.p?.compare_at_price || null })); if (!F.items.length) F.items = [blankItem()];
+  $('#oPaste').value = o.address;
+  if (a) { set('name', a.name); set('line1', a.house_street); set('line2', a.post_office); set('landmark', a.landmark); set('city', a.city); set('district', a.district); set('phone2', waPhone(a.phone2)); if (a.pay_type !== 'unknown') $('#o_pay').value = a.pay_type; }
+  else if (o.address) $('#oFill').onclick();
+  if (!$('#c_name').value) set('name', o.name); set('phone', o.phone); set('pin', o.pin);
+  if (!$('#c_phone2').value && o.chatPhone && o.chatPhone !== o.phone) set('phone2', o.chatPhone);
+  const st = pinState(o.pin) || STATES.find(x => x.toLowerCase() === (a?.state || '').toLowerCase()); if (st) $('#c_state').value = st;
+  const had = waOrders(o); $('#oTitle').textContent = 'WhatsApp order';
+  $('#oAmz').innerHTML = `<div class="row" style="justify-content:space-between"><b>${esc(o.name)}</b><span class="muted">${waTime(o.at)}</span></div>${had.length ? `<p style="margin:8px 0 0;color:var(--bad)"><b>The same phone number is already in ${had.map(x => esc(x.order_no)).join(', ')}.</b> Check that this is not the same order.</p>` : ''}<p style="margin:8px 0">Compare the product, quantity, address and payment with the chat before you confirm.</p>${waChat(o)}`;
+  $('#oAmz').hidden = false; $('#oSave').textContent = 'Confirm order'; $('#oSaveInv').textContent = 'Confirm + GST invoice'; renderItems(); autoShip(); renderTot(); const c = $('#oAmz').lastElementChild; c.scrollTop = c.scrollHeight; }
+// the chat may have moved on while the form was open
+async function waFresh(o) { const { data, error } = await sb.from('inbox_messages').select('id, sender, raw_text, ai_data, received_at, status').eq('id', o.id).maybeSingle(); if (error) throw error;
+  if (!data || data.status !== 'new') { loadWa(); throw new Error('this chat was already handled, maybe in another window'); }
+  if (data.ai_data?.last_id === o.last) return true; F.wa = waRead(data); $('#oAmz').lastElementChild.textContent = F.wa.chat; $('#oAmz').lastElementChild.scrollTop = 1e6; $('#oAmz').scrollIntoView();
+  toast('The customer sent a new message. Read it above, then confirm again.'); return false; }
+setInterval(loadWa, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - (S.waAt || 0) > 20000) loadWa(); });
+function waShow(d) { S.waOn = d.secret && d.key; waBar(); $('#waNoAi').hidden = !d.ai;
+  $('#waStatus').textContent = !S.waOn ? (d.secret || d.key ? 'Not ready yet: ' + (d.secret ? 'the API key' : 'the signing secret') + ' is missing.' : 'Not set up.') : 'Connected' + (d.ai ? ' · AI on' : ' · AI off') + (d.last_event_at ? ' · last message ' + waTime(d.last_event_at) : ' · waiting for the first message') + (d.last_error ? ' · Problem: ' + d.last_error : '');
+  const f = $('#waForm'); f.signing_secret.placeholder = d.secret ? 'Saved. Type only to change it' : 'whsec_…'; f.api_key.placeholder = d.key ? 'Saved. Type only to change it' : ''; f.ai_key.placeholder = d.ai ? 'Saved. Type only to change it' : ''; }
+async function waStatus() { $('#waUrl').value = SUPABASE_URL + '/functions/v1/whatsapp-orders?s=' + S.store.id; $('#waKeys').hidden = $('#waSave').hidden = S.role !== 'owner';
+  try { waShow(await waCall({ action: 'status' })); } catch (e) { $('#waStatus').textContent = 'Not ready (' + e.message + '). Run part 18 SQL and deploy the "whatsapp-orders" Edge Function first.'; } }
+$('#waCopy').onclick = async () => { try { await navigator.clipboard.writeText($('#waUrl').value); toast('URL copied'); } catch { $('#waUrl').select(); toast('Press Ctrl+C to copy'); } };
+$('#waForm').onsubmit = async e => { e.preventDefault(); const f = e.target, b = $('#waSave'), v = k => f[k].value.trim(); if (!v('signing_secret') && !v('api_key') && !v('ai_key') && !f.remove_ai.checked) { toast('Nothing to save'); return; }
+  b.disabled = true; b.textContent = 'Checking…';
+  try { const d = await waCall({ action: 'save', signing_secret: v('signing_secret'), api_key: v('api_key'), ai_key: v('ai_key'), remove_ai: f.remove_ai.checked }); f.reset(); await waStatus(); waShow(d); toast('Saved'); } catch (err) { toast('Could not save: ' + err.message); }
+  finally { b.disabled = false; b.textContent = 'Save'; } };
 async function amzStatus() { const p = $('#amzStatus'); $('#amzMake').hidden = S.role !== 'owner'; const { data, error } = await sb.rpc('mail_status', { p_store: S.store.id });
   if (error) { p.textContent = /mail_status/.test(error.message) ? 'Run part 16 SQL in Supabase first.' : error.message; return; }
   if (data) S.amzOn = true; $('#amzMake').textContent = data ? 'Make a new script' : 'Make the Gmail script';
@@ -1264,7 +1354,7 @@ $('#o_ship').addEventListener('input', () => shipTouched = true);
 $('#o_pay').addEventListener('change', () => { autoShip(); renderTot(); });
 $('#c_pin').addEventListener('change', () => { const p = $('#c_pin').value.replace(/\D/g, ''); $('#c_pin').value = p; const s = pinState(p); if (s) $('#c_state').value = s; });
 $('#oFill').onclick = () => { const t = $('#oPaste').value; if (!t.trim()) { toast('Paste the message first'); return; }
-  const ph = (t.match(/(?:\+?91[\s-]*)?\b[6-9](?:[ -]?\d){9}\b/g) || []).map(x => x.replace(/\D/g, '').slice(-10)); if (ph[0]) $('#c_phone').value = ph[0]; if (ph[1]) $('#c_phone2').value = ph[1];
+  const ph = (t.match(/(?<!\d)(?:\+?91[\s-]*|0)?[6-9](?:[ -]?\d){9}(?!\d)/g) || []).map(x => x.replace(/\D/g, '').slice(-10)); if (ph[0]) $('#c_phone').value = ph[0]; if (ph[1]) $('#c_phone2').value = ph[1];
   const pm = t.replace(/(?:\+?91)?[6-9](?:[ -]?\d){9}/g, ' ').match(/\b([1-9]\d{2})\s?(\d{3})\b/); if (pm) { $('#c_pin').value = pm[1] + pm[2]; const s = pinState(pm[1] + pm[2]); if (s) $('#c_state').value = s; }
   if (/\bcod\b|cash\s*on\s*delivery/i.test(t)) $('#o_pay').value = 'cod'; else if (/prepaid|\bpaid\b|g\s?pay|\bupi\b|phonepe|paytm/i.test(t)) $('#o_pay').value = 'prepaid';
   const lines = t.split(/\n/).map(x => x.trim()).filter(x => x && /[a-z]/i.test(x) && !/^(hi|hello|cod|prepaid|ph|mob)/i.test(x));
@@ -1290,14 +1380,16 @@ async function saveOrder(withInv) {
     const row = { store_id: S.store.id, ship_name: $('#c_name').value.trim(), ship_phone: phone, ship_phone2: $('#c_phone2').value.replace(/\D/g, '').slice(-10) || null, ship_address: $('#c_line1').value.trim(), ship_post_office: $('#c_line2').value.trim(), ship_landmark: $('#c_landmark').value.trim(), ship_city: $('#c_city').value.trim(), ship_district: $('#c_district').value.trim(), ship_state: $('#c_state').value, ship_pincode: pin, ship_email: $('#c_email').value.trim() || null,
       pay_type: $('#o_pay').value, service: $('#o_service').value, shipping_charge: t.ship, discount: t.disc, discount_type: 'amt', discount_code: $('#o_code').value.trim() || null, weight_g: num($('#o_weight').value) || null, notes: $('#o_note').value.trim() || null, amount: t.total,
       payment_label: $('#o_pay').value === 'cod' ? 'Cash on Delivery (COD)' : 'Paid', shipping_method: ($('#o_service').value || 'Speed Post') + ' (INDIA POST)' };
-    let id = F.id; const isNew = !id, amz = F.amz;
+    let id = F.id; const amz = F.amz, wa = F.wa, isNew = !id || !!wa;
+    if (wa && !id && !await waFresh(wa)) return;
     if (amz) row.payment_label = row.pay_type === 'cod' ? row.payment_label : 'Paid (Amazon)';
     if (id) { const { error } = await sb.from('orders').update(row).eq('id', id); if (error) throw error; }
     else if (amz) { const { data, error } = await sb.from('orders').insert({ ...row, order_no: amz.id, source: 'amazon', status: 'to_ship', order_date: amz.date || today(), created_at: amz.at }).select('id').single(); if (error) throw error.code === '23505' ? new Error('Amazon order ' + amz.id + ' is already in Orders') : error; id = F.id = data.id; }   // F.id: a second try after an error updates this order
     else { const { data: no, error: e0 } = await sb.rpc('next_order_no', { p_store: S.store.id }); if (e0) throw e0;
-      const { data, error } = await sb.from('orders').insert({ ...row, order_no: no, source: 'manual', status: 'to_ship', order_date: today() }).select('id').single(); if (error) throw error; id = data.id; }
+      const { data, error } = await sb.from('orders').insert({ ...row, order_no: no, source: wa ? 'whatsapp' : 'manual', status: 'to_ship', order_date: today() }).select('id').single(); if (error) throw error; id = data.id; if (wa) F.id = id; }
     await saveItems(id, items); const was = S.orders.find(x => x.id === id);
     if (was?.invoice_no) await refreshInvoice(id);
+    if (wa) await waDone(wa, { status: 'confirmed', order_id: id });
     if (amz) { await amzDone(amz, { status: 'confirmed', order_id: id }); const m = amzSkus(); items.forEach(i => { if (i.asku && i.product_id) m[i.asku] = i.product_id; }); localStorage.setItem('os-amz-sku', JSON.stringify(m)); }
     await loadOrders(); $('#dOrder').close(); render(); const o = S.orders.find(x => x.id === id); toast('Order ' + (o?.order_no || '') + ' saved');
     if (o && isNew && S.shop?.connected && S.store.shopify_auto_push !== false) await pushOne(o);
