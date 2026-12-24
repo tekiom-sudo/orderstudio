@@ -45,6 +45,18 @@ button:disabled{opacity:.5;cursor:default}
 .thimg{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.thimg img,.thimg i{width:64px;height:64px;border-radius:8px;object-fit:cover;background:var(--soft);border:1px solid var(--line)}.thimg select{flex:1 1 150px;width:auto}
 .thpick{max-height:230px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--card)}.thpick label{padding:5px 0;font-weight:500}
 .thsec summary{display:flex;align-items:center;gap:8px}.thsec summary span{flex:1}.thsec summary em{font:600 12px Inter,sans-serif;color:var(--mut)}
+/* whatsapp automation */
+.wx{display:grid;grid-template-columns:300px minmax(0,1fr) 270px;height:max(460px,calc(100vh - 210px));border:1px solid var(--line);border-radius:16px;background:var(--card);overflow:hidden}
+.wxl,.wxi{display:flex;flex-direction:column;min-height:0}.wxl{border-right:1px solid var(--line)}.wxc{min-height:0;display:grid}.wxi{height:100%;min-height:0}.wxr{border-left:1px solid var(--line);padding:14px;display:flex;flex-direction:column;gap:12px}.wxs{overflow:auto;min-height:0;flex:1}
+.wxh{display:flex;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}.wxf{padding:8px 12px;border-bottom:1px solid var(--line);flex-wrap:nowrap;gap:4px}.wxf button{min-height:30px;padding:2px 10px}.wxe{place-self:center;text-align:center;padding:20px}
+.wxk{display:flex;gap:10px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 12px;font-weight:500;height:auto}.wxk:hover{background:var(--bg)}.wxk[aria-current=true]{background:var(--soft)}
+.wxk .av{width:40px;height:40px;border-radius:50%;background:var(--pri);color:#fff;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;margin:0 auto}.wxk .tl{font-size:11px;font-weight:700;color:var(--ok);background:#DCFCE7;border-radius:6px;padding:0 5px;margin-top:3px;text-align:center;white-space:nowrap}.wxk .tl.no{color:#475569;background:#E2E8F0}
+.wxk .tx{flex:1}.wxk .l1{display:flex;gap:6px;justify-content:space-between}.wxk .l1 b,.wxk .l2 span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wxk .l1 small{color:var(--mut);white-space:nowrap}.wxk .l2{display:flex;gap:6px;justify-content:space-between;align-items:center;font-size:13px;color:var(--mut)}.wxk.un .l2{color:var(--ink);font-weight:600}.wxk .l2 .badge{flex:none}
+.wxm{padding:14px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}.wxm>div{flex:none}.wmg{max-width:min(80%,520px);padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);display:grid;gap:6px;overflow-wrap:anywhere;align-self:flex-start}.wmg.out{align-self:flex-end;background:var(--soft)}.wmg.note{align-self:center;background:#FEF9C3;color:#422006;border-color:#FDE68A}.wmg.note .muted{color:#713F12}.wmg .q{border-left:3px solid var(--acc);padding-left:8px}.wmg img{display:block;max-width:100%;max-height:300px;border-radius:8px}.wmg .bd{white-space:pre-wrap}.wmg .er{color:var(--bad);font-size:13px}.wmg .ft{font-size:12px;color:var(--mut)}
+.wxw{padding:10px 12px;border-top:1px solid var(--line);display:grid;gap:8px}.wxw textarea{resize:vertical;max-height:200px}.wxw.nt textarea{background:#FEF9C3;color:#422006}.wxp{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px 14px;border-radius:12px;background:var(--soft)}.wxb,.wxo{display:none}
+#wxSetupNote:not([hidden])~#wx{height:max(460px,calc(100vh - 290px))}.wxon #news{bottom:auto;top:76px}
+@media(max-width:1320px){.wx{grid-template-columns:280px minmax(0,1fr)}.wxr{display:none}.wxo{display:block}.wx.info .wxr{display:flex;grid-column:2;grid-row:1;border:0}.wx.info .wxc{display:none}}
+@media(max-width:900px){.wx{grid-template-columns:minmax(0,1fr);height:max(420px,calc(100dvh - 120px))}.wxl{border:0}.wxc{display:none}.wx.on .wxl{display:none}.wx.on .wxc{display:grid}.wxb{display:block}.wx.on.info .wxc{display:none}.wx.info .wxr{grid-column:1}}
 /* layout */
 #app{display:flex;flex-wrap:wrap;min-height:100vh}
 #side{flex:1 1 230px;max-width:100%;background:var(--side);color:#fff;padding:18px 12px;display:flex;flex-direction:column;gap:4px}
@@ -210,6 +222,8 @@ label.chk{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:va
     <button class="nav" data-v="orders">Orders <span class="badge" id="bToShip" hidden></span></button>
     <button class="nav" data-v="products">Products &amp; stock</button>
     <button class="nav" data-v="shop">Online store</button>
+    <div class="navh">WHATSAPP</div>
+    <button class="nav" data-v="whatsapp">WhatsApp automation <span class="badge" id="bWx" hidden></span></button>
     <div class="navh">STORE</div>
     <button class="nav" data-v="settings">Settings</button>
     <div style="flex:1"></div>
@@ -295,6 +309,74 @@ label.chk{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:va
         <div class="thx" id="thx" hidden><div id="thForm"></div>
           <div class="thp"><div class="row" style="justify-content:space-between;margin-bottom:8px"><b>Preview</b><div class="row" style="gap:6px"><button type="button" class="sm" data-w="390" aria-pressed="false">Phone</button><button type="button" class="sm" data-w="1280" aria-pressed="true">Computer</button></div></div><div id="thBox"></div></div></div>
         <input type="file" id="thFile" accept="image/*" hidden>
+      </div>
+    </section>
+
+    <!-- WHATSAPP AUTOMATION -->
+    <section data-view="whatsapp" class="db" style="padding:0" hidden>
+      <div class="row" style="justify-content:space-between"><h1 style="font-size:28px">WhatsApp automation</h1><span class="muted" id="wxNum"></span></div>
+      <div class="pills" id="wxTabs" role="group" aria-label="WhatsApp automation"><button type="button" data-t="chats">Chats</button><button type="button" data-t="orders">Orders</button><button type="button" data-t="templates">Templates</button><button type="button" data-t="setup">Integration</button></div>
+      <div class="card" id="wxSetupNote" hidden></div>
+
+      <div data-wx="chats" class="wx" id="wx">
+        <div class="wxl"><div class="wxh"><input id="wxQ" type="search" placeholder="Search name or phone" aria-label="Search chats"><button type="button" class="sm" id="wxNew">New</button></div>
+          <div class="pills wxf" id="wxF" role="group" aria-label="Filter chats"><button type="button" data-f="all">All</button><button type="button" data-f="unread">Unread</button><button type="button" data-f="open">Open</button><button type="button" data-f="done">Done</button></div>
+          <div class="wxs" id="wxL"></div></div>
+        <div class="wxc"><div class="wxe" id="wxNone"><h2>No chat selected</h2><p class="muted">Choose a chat from the list to read it and reply.</p></div>
+          <div class="wxi" id="wxChat" hidden>
+            <div class="wxh"><button type="button" class="sm ghost wxb" id="wxBack" aria-label="Back to the list">←</button><div style="flex:1"><b id="wxName"></b><div class="muted" id="wxWin"></div></div><button type="button" class="sm wxo" id="wxInfo">Orders</button><button type="button" class="sm" id="wxDone"></button></div>
+            <div class="wxs wxm" id="wxM" tabindex="0" aria-label="Messages"></div>
+            <form class="wxw" id="wxW"><p class="muted" id="wxClosed" style="margin:0" hidden></p><div id="wxFile" class="row" style="gap:8px" hidden></div>
+              <textarea id="wxT" rows="2" aria-label="Message"></textarea>
+              <div class="row" style="gap:8px"><div class="pills" id="wxMode" role="group" aria-label="Reply or note"><button type="button" data-n="0">Reply</button><button type="button" data-n="1">Team note</button></div><button type="button" class="sm" id="wxAdd">Attach</button><button type="button" class="sm" id="wxTpl">Template</button><button class="pri sm" id="wxGo" style="margin-left:auto">Send</button></div>
+              <input type="file" id="wxPick" accept="image/jpeg,image/png,application/pdf,video/mp4,audio/mpeg,audio/ogg,audio/mp4" hidden></form>
+          </div></div>
+        <aside class="wxr wxs" id="wxR" aria-label="Customer"></aside>
+      </div>
+
+      <div data-wx="orders" class="db" style="padding:0" hidden>
+        <div class="card row" style="justify-content:space-between"><div><b>Orders found in chats</b><div class="muted">Chats with an address or a cart, waiting for your check.</div></div><button type="button" class="acc" id="wxLib">Review</button></div>
+        <div class="tbl"><table><thead><tr><th>Cart sent</th><th>Customer</th><th>Items</th><th class="n">Total</th><th>Status</th><th></th></tr></thead><tbody id="wxO"></tbody></table></div>
+      </div>
+
+      <div data-wx="templates" class="db" style="padding:0" hidden>
+        <div class="card db" id="wtOurs"></div>
+        <div class="row" style="justify-content:space-between"><h2>Message templates</h2><button type="button" class="pri" id="wtNew">Create template</button></div>
+        <div class="flt"><label style="flex:1 1 220px">Search<input id="wtQ" type="search" placeholder="Search templates"></label><label>Category<select id="wtC"><option value="">All categories</option><option>UTILITY</option><option>MARKETING</option><option>AUTHENTICATION</option></select></label><label>Status<select id="wtS"><option value="">All statuses</option><option>APPROVED</option><option>PENDING</option><option>REJECTED</option><option>PAUSED</option><option>DISABLED</option></select></label></div>
+        <div id="wtL" class="db" style="padding:0"></div>
+      </div>
+
+      <div data-wx="setup" class="db" style="padding:0" hidden>
+        <form class="card db" id="wxForm" autocomplete="off">
+          <h2>1. Connect the number</h2>
+          <div id="wxSt" class="row" style="gap:8px"></div><p id="wxPr" style="margin:0;color:var(--bad)" hidden></p>
+          <div class="db" id="wxKeys" style="padding:0">
+            <div class="f2">
+              <label>Phone number ID<input name="phone_number_id" inputmode="numeric" placeholder="From WhatsApp → API Setup"></label>
+              <label>WhatsApp Business Account ID<input name="waba_id" inputmode="numeric" placeholder="From WhatsApp → API Setup"></label>
+              <label>Permanent access token<input name="token" type="password" autocomplete="off"></label>
+              <label>App secret<input name="app_secret" type="password" autocomplete="off"></label>
+            </div>
+            <details><summary>Where to find these four</summary><ol class="muted" style="margin:8px 0 0;padding-left:20px"><li>Open <a href="https://developers.facebook.com/apps/" target="_blank" rel="noopener">your apps in Meta</a> and choose the app of this number. In <b>WhatsApp → API Setup</b> choose the number and copy the <b>Phone number ID</b> and the <b>WhatsApp Business Account ID</b>.</li><li>In the same app open <b>App settings → Basic</b>, press Show next to <b>App secret</b> and copy it.</li><li>Open <a href="https://business.facebook.com/settings/system-users" target="_blank" rel="noopener">Business settings → System users</a>. Add an admin system user, press <b>Assign assets</b> and give it full control of the app and of the WhatsApp account.</li><li>Press <b>Generate token</b>, choose the app, set the expiry to <b>Never</b>, tick <b>whatsapp_business_messaging</b> and <b>whatsapp_business_management</b>, and copy the token. Meta shows it only once.</li></ol></details>
+            <p class="muted" style="margin:0">The token and the secret are kept on the server. Nobody can read them back here, and you should not send them to anyone in a chat.</p>
+            <div class="row"><button class="pri" id="wxSave">Check and save</button><button type="button" class="ghost bad" id="wxOff" hidden>Disconnect</button></div>
+          </div>
+        </form>
+        <div class="card db" id="wxRecv" hidden>
+          <h2>2. Get the messages here</h2><p style="margin:0" id="wxRt"></p>
+          <div class="row"><button type="button" class="pri" id="wxOn">Start receiving here</button><button type="button" id="wxStop">Stop receiving here</button></div>
+          <label id="wxFw">Also send a copy of every message to<div class="row"><input id="wxFu" placeholder="https://… (empty = nobody)" style="flex:1 1 260px"><button type="button" id="wxFs">Save</button></div><span class="muted">Another system on the same number, for example a chatbot, keeps working with this. If it answers customers by itself, it goes on answering.</span></label>
+          <details><summary>Set it in Meta by hand instead</summary><p class="muted">Only for a new app: WhatsApp → Configuration → Webhook. Subscribe to the field <b>messages</b>.</p><div class="f2"><label>Callback URL<input id="wxCb" readonly></label><label>Verify token<input id="wxVt" readonly></label></div></details>
+        </div>
+        <div class="card db" id="wxTest" hidden>
+          <h2>3. Test</h2><p class="muted" style="margin:0">From your own phone send “hi” on WhatsApp to <b id="wxTn"></b>. It should appear in Chats within a few seconds. Then send the reply from here.</p>
+          <div class="row"><input id="wxTp" inputmode="tel" placeholder="Your own WhatsApp number" style="flex:0 1 260px" aria-label="Your own WhatsApp number"><button type="button" class="acc" id="wxTs">Send a test reply</button></div><p style="margin:0" id="wxTr" role="status"></p>
+        </div>
+        <form class="card db" id="wxAi" autocomplete="off" hidden>
+          <h2>4. AI key (optional)</h2><p class="muted" style="margin:0" id="wxAiS"></p>
+          <p class="muted" style="margin:0">Chats with an address or a cart come to “WhatsApp orders” for your check, also without a key. With a Gemini, OpenAI or Claude key AI fills in the address and product, also from Malayalam. Gemini and OpenAI read photos and voice notes too; Claude reads photos. The chat and these files are sent to that company, and Meta's charges do not include theirs. A free Gemini key lets Google use them, so turn on billing for customer data.</p>
+          <div class="row"><input name="ai_key" type="password" autocomplete="off" aria-label="AI key" placeholder="Paste the key" style="flex:1 1 260px"><button class="pri" id="wxAiGo">Save</button><button type="button" class="ghost bad" id="wxAiNo">Remove the key</button></div>
+        </form>
       </div>
     </section>
 
@@ -386,8 +468,8 @@ label.chk{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:va
           <ol class="muted" style="margin:0;padding-left:20px"><li>Open Google Apps Script with the Gmail account that gets the Amazon emails.</li><li>Delete what is in the editor, paste the script and save.</li><li>Choose <b>setup</b> at the top, press <b>Run</b> and allow access.</li></ol>
         </div>
       </div>
-      <form class="card db" id="waForm" style="margin-top:18px" autocomplete="off">
-        <h2>WhatsApp orders (Libromi)</h2>
+      <form class="card db" id="waForm" style="margin-top:18px" autocomplete="off" hidden>
+        <div class="row" style="justify-content:space-between"><h2>Libromi</h2><label class="chk"><input type="checkbox" id="waSwitch" role="switch"> <span id="waSwT">On</span></label></div>
         <p class="muted" style="margin:0" id="waStatus">Not set up.</p>
         <p class="muted" style="margin:0">When a customer sends an address, a cart, or a photo or voice note after you asked for the address, to your Libromi WhatsApp number, the chat is shown under “WhatsApp orders”. It becomes an order only when you confirm it. Nothing is sent to the customer.</p>
         <label>Endpoint URL for Libromi<div class="row"><input id="waUrl" readonly style="flex:1 1 260px;font:13px/1.45 ui-monospace,Consolas,monospace"><button type="button" class="acc" id="waCopy">Copy</button></div></label>
@@ -407,6 +489,16 @@ label.chk{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:va
 <!-- ============ AMAZON ORDERS TO REVIEW ============ -->
 <dialog id="dAmz" style="width:min(720px,96vw)"><div class="dh"><h2>Amazon orders to review</h2><button type="button" class="ghost sm" data-close>Close</button></div>
   <div class="db" id="amzList"></div></dialog>
+
+<!-- ============ WHATSAPP TEMPLATES ============ -->
+<dialog id="dWs" style="width:min(620px,96vw)"><form id="wsF" method="dialog"><div class="dh"><h2>Send a template</h2><button type="button" class="ghost sm" data-close>Close</button></div>
+  <div class="db"><label id="wsPl">Customer's WhatsApp number<input id="wsP" inputmode="tel" placeholder="98470 12345"></label><label>Template<select id="wsT"></select></label><label id="wsOl">Fill from an order<select id="wsO"></select></label><div class="f2" id="wsV"></div><div class="wxp" id="wsX"></div><p id="wsE" style="margin:0;color:var(--bad)" role="alert"></p><p class="muted" style="margin:0">Meta charges for each template that is delivered.</p><div class="row"><button class="pri" id="wsGo">Send</button></div></div></form></dialog>
+<dialog id="dWt" style="width:min(720px,96vw)"><form id="wtF" method="dialog"><div class="dh"><h2 id="wtT">Create template</h2><button type="button" class="ghost sm" data-close>Close</button></div>
+  <div class="db"><div class="f2" id="wtId"><label class="full">Name (small English letters)<input name="name" placeholder="diwali_offer" maxlength="200"></label><label>Category<select name="category"><option value="UTILITY">Utility: about an order</option><option value="MARKETING">Marketing: offers</option></select></label><label>Language<select name="language"><option value="ml">Malayalam</option><option value="en">English</option><option value="hi">Hindi</option><option value="ta">Tamil</option><option value="kn">Kannada</option><option value="te">Telugu</option></select></label></div>
+  <label>Heading (optional)<input name="head" maxlength="60"></label><label>Message<textarea name="body" rows="6" maxlength="1024"></textarea><span class="muted">For the parts that change write {{name}}, {{order_no}}, {{amount}}, {{tracking_no}} and so on.</span></label><div class="f2" id="wtE"></div>
+  <label>Footer (optional)<input name="foot" maxlength="60"></label><div class="f2"><label>Link button text (optional)<input name="link_text" maxlength="25"></label><label>Link<input name="link_url" placeholder="https://"></label><label class="full">Quick reply buttons, with commas between (up to 3)<input name="replies"></label></div>
+  <p id="wtX" style="margin:0;color:var(--bad)" role="alert"></p><p class="muted" style="margin:0">Meta checks every template before it can be sent.</p><div class="row"><button class="pri" id="wtGo">Send to Meta for approval</button></div></div></form></dialog>
+<dialog id="dWp" style="width:min(460px,96vw)"><div class="dh"><h2 id="wpT">Preview</h2><button type="button" class="ghost sm" data-close>Close</button></div><div class="db"><div class="wxp" id="wpX"></div></div></dialog>
 
 <!-- ============ WHATSAPP ORDERS TO REVIEW ============ -->
 <dialog id="dWa" style="width:min(720px,96vw)"><div class="dh"><h2>WhatsApp orders to review</h2><button type="button" class="ghost sm" data-close>Close</button></div>
@@ -670,7 +762,7 @@ $('#storeForm').onsubmit = async e => { e.preventDefault(); const st = $('#nsSta
 async function start() { $('#app').hidden = false; applyTheme(S.store.theme || 'tekiom');
   $('#stName').textContent = S.store.brand_name || S.store.name; $('#stAv').textContent = (S.store.brand_name || S.store.name || 'S').slice(0, 2).toUpperCase();
   const days = Math.ceil((new Date(S.store.trial_ends_at) - Date.now()) / 864e5); $('#stPlan').textContent = S.store.plan === 'trial' ? 'Trial · ' + Math.max(0, days) + ' days left' : S.store.plan;
-  await Promise.all([loadOrders(), loadProducts(), shopStatus()]); go(location.hash.slice(1) || 'home'); askNote(); loadAmz(); loadWa(); waStatus(); await autoPushStoreOrders(); syncOrders(); newOrders(); }
+  await Promise.all([loadOrders(), loadProducts(), shopStatus()]); go(location.hash.slice(1) || 'home'); askNote(); loadAmz(); loadWa(); waStatus(); wxStatus(); wxLoad(); await autoPushStoreOrders(); syncOrders(); newOrders(); }
 
 /* ================= DATA ================= */
 async function loadOrders() { const all = [];
@@ -683,16 +775,16 @@ async function loadProducts() { const { data, error } = await sb.from('products'
   $('#prodList').innerHTML = data.filter(p => p.active !== false).map(p => `<option value="${esc(p.name)}">${money(p.price)}${p.sku ? ' · ' + esc(p.sku) : ''}</option>`).join(''); }
 
 /* ================= NAV ================= */
-function go(v) { if (!['home','orders','products','shop','settings'].includes(v)) v = 'home'; S.view = v; if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v);
+function go(v) { if (!['home','orders','products','shop','whatsapp','settings'].includes(v)) v = 'home'; S.view = v; if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v);
   $$('[data-view]').forEach(s => s.hidden = s.dataset.view !== v);
   $$('#side button.nav[data-v]').forEach(b => { if (b.dataset.v === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-  render(); }
+  document.body.classList.toggle('wxon', v === 'whatsapp'); WX.fresh = true; render(); WX.fresh = false; }
 $('#side').addEventListener('click', e => { const b = e.target.closest('button.nav[data-v]'); if (b) go(b.dataset.v); });
 document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) { if (g.dataset.tab) { S.tab = g.dataset.tab; Object.assign(FL, { from: '', to: '', pre: '' }); $('#q').value = ''; } go(g.dataset.go); } const c = e.target.closest('[data-close]'); if (c) c.closest('dialog').close(); });
 $('#q').addEventListener('input', () => { if (S.view !== 'orders') go('orders'); else renderOrders(); });
 
 function render() { const n = S.orders.filter(o => o.status === 'to_ship').length; $('#bToShip').hidden = !n; $('#bToShip').textContent = n;
-  if (S.view === 'home') renderHome(); if (S.view === 'orders') renderOrders(); if (S.view === 'products') renderProducts(); if (S.view === 'settings') { renderSettings(); amzStatus(); waStatus(); } if (S.view === 'shop') { renderShop(); renderTheme(); } }
+  if (S.view === 'home') renderHome(); if (S.view === 'orders') renderOrders(); if (S.view === 'products') renderProducts(); if (S.view === 'settings') { renderSettings(); amzStatus(); waStatus(); } if (S.view === 'whatsapp') renderWx(WX.fresh); if (S.view === 'shop') { renderShop(); renderTheme(); } }
 
 /* ================= HOME ================= */
 function renderHome() { const O = S.orders, ts = O.filter(o => o.status === 'to_ship');
@@ -930,7 +1022,7 @@ function ding() { if (!bell || bell.state !== 'running') return; [[880, 0], [117
 const newsClose = () => { NEWS.L = []; $('#news').hidden = true; document.title = NEWS.title; };
 function newsView() { const all = k => NEWS.L.length > 0 && NEWS.L.every(o => newsKind(o) === k), amz = all('Amazon'), wa = all('WhatsApp'); newsClose(); if (amz) { openAmz(); return; } if (wa) { openWa(); return; } PG.n = 0; S.tab = 'all'; Object.assign(FL, { from: '', to: '', pre: '', sort: 'new' }); $('#q').value = ''; go('orders'); window.scrollTo(0, 0); }
 $('#newsGo').onclick = newsView; $('#newsX').onclick = newsClose;
-const askNote = () => { $('#askNote').hidden = !((S.shop?.connected || S.amzOn || S.waOn) && 'Notification' in window && Notification.permission === 'default' && !localStorage.getItem('os-no-note')); };
+const askNote = () => { $('#askNote').hidden = !((S.shop?.connected || S.amzOn || S.waOn || S.wxOn) && 'Notification' in window && Notification.permission === 'default' && !localStorage.getItem('os-no-note')); };
 $('#askYes').onclick = async () => { const r = await Notification.requestPermission(); askNote(); toast(r === 'granted' ? 'Notifications are on' : 'Notifications stay off. New orders still show on this page.'); };
 $('#askNo').onclick = () => { localStorage.setItem('os-no-note', '1'); askNote(); };
 setInterval(newOrders, 60000);   // also while the tab is in the background
@@ -1004,14 +1096,14 @@ function waRead(m) { const d = m.ai_data || {}, a = d.ai, prod = (p, name, qty, 
   else if (a?.items?.length) items = a.items.map(i => prod(S.products.find(p => p.id === i.product_id), i.words, i.qty));
   else { const p = waGuess(m.raw_text); sure = false; if (p) items = [prod(p)]; }
   const phone = waPhone(a?.phone) || waPhone(d.address) || waPhone(d.contact?.phone);
-  return { id: m.id, wa: true, at: m.received_at, last: d.last_id, name: a?.name || m.sender || 'WhatsApp customer', phone, chatPhone: waPhone(d.contact?.phone), pin: waPin(a?.pincode) || (a ? '' : waPin(d.address)), address: d.address || '', cart: !!d.cart, note: a?.note || d.cart?.note || '', ai: a, items, sure, chat: m.raw_text || '' }; }
+  return { id: m.id, wa: true, chatId: d.src === 'api' ? d.chat_id : null, at: m.received_at, last: d.last_id, name: a?.name || m.sender || 'WhatsApp customer', phone, chatPhone: waPhone(d.contact?.phone), pin: waPin(a?.pincode) || (a ? '' : waPin(d.address)), address: d.address || '', cart: !!d.cart, note: a?.note || d.cart?.note || '', ai: a, items, sure, chat: m.raw_text || '' }; }
 async function loadWa() { if (!S.store || S.waBusy) return; S.waBusy = true; S.waAt = Date.now(); const store = S.store.id;
   try { const { data, error } = await sb.from('inbox_messages').select('id, sender, raw_text, ai_data, received_at').eq('store_id', store).eq('channel', 'whatsapp').eq('status', 'new').order('received_at', { ascending: false }).limit(200); if (error) throw error; if (S.store.id !== store) return;
     S.wa = data.filter(m => m.ai_data?.last_id && !(m.ai_data.reading && !m.ai_data.ai && Date.now() - new Date(m.ai_data.reading) < 120000)).map(waRead);   // AI is still reading: shown within 2 minutes at most
     let told = []; try { told = JSON.parse(localStorage.getItem('os-wa-told')) || []; } catch {} const fresh = S.wa.filter(o => !told.includes(o.id));
     localStorage.setItem('os-wa-told', JSON.stringify(S.wa.map(o => o.id))); waBar(); if (fresh.length) { askNote(); tell(fresh); } }
   catch (err) { console.warn('WhatsApp orders:', err.message); } finally { S.waBusy = false; } }
-function waBar() { const n = S.wa.length; $('#btnWa').hidden = !(n || S.waOn); $('#btnWa').textContent = 'WhatsApp orders' + (n ? ` (${n})` : ''); if ($('#dWa').open) waDraw(); }
+function waBar() { const n = S.wa.length; $('#btnWa').hidden = !(n || S.waOn || S.wxOn); $('#btnWa').textContent = 'WhatsApp orders' + (n ? ` (${n})` : ''); if ($('#dWa').open) waDraw(); }
 const waOrders = o => { const t = [o.phone, o.chatPhone].filter(Boolean), from = Date.now() - 14 * 864e5; return S.orders.filter(x => x.status !== 'cancelled' && new Date(x.created_at) > from && t.includes(String(x.ship_phone || '').replace(/\D/g, '').slice(-10))); };
 const waTime = t => new Date(t).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 const waChat = o => `<div style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto;padding:10px 12px;border-radius:10px;background:var(--soft);font-size:14px">${esc(o.chat)}</div>`;
@@ -1020,7 +1112,7 @@ const waAddr = o => o.ai ? [o.ai.house_street, o.ai.post_office, o.ai.landmark, 
 function waDraw() { const open = new Set([...$('#waList').querySelectorAll('details[open]')].map(x => x.closest('[data-id]').dataset.id));
   $('#waList').innerHTML = S.wa.map(o => { const had = waOrders(o); return `<div class="card" data-id="${o.id}" style="display:grid;gap:8px">
     <div class="row" style="justify-content:space-between"><b>${esc(o.name)}</b><span class="muted">${waTime(o.at)}</span></div>
-    <div class="row" style="gap:8px">${o.cart ? '<span class="chip c-pre">Sent a cart</span>' : o.ai ? (o.ai.confirmed ? '<span class="chip c-pre">Customer confirmed</span>' : '<span class="chip c-cod">Not confirmed yet</span>') : ''}${o.phone ? `<span class="chip c-info">${o.phone}</span>` : '<span class="chip c-bad">No phone</span>'}${o.pin ? `<span class="chip c-info">PIN ${o.pin}</span>` : '<span class="chip c-bad">No pincode</span>'}${waUnread(o).map(x => `<span class="chip c-cod">Check the ${x}</span>`).join('')}${had.map(x => `<span class="chip c-bad">Same phone in ${esc(x.order_no)}</span>`).join('')}</div>
+    <div class="row" style="gap:8px">${o.chatId || !S.wxOn ? '' : '<span class="chip c-grey">Libromi</span>'}${o.cart ? '<span class="chip c-pre">Sent a cart</span>' : o.ai ? (o.ai.confirmed ? '<span class="chip c-pre">Customer confirmed</span>' : '<span class="chip c-cod">Not confirmed yet</span>') : ''}${o.phone ? `<span class="chip c-info">${o.phone}</span>` : '<span class="chip c-bad">No phone</span>'}${o.pin ? `<span class="chip c-info">PIN ${o.pin}</span>` : '<span class="chip c-bad">No pincode</span>'}${waUnread(o).map(x => `<span class="chip c-cod">Check the ${x}</span>`).join('')}${had.map(x => `<span class="chip c-bad">Same phone in ${esc(x.order_no)}</span>`).join('')}</div>
     <div>${o.items.map(i => `${i.qty} × ${esc(i.name)}${i.p ? '' : ' <span class="muted">(not in your products)</span>'}`).join('<br>') || '<span class="muted">Product not clear. Read the chat.</span>'}${o.items.length && !o.sure ? ' <span class="muted">(guess from the chat)</span>' : ''}</div>
     ${waAddr(o) ? `<div style="white-space:pre-line;overflow-wrap:anywhere">${esc(waAddr(o))}</div>` : ''}${o.note ? `<div class="muted">${esc(o.note)}</div>` : ''}
     <details${open.has(o.id) ? ' open' : ''}><summary>Read the chat</summary>${waChat(o)}</details>
@@ -1031,7 +1123,7 @@ async function waDone(o, patch) { const { error } = await sb.from('inbox_message
 $('#waList').onclick = async e => { const b = e.target.closest('[data-m]'); if (!b) return; const o = S.wa.find(x => x.id === b.closest('[data-id]').dataset.id); if (!o) return;
   if (b.dataset.m === 'chat') { openChat(o); return; }
   if (b.dataset.m === 'open') { $('#dWa').close(); openWaOrder(o); return; }
-  if (!confirm(`Remove ${o.name} from this list? The chat stays in Libromi. It comes back here only if the customer sends an address again.`)) return;
+  if (!confirm(`Remove ${o.name} from this list? The chat itself is not deleted. It comes back here only if the customer sends an address again.`)) return;
   b.disabled = true; try { await waDone(o, { status: 'ignored' }); } catch (err) { b.disabled = false; toast('Could not save: ' + err.message); } };
 function openWaOrder(o) { openOrder(null); const a = o.ai, set = (k, v) => { if (v) $('#c_' + k).value = v; };
   F.wa = o; F.items = o.items.map(i => ({ ...blankItem(), product_id: i.p?.id || null, name: i.name, sku: i.p?.sku || null, qty: i.qty, price: i.price, gst_rate: i.p?.gst_rate ?? blankItem().gst_rate, compare_price: i.p?.compare_at_price || null })); if (!F.items.length) F.items = [blankItem()];
@@ -1056,7 +1148,7 @@ async function chLoad(older) { const run = ++CH.run, b = $('#chOld'); b.disabled
     $('#chL').innerHTML = CH.L.map(chMsg).join('') || '<p class="muted" style="margin:0">No messages.</p>'; if (!older) $('#chL').lastElementChild.scrollIntoView({ block: 'end' }); }
   catch (e) { if (run !== CH.run) return; const m = /unknown action/i.test(e.message) ? 'Deploy the new "whatsapp-orders" Edge Function first.' : e.message; if (older) toast('Could not read the chat: ' + m); else $('#chL').innerHTML = `<p style="margin:0;color:var(--bad)">Could not read the chat: ${esc(m)}</p>`; }
   finally { if (run === CH.run) b.disabled = false; } }
-function openChat(o) { CH.o = o; $('#chT').textContent = o.name; $('#chCopy').hidden = !(o.chatPhone || o.phone); $('#dChat').showModal(); chLoad(); }
+function openChat(o) { if (o.chatId) { $$('dialog[open]').forEach(x => x.close()); wxGoto(o.chatId); return; } CH.o = o; $('#chT').textContent = o.name; $('#chCopy').hidden = !(o.chatPhone || o.phone); $('#dChat').showModal(); chLoad(); }
 $('#chOld').onclick = () => chLoad(true); $('#chNew').onclick = () => chLoad();
 $('#chCopy').onclick = async () => { const n = CH.o.chatPhone || CH.o.phone; try { await navigator.clipboard.writeText(n); toast('Copied. Search for it in Libromi.'); } catch { toast(n); } };
 // the chat may have moved on while the form was open
@@ -1066,11 +1158,12 @@ async function waFresh(o) { const { data, error } = await sb.from('inbox_message
   toast('The customer sent a new message. Read it above, then confirm again.'); return false; }
 setInterval(loadWa, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - (S.waAt || 0) > 20000) loadWa(); });
-function waShow(d) { S.waOn = d.secret && d.key; waBar(); $('#waNoAi').hidden = !d.ai;
-  $('#waStatus').textContent = !S.waOn ? (d.secret || d.key ? 'Not ready yet: ' + (d.secret ? 'the API key' : 'the signing secret') + ' is missing.' : 'Not set up.') : 'Connected' + (d.ai ? ' · AI on' + (d.ai_name ? ' (' + d.ai_name + ')' : '') : ' · AI off') + (d.last_event_at ? ' · last message ' + waTime(d.last_event_at) : ' · waiting for the first message') + (d.last_error ? ' · Problem: ' + d.last_error : '');
+function waShow(d) { const on = d.enabled !== false; S.waOn = d.secret && d.key && on; $('#waForm').hidden = !(d.secret || d.key); $('#waSwitch').checked = on; $('#waSwitch').disabled = S.role !== 'owner'; $('#waSwT').textContent = on ? 'On' : 'Off'; waBar(); $('#waNoAi').hidden = !d.ai;
+  $('#waStatus').textContent = !on ? 'Switched off. New messages from Libromi are not read, and no orders come from there.' : !S.waOn ? (d.secret || d.key ? 'Not ready yet: ' + (d.secret ? 'the API key' : 'the signing secret') + ' is missing.' : 'Not set up.') : 'Connected' + (d.ai ? ' · AI on' + (d.ai_name ? ' (' + d.ai_name + ')' : '') : ' · AI off') + (d.last_event_at ? ' · last message ' + waTime(d.last_event_at) : ' · waiting for the first message') + (d.last_error ? ' · Problem: ' + d.last_error : '');
   const f = $('#waForm'); f.signing_secret.placeholder = d.secret ? 'Saved. Type only to change it' : 'whsec_…'; f.api_key.placeholder = d.key ? 'Saved. Type only to change it' : ''; f.ai_key.placeholder = d.ai ? 'Saved. Type only to change it' : ''; }
 async function waStatus() { $('#waUrl').value = SUPABASE_URL + '/functions/v1/whatsapp-orders?s=' + S.store.id; $('#waKeys').hidden = $('#waSave').hidden = S.role !== 'owner';
   try { waShow(await waCall({ action: 'status' })); } catch (e) { $('#waStatus').textContent = 'Not ready (' + e.message + '). Run part 18 SQL and deploy the "whatsapp-orders" Edge Function first.'; } }
+$('#waSwitch').onchange = async e => { const on = e.target.checked; e.target.disabled = true; try { waShow(await waCall({ action: 'switch', on })); toast(on ? 'Libromi is on' : 'Libromi is off'); } catch (err) { e.target.checked = !on; e.target.disabled = false; toast(/unknown action/i.test(err.message) ? 'Deploy the new "whatsapp-orders" Edge Function first.' : err.message); } };
 $('#waCopy').onclick = async () => { try { await navigator.clipboard.writeText($('#waUrl').value); toast('URL copied'); } catch { $('#waUrl').select(); toast('Press Ctrl+C to copy'); } };
 $('#waForm').onsubmit = async e => { e.preventDefault(); const f = e.target, b = $('#waSave'), v = k => f[k].value.trim(); if (!v('signing_secret') && !v('api_key') && !v('ai_key') && !f.remove_ai.checked) { toast('Nothing to save'); return; }
   b.disabled = true; b.textContent = 'Checking…';
@@ -1407,7 +1500,7 @@ async function saveOrder(withInv) {
     if (id) { const { error } = await sb.from('orders').update(row).eq('id', id); if (error) throw error; }
     else if (amz) { const { data, error } = await sb.from('orders').insert({ ...row, order_no: amz.id, source: 'amazon', status: 'to_ship', order_date: amz.date || today(), created_at: amz.at }).select('id').single(); if (error) throw error.code === '23505' ? new Error('Amazon order ' + amz.id + ' is already in Orders') : error; id = F.id = data.id; }   // F.id: a second try after an error updates this order
     else { const { data: no, error: e0 } = await sb.rpc('next_order_no', { p_store: S.store.id }); if (e0) throw e0;
-      const { data, error } = await sb.from('orders').insert({ ...row, order_no: no, source: wa ? 'whatsapp' : 'manual', status: 'to_ship', order_date: today() }).select('id').single(); if (error) throw error; id = data.id; if (wa) F.id = id; }
+      const { data, error } = await sb.from('orders').insert({ ...row, order_no: no, source: wa || F.src ? 'whatsapp' : 'manual', status: 'to_ship', order_date: today() }).select('id').single(); if (error) throw error; id = data.id; if (wa) F.id = id; }
     await saveItems(id, items); const was = S.orders.find(x => x.id === id);
     if (was?.invoice_no) await refreshInvoice(id);
     if (wa) await waDone(wa, { status: 'confirmed', order_id: id });
@@ -1445,6 +1538,173 @@ $('#pForm').onsubmit = async e => { e.preventDefault(); const f = e.target; cons
 $('#pDel').onclick = async () => { if (!editP || !confirm('Delete ' + editP.name + '? Old orders keep their items.')) return; const { error } = await sb.from('products').delete().eq('id', editP.id); if (error) { toast(error.message); return; } $('#dProd').close(); await loadProducts(); render(); };
 
 /* ================= SETTINGS ================= */
+/* ================= WHATSAPP AUTOMATION =================
+   The store's own WhatsApp Business API number. Edge Function "whatsapp"; tables wa_chats and wa_messages. */
+const WX = { tab: 'chats', st: null, L: [], f: 'all', sel: null, M: [], more: false, note: false, drafts: {}, file: null, tpl: null, ours: [], urls: {}, run: 0 };
+const OLD19 = 'Run part 19 SQL and deploy the "whatsapp" Edge Function first.';
+async function wxCall(body) { const { data, error } = await sb.functions.invoke('whatsapp', { body: { store_id: S.store.id, ...body } });
+  if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch {} throw new Error(/failed to send|not found.*function|function not found/i.test(m) ? OLD19 : m); } return data; }
+const wxAgo = t => { const m = Math.max(0, Math.round((Date.now() - new Date(t)) / 6e4)); return m < 1 ? 'now' : m < 60 ? m + 'm' : m < 1440 ? Math.floor(m / 60) + 'h' : m < 10080 ? Math.floor(m / 1440) + 'd' : new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }); };
+const wxPhone = c => c.phone ? '+' + c.phone : '', wxName = c => c.name || wxPhone(c) || 'WhatsApp customer';
+// how long a free reply is still allowed: 24 hours after the last message, 7 days after a click-to-WhatsApp ad
+const wxLeft = c => Math.max(c.last_in_at ? +new Date(c.last_in_at) + 864e5 : 0, c.ad_at ? +new Date(c.ad_at) + 7 * 864e5 : 0) - Date.now();
+const wxDur = ms => { const m = Math.floor(ms / 6e4), d = Math.floor(m / 1440), h = Math.floor(m / 60) % 24; return d ? `${d}d ${h}h` : h ? `${h}h ${m % 60}m` : `${Math.max(1, m)}m`; };
+const wxOrders = c => { const p = (c.phone || '').slice(-10); return p.length < 10 ? [] : S.orders.filter(o => [o.ship_phone, o.ship_phone2].some(x => String(x || '').replace(/\D/g, '').slice(-10) === p)); };
+const WXK = { image: 'Photo', video: 'Video', audio: 'Voice note', document: 'File', sticker: 'Sticker', order: 'Cart', location: 'Location', contacts: 'Contact', external: 'Sent from another system', unsupported: 'Message that cannot be shown', template: 'Template' };
+
+function renderWx(fresh = true) { if (!fresh) { if (WX.tab === 'chats') wxSide(); if (WX.tab === 'orders') wxCarts(); return; }   // orders were read again in the background
+  $$('#wxTabs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === WX.tab))); $$('[data-wx]').forEach(x => x.hidden = x.dataset.wx !== WX.tab);
+  if (WX.tab === 'chats') { wxList(); wxSide(); wxLoad(); } if (WX.tab === 'orders') wxCarts(); if (WX.tab === 'templates') wtLoad(); wxStatus(); }
+$('#wxTabs').onclick = e => { const b = e.target.closest('button'); if (b) { WX.tab = b.dataset.t; renderWx(); } };
+
+/* ----- connection ----- */
+async function wxStatus() { try { wxShow(await wxCall({ action: 'status' })); } catch (e) { WX.st = null; $('#wxNum').textContent = ''; $('#wxSetupNote').hidden = false; $('#wxSetupNote').textContent = 'WhatsApp automation is not ready yet: ' + e.message; } }
+function wxShow(d) { WX.st = d; S.wxOn = !!d.connected; waBar(); const own = S.role === 'owner', chip = (t, c) => `<span class="chip c-${c}">${esc(t)}</span>`, f = $('#wxForm');
+  $('#wxNum').textContent = d.connected ? [d.name, d.phone].filter(Boolean).join(' · ') : '';
+  const N = $('#wxSetupNote'), msg = !d.connected ? 'No WhatsApp API number is connected yet.' : d.problem ? 'WhatsApp problem: ' + d.problem : d.receiving === false ? 'The number is connected, but its messages do not come here yet.' : '';
+  N.hidden = !msg || WX.tab === 'setup'; N.innerHTML = `<div class="row" style="justify-content:space-between"><span>${esc(msg)}</span><button type="button" class="acc sm" data-setup>Open Integration</button></div>`;
+  $('#wxSt').innerHTML = !d.connected ? chip('Not connected', 'grey') : chip('Connected: ' + d.phone, 'pre') + (d.quality ? chip('Quality ' + d.quality.toLowerCase(), d.quality === 'RED' ? 'bad' : d.quality === 'YELLOW' ? 'cod' : 'pre') : '') + chip(d.receiving ? 'Receiving messages' : 'Not receiving', d.receiving ? 'pre' : 'cod') + (d.last_event_at ? chip('Last activity ' + waTime(d.last_event_at), 'info') : '') + (d.token_expires_at ? chip('Token ends ' + waTime(d.token_expires_at), 'bad') : '');
+  $('#wxPr').hidden = !d.problem; $('#wxPr').textContent = d.problem || '';
+  $('#wxKeys').hidden = !own; $('#wxRecv').hidden = !d.connected || !own; $('#wxTest').hidden = !d.connected; $('#wxOff').hidden = !d.connected; $('#wxAi').hidden = !d.connected || !own; $('#wxAiS').textContent = d.ai_name ? 'AI on (' + d.ai_name + ')' : 'AI off'; $('#wxAiNo').hidden = !d.ai_name; if (!own) return;
+  if (document.activeElement?.form !== f) { f.phone_number_id.value = d.phone_number_id || ''; f.waba_id.value = d.waba_id || ''; } f.token.placeholder = f.app_secret.placeholder = d.connected ? 'Saved. Fill only to change' : '';
+  if (!d.connected) return;
+  $('#wxRt').textContent = d.receiving ? 'Every new message to this number comes here.' : d.receiving === null ? 'Meta did not say where the messages go now.' : d.now_host ? `Now Meta sends the messages of this number to ${d.now_host}. When you start here, that system keeps getting a copy.` : 'Meta does not send the messages of this number anywhere yet.';
+  if (d.forward_error) $('#wxRt').textContent += ` The copy did not reach ${d.forward_host} (${d.forward_error}).`;
+  $('#wxOn').hidden = d.receiving === true; $('#wxStop').hidden = !d.receiving; $('#wxFw').hidden = !d.receiving; if (document.activeElement !== $('#wxFu')) $('#wxFu').value = d.forward_url || '';
+  $('#wxCb').value = d.hook_url || ''; $('#wxVt').value = d.verify_token || ''; $('#wxTn').textContent = d.phone; }
+document.addEventListener('click', e => { if (e.target.closest('[data-setup]')) { WX.tab = 'setup'; go('whatsapp'); } });
+async function wxDo(btn, body, done) { btn.disabled = true; const t = btn.textContent; btn.textContent = 'Please wait…'; try { const d = await wxCall(body); wxShow(d); if (done) toast(done); return d; } catch (e) { $('#wxPr').hidden = false; $('#wxPr').textContent = e.message; toast(e.message); } finally { btn.disabled = false; btn.textContent = t; } }
+$('#wxForm').onsubmit = async e => { e.preventDefault(); const f = e.target; if (await wxDo($('#wxSave'), { action: 'save', phone_number_id: f.phone_number_id.value, waba_id: f.waba_id.value, token: f.token.value, app_secret: f.app_secret.value }, 'Connected')) f.token.value = f.app_secret.value = ''; };
+$('#wxOn').onclick = e => wxDo(e.target, { action: 'receive', on: true }, 'Messages now come here');
+$('#wxStop').onclick = e => { if (confirm('Stop getting the messages of this number here? Meta then sends them to the address set in the Meta app.')) wxDo(e.target, { action: 'receive', on: false }, 'Stopped'); };
+$('#wxFs').onclick = e => wxDo(e.target, { action: 'save', forward_url: $('#wxFu').value.trim() }, 'Saved');
+$('#wxOff').onclick = async e => { if (!confirm('Disconnect this WhatsApp number? The keys are removed. The chats stay here.')) return; if (!await wxDo(e.target, { action: 'disconnect' }, 'Disconnected') && confirm('Meta did not confirm it. Remove the keys here anyway?')) wxDo(e.target, { action: 'disconnect', force: true }, 'Disconnected'); };
+$('#wxAi').onsubmit = async e => { e.preventDefault(); if (await wxDo($('#wxAiGo'), { action: 'ai', ai_key: e.target.ai_key.value }, 'Saved')) e.target.reset(); };
+$('#wxAiNo').onclick = e => wxDo(e.target, { action: 'ai', remove: true }, 'Key removed');
+$('#wxTs').onclick = async e => { const R = $('#wxTr'); e.target.disabled = true; R.textContent = 'Sending…'; R.style.color = '';
+  try { const d = await wxCall({ action: 'send', phone: $('#wxTp').value, id: crypto.randomUUID(), text: 'Test message from OrderStudio ✓' }); if (!d.ok) throw new Error(d.error); R.style.color = 'var(--ok)'; R.textContent = 'Meta accepted it. Look at your phone. Sending and receiving both work.'; }
+  catch (err) { R.style.color = 'var(--bad)'; R.textContent = err.message; } finally { e.target.disabled = false; } };
+
+/* ----- chat list ----- */
+async function wxLoad() { if (!S.store || WX.busy) { WX.again = !!WX.busy; return; } WX.busy = true; const store = S.store.id, q = $('#wxQ').value.replace(/[%,()\\"*]/g, ' ').trim();
+  try { let r = sb.from('wa_chats').select('*').eq('store_id', store); if (WX.f === 'done') r = r.eq('status', 'done'); if (WX.f === 'open') r = r.eq('status', 'open'); if (WX.f === 'unread') r = r.gt('unread', 0); if (q) { const n = q.replace(/\D/g, ''); r = r.or(`name.ilike."%${q}%"` + (n.length > 2 ? `,phone.ilike.%${n}%` : '')); }
+    const { data, error } = await r.order('last_at', { ascending: false }).limit(200); if (error) throw error;
+    const old = WX.sel; WX.L = data; if (old) { let c = data.find(x => x.id === old.id); if (!c) c = (await sb.from('wa_chats').select('*').eq('id', old.id).maybeSingle()).data; if (c && WX.sel?.id === c.id) { WX.sel = c; wxHead(); if (c.touched_at !== old.touched_at) await wxMsgs(); } }
+    if (!q && WX.f !== 'done') wxBadge(data.filter(c => c.unread > 0).length); if (S.view === 'whatsapp' && WX.tab === 'chats') wxList(); }
+  catch (e) { WX.err = e.message; } finally { WX.busy = false; if (WX.again) { WX.again = false; wxLoad(); } } }
+function wxBadge(n) { $('#bWx').hidden = !n; $('#bWx').textContent = n; }
+function wxList() { $$('#wxF button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.f === WX.f)));
+  $('#wxL').innerHTML = WX.L.map(c => { const l = wxLeft(c), n = wxName(c); return `<button type="button" class="wxk${c.unread ? ' un' : ''}" data-id="${c.id}" aria-current="${WX.sel?.id === c.id}"><span style="flex:none"><span class="av">${esc(([...n.replace(/[^\p{L}\p{N}]/gu, '')][0] || '?').toUpperCase())}</span><span class="tl${l > 0 ? '' : ' no'}" title="${l > 0 ? 'Time left for a free reply' : 'Only a template can be sent'}" style="display:block">${l > 0 ? wxDur(l) : 'closed'}</span></span>
+    <span class="tx"><span class="l1"><b>${esc(n)}</b><small>${wxAgo(c.last_at)}</small></span><span class="l2"><span>${c.last_dir === 'out' ? 'You: ' : ''}${esc(c.last_text || 'Photo, voice note or other')}</span>${c.unread ? `<span class="badge">${c.unread}</span>` : ''}</span>${c.ad_at || c.status === 'done' ? `<span class="row" style="gap:4px;margin-top:2px">${c.ad_at ? '<span class="chip c-info" style="padding:0 6px;font-size:11px">From an ad</span>' : ''}${c.status === 'done' ? '<span class="chip c-grey" style="padding:0 6px;font-size:11px">Done</span>' : ''}</span>` : ''}</span></button>`; }).join('') || `<p class="muted" style="padding:14px;margin:0">${$('#wxQ').value || WX.f !== 'all' ? 'No chats match.' : 'No chats yet. They appear here when a customer writes to the connected number.'}</p>`; }
+$('#wxF').onclick = e => { const b = e.target.closest('button'); if (b) { WX.f = b.dataset.f; wxList(); wxLoad(); } };
+let wxQt; $('#wxQ').oninput = () => { clearTimeout(wxQt); wxQt = setTimeout(wxLoad, 300); };
+$('#wxL').onclick = e => { const b = e.target.closest('[data-id]'); if (b) wxOpen(WX.L.find(c => c.id === b.dataset.id)); };
+
+/* ----- one chat ----- */
+function wxKeep() { if (WX.sel) WX.drafts[WX.sel.id] = $('#wxT').value; }
+async function wxOpen(c) { if (!c) return; wxKeep(); if (WX.sel?.id !== c.id) { WX.sel = c; WX.M = []; WX.more = false; WX.file = null; $('#wxM').innerHTML = '<p class="muted">Loading…</p>'; $('#wxT').value = WX.drafts[c.id] || ''; WX.note = false; }
+  $('#wx').classList.add('on'); $('#wx').classList.remove('info'); wxHead(); wxMode(); wxList(); wxSide(); await wxMsgs(true); wxSeen(); }
+function wxSeen() { const c = WX.sel; if (!c?.unread || document.hidden) return; c.unread = 0; const x = WX.L.find(y => y.id === c.id); if (x) x.unread = 0; wxList(); wxBadge(WX.L.filter(y => y.unread > 0).length);
+  wxCall({ action: 'seen', chat_id: c.id }).catch(() => sb.from('wa_chats').update({ unread: 0 }).eq('id', c.id).then(() => {})); }
+function wxHead() { const c = WX.sel; $('#wxNone').hidden = !!c; $('#wxChat').hidden = !c; if (!c) return; const l = wxLeft(c), day = c.last_in_at && Date.now() - new Date(c.last_in_at) < 864e5; $('#wxName').textContent = wxName(c);
+  $('#wxWin').textContent = [c.name ? wxPhone(c) : '', l > 0 ? wxDur(l) + ' left for a free reply' : 'Free reply time is over'].filter(Boolean).join(' · '); $('#wxDone').textContent = c.status === 'done' ? 'Open again' : 'Mark done';
+  $('#wxClosed').hidden = WX.note || (l > 0 && day); $('#wxClosed').textContent = l > 0 ? 'More than 24 hours since the last message. After an ad Meta may still accept a reply; if not, send a template.' : 'More than 24 hours since the customer’s last message. WhatsApp now allows only an approved template.';
+  $('#wxGo').disabled = !WX.note && l <= 0; $('#wxAdd').disabled = WX.note || l <= 0; }
+function wxMode() { $$('#wxMode button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.n === '1') === WX.note))); $('#wxW').classList.toggle('nt', WX.note); $('#wxT').placeholder = WX.note ? 'Only your team sees this' : 'Write a reply. Enter sends, Shift+Enter makes a new line'; $('#wxGo').textContent = WX.note ? 'Add note' : 'Send';
+  $('#wxFile').hidden = !WX.file; $('#wxFile').innerHTML = WX.file ? `<span class="chip c-info">${esc(WX.file.name)}</span><button type="button" class="sm ghost" id="wxNoF">Remove</button>` : ''; if (WX.file) $('#wxNoF').onclick = () => { WX.file = null; wxMode(); }; wxHead(); }
+$('#wxMode').onclick = e => { const b = e.target.closest('button'); if (b) { WX.note = b.dataset.n === '1'; if (WX.note) WX.file = null; wxMode(); $('#wxT').focus(); } };
+async function wxMsgs(first, older) { const c = WX.sel, run = ++WX.run, B = $('#wxM'), end = first || B.scrollHeight - B.scrollTop - B.clientHeight < 80; if (!c) return;
+  let r = sb.from('wa_messages').select('*').eq('chat_id', c.id); if (older && WX.M[0]) r = r.lte('created_at', WX.M[0].created_at);
+  const { data, error } = await r.order('created_at', { ascending: false }).order('seq', { ascending: false }).limit(50); if (run !== WX.run || WX.sel?.id !== c.id) return; if (error) { toast('Could not read the chat: ' + error.message); return; }
+  if (older || first) WX.more = data.length === 50; const by = new Map(WX.M.map(m => [m.id, m])); data.forEach(m => by.set(m.id, m)); WX.M = [...by.values()].filter(m => !(m.kind === 'external' && !data.some(x => x.id === m.id) && data.length && m.created_at >= data[data.length - 1].created_at)).sort((a, b) => new Date(a.created_at) - new Date(b.created_at) || a.seq - b.seq);
+  const h = B.scrollHeight; wxPaint(); if (older) B.scrollTop += B.scrollHeight - h; else if (end) B.scrollTop = B.scrollHeight; if (!first && !older && S.view === 'whatsapp' && WX.tab === 'chats') wxSeen(); }
+// only messages that changed are drawn again, so a playing voice note is not stopped
+function wxPaint() { const B = $('#wxM'), have = new Map([...B.children].filter(x => x.dataset.id).map(x => [x.dataset.id, x])); let html = WX.more ? '<button type="button" class="sm" id="wxOld" style="align-self:center">Older messages</button>' : ''; const T = document.createElement('div'); T.innerHTML = html; const L = [...T.children];
+  WX.M.forEach(m => { const x = wxMsg(m), was = have.get(m.id); if (was && was._h === x) { L.push(was); return; } T.innerHTML = x; const n = T.firstElementChild; n._h = x; L.push(n); });
+  if (!WX.M.length) { T.innerHTML = '<p class="muted">No messages yet.</p>'; L.push(T.firstElementChild); }
+  const keep = new Set(L); [...B.childNodes].forEach(x => { if (!keep.has(x)) x.remove(); }); L.forEach((x, i) => { if (B.childNodes[i] !== x) B.insertBefore(x, B.childNodes[i] || null); });
+  if ($('#wxOld')) $('#wxOld').onclick = () => wxMsgs(false, true); B.querySelectorAll('[data-auto]').forEach(x => { delete x.dataset.auto; wxFileGet(x.closest('[data-id]').dataset.id); }); }
+const TICK = { sending: 'Sending…', sent: '✓ Sent', delivered: '✓✓ Delivered', read: '✓✓ Read', failed: 'Not sent' };
+function wxMsg(m) { const q = m.reply_to && WX.M.find(x => x.wamid === m.reply_to), x = m.extra || {}, u = WX.urls[m.id], file = !m.media ? '' : u === 'gone' ? `<div class="muted">${WXK[m.kind] || 'File'}: not available any more</div>` : !u ? `<button type="button" class="sm" data-f="1"${['image', 'sticker', 'audio'].includes(m.kind) ? ' data-auto="1"' : ''}>Open ${esc((WXK[m.kind] || 'file').toLowerCase())}${m.media.name ? ': ' + esc(m.media.name) : ''}</button>` : m.kind === 'image' || m.kind === 'sticker' ? `<a href="${u}" target="_blank" rel="noopener"><img src="${u}" alt="Photo from the chat"></a>` : m.kind === 'audio' ? `<audio controls src="${u}" style="width:260px;max-width:100%"></audio>` : m.kind === 'video' ? `<video controls src="${u}" style="max-width:100%;max-height:320px"></video>` : `<a href="${u}" download="${esc(m.media.name || 'file')}">Save ${esc(m.media.name || 'the file')}</a>`;
+  return `<div class="wmg ${m.dir}" data-id="${m.id}">${m.dir === 'note' ? '<b style="font-size:12px">Team note</b>' : ''}${x.ad ? `<div class="muted">Came from: ${x.ad.url ? `<a href="${esc(x.ad.url)}" target="_blank" rel="noopener">${esc(x.ad.title)}</a>` : esc(x.ad.title)}</div>` : ''}${q ? `<div class="muted q">${esc((q.body || WXK[q.kind] || '').slice(0, 160))}</div>` : ''}${file}${(x.cart || []).map(i => `<div><b>${num(i.qty)} × ${esc(waByRid(i.rid)?.name || 'Catalog item ' + i.rid)}</b>${i.price ? ' · ' + money(i.price) : ''}</div>`).join('')}${x.location ? `<a href="https://www.google.com/maps?q=${num(x.location.lat)},${num(x.location.lng)}" target="_blank" rel="noopener">Open the location in Maps</a>` : ''}${m.body ? `<div class="bd">${esc(m.body)}</div>` : !m.media && !x.cart && !x.location ? `<div class="muted">${WXK[m.kind] || 'Message that cannot be shown'}</div>` : ''}${m.kind === 'order' ? '<button type="button" class="sm" data-o="1">Make order</button>' : ''}${m.reaction ? `<div>${esc(m.reaction)}</div>` : ''}${m.error && m.status === 'failed' ? `<div class="er">${esc(m.error)}</div>` : ''}<div class="ft">${[m.dir !== 'in' && (m.sent_name || (m.kind === 'external' ? '' : 'Shop')), waTime(m.created_at), m.dir === 'out' && TICK[m.status]].filter(Boolean).map(esc).join(' · ')}</div></div>`; }
+const WXM = /^(image\/(jpeg|png|webp|gif)|audio\/[\w.+-]+|video\/(mp4|3gpp|webm)|application\/pdf)$/;
+async function wxFileGet(id) { const m = WX.M.find(x => x.id === id); if (!m || WX.urls[id]) return; try { const d = await wxCall({ action: 'file', id }), mime = String(m.media.mime || '').split(';')[0]; WX.urls[id] = URL.createObjectURL(new Blob([d], { type: WXM.test(mime) ? mime : 'application/octet-stream' })); } catch (e) { if (/not here any more|not found/i.test(e.message)) WX.urls[id] = 'gone'; else { toast(e.message); return; } }
+  const B = $('#wxM'), end = B.scrollHeight - B.scrollTop - B.clientHeight < 80; if (WX.M.includes(m) || WX.M.some(x => x.id === id)) { wxPaint(); if (end) { B.scrollTop = B.scrollHeight; B.querySelectorAll('img').forEach(i => i.addEventListener('load', () => { B.scrollTop = B.scrollHeight; }, { once: true })); } } }
+$('#wxM').onclick = e => { const b = e.target.closest('[data-id]'); if (!b) return; if (e.target.closest('[data-f]')) { e.target.disabled = true; wxFileGet(b.dataset.id).finally(() => { e.target.disabled = false; }); } if (e.target.closest('[data-o]')) wxOrder(WX.sel, WX.M.find(m => m.id === b.dataset.id)); };
+$('#wxT').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); if (!$('#wxGo').disabled) $('#wxW').requestSubmit(); } };
+$('#wxAdd').onclick = () => $('#wxPick').click();
+$('#wxPick').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const mb = f.type.startsWith('image/') ? 5 : 12; if (f.size > mb * 1048576) { toast(`This file is too big. The limit is ${mb} MB.`); return; } WX.file = f; wxMode(); };
+const wxB64 = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => no(new Error('Could not read the file')); r.readAsDataURL(f); });
+$('#wxW').onsubmit = async e => { e.preventDefault(); const c = WX.sel, text = $('#wxT').value.trim(), file = WX.file, note = WX.note; if (!c || WX.sending || (!text && !file)) return; WX.sending = true; $('#wxGo').disabled = true;
+  const key = [c.id, note, text, file?.name, file?.size].join('|'); if (WX.try?.key !== key) WX.try = { key, id: crypto.randomUUID() };   // the same id when it is tried again, so it never goes twice
+  try { const d = await wxCall(file ? { action: 'send_file', chat_id: c.id, id: WX.try.id, name: file.name, mime: file.type, data: await wxB64(file), text } : { action: note ? 'note' : 'send', chat_id: c.id, id: WX.try.id, text });
+    WX.try = null; if (WX.sel?.id === c.id) { if ($('#wxT').value.trim() === text) $('#wxT').value = ''; WX.file = null; } else delete WX.drafts[c.id]; if (d.ok === false) toast(d.error); if (WX.sel?.id === c.id) { await wxMsgs(); $('#wxM').scrollTop = 1e7; } wxLoad(); }
+  catch (err) { toast(err.message); } finally { WX.sending = false; wxMode(); $('#wxT').focus(); } };
+$('#wxBack').onclick = () => { wxKeep(); $('#wx').classList.remove('on', 'info'); };
+$('#wxInfo').onclick = () => { $('#wx').classList.add('info'); wxSide(); };
+$('#wxDone').onclick = async () => { const c = WX.sel, status = c.status === 'done' ? 'open' : 'done'; const { error } = await sb.from('wa_chats').update({ status }).eq('id', c.id); if (error) { toast(error.message); return; } c.status = status; wxHead(); wxLoad(); };
+
+/* ----- the customer and the orders ----- */
+function wxSide() { const c = WX.sel, R = $('#wxR'); if (!c) { R.innerHTML = '<p class="muted" style="margin:0">The customer and their orders appear here.</p>'; return; } const L = wxOrders(c), st = k => STATUS.find(s => s[0] === k) || ['', k, 'c-grey'];
+  R.innerHTML = `<div class="row" style="justify-content:space-between"><h3>${esc(wxName(c))}</h3><button type="button" class="sm wxo" data-r="back">Back to chat</button></div><div class="muted">${esc(wxPhone(c) || 'WhatsApp hides the phone number of this customer. Ask for it when you need it.')}</div><div class="row" style="gap:8px"><button type="button" class="pri sm" data-r="order">Make order</button>${c.phone ? '<button type="button" class="sm" data-r="copy">Copy number</button>' : ''}</div><b>Orders (${L.length})</b>${L.slice(0, 10).map(o => `<div class="card" style="padding:12px;display:grid;gap:4px"><div class="row" style="justify-content:space-between"><b>${esc(o.shopify_order_name || o.order_no)}</b><span class="chip ${st(o.status)[2]}">${esc(st(o.status)[1])}</span></div><div>${(o.order_items || []).map(i => `${num(i.qty)} × ${esc(i.name)}`).join('<br>')}</div><div class="muted">${money(o.amount)} · ${o.pay_type === 'cod' ? 'COD' : 'Paid'} · ${new Date(o.order_date || o.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</div>${o.tracking_no ? `<div class="muted">${esc(o.tracking_no)}${lastEvent(o) ? '<br>' + esc(evLine(lastEvent(o))) : ''}</div>` : ''}<div class="row" style="gap:6px"><button type="button" class="sm" data-r="see" data-o="${o.id}">Open order</button>${o.track_token && o.tracking_no ? `<button type="button" class="sm" data-r="track" data-o="${o.id}">Add tracking link</button>` : ''}</div></div>`).join('') || '<p class="muted" style="margin:0">No order with this phone number.</p>'}`; }
+$('#wxR').onclick = async e => { const b = e.target.closest('[data-r]'); if (!b) return; const o = S.orders.find(x => x.id === b.dataset.o), r = b.dataset.r;
+  if (r === 'back') $('#wx').classList.remove('info'); if (r === 'order') wxOrder(WX.sel); if (r === 'see') openOrder(o);
+  if (r === 'copy') { try { await navigator.clipboard.writeText(wxPhone(WX.sel)); toast('Copied'); } catch { toast(wxPhone(WX.sel)); } }
+  if (r === 'track') { WX.note = false; wxMode(); const T = $('#wxT'); T.value = (T.value.trim() ? T.value.trim() + '\n' : '') + `Order ${o.shopify_order_name || o.order_no}, tracking number ${o.tracking_no}. Track it here: ${pageUrl(o)}`; $('#wx').classList.remove('info'); T.focus(); } };
+// opens the usual order form, filled from the chat. Nothing is saved until it is confirmed.
+function wxOrder(c, cart) { const card = S.wa.find(o => o.chatId === c.id); if (card) { openWaOrder(card); return; }   // already waiting in WhatsApp orders: that one is confirmed
+  const mine = WX.sel?.id === c.id ? WX.M : [], near = mine.filter(m => m.dir !== 'note' && Date.now() - new Date(m.created_at) < 4 * 864e5), says = near.filter(m => m.dir === 'in' && m.body && m.kind === 'text').map(m => m.body);
+  const one = [...says].reverse().find(t => waPin(t) && t.length > 25), last = says.slice(-8).join('\n'), address = one || (waPin(last) ? last : ''); cart = cart || [...near].reverse().find(m => m.extra?.cart);
+  const o = waRead({ id: null, sender: c.name, received_at: c.last_in_at || c.last_at, raw_text: near.slice(-40).map(m => (m.dir === 'in' ? 'Customer: ' : 'Shop: ') + (m.body || `[${(WXK[m.kind] || 'message').toLowerCase()}]`)).join('\n'), ai_data: { contact: { phone: wxPhone(c) }, address, cart: cart?.extra?.cart ? { items: cart.extra.cart, note: cart.body } : null } });
+  openWaOrder(o); delete F.wa; F.src = 'whatsapp'; $('#oChat').remove(); }
+
+/* ----- carts from the catalog ----- */
+async function wxCarts() { const n = S.wa.filter(o => o.chatId).length; $('#wxLib').textContent = n ? `Review (${n})` : 'Review'; const { data, error } = await sb.from('wa_messages').select('*, wa_chats(*)').eq('store_id', S.store.id).eq('kind', 'order').order('created_at', { ascending: false }).limit(100);
+  WX.carts = data || []; $('#wxO').innerHTML = WX.carts.map(m => { const c = m.wa_chats, I = m.extra?.cart || [], made = wxOrders(c).find(o => o.status !== 'cancelled' && new Date(o.created_at) >= new Date(m.created_at)); return `<tr data-id="${m.id}"><td>${waTime(m.created_at)}</td><td><b>${esc(wxName(c))}</b><div class="muted">${esc(wxPhone(c))}</div></td><td>${I.map(i => `${num(i.qty)} × ${esc(waByRid(i.rid)?.name || 'Catalog item ' + i.rid)}`).join('<br>')}</td><td class="n">${money(I.reduce((a, i) => a + num(i.qty) * num(i.price), 0))}</td><td>${made ? `<span class="chip c-pre">Order ${esc(made.order_no)}</span>` : '<span class="chip c-cod">Pending</span>'}</td><td><div class="row" style="flex-wrap:nowrap;gap:6px"><button type="button" class="sm" data-c="chat">Open chat</button>${made ? '' : '<button type="button" class="pri sm" data-c="make">Make order</button>'}</div></td></tr>`; }).join('') || `<tr><td colspan="6" class="empty">${error ? esc(/wa_messages/.test(error.message) ? OLD19 : error.message) : 'No carts yet. A cart that a customer sends from your WhatsApp catalog appears here.'}</td></tr>`; }
+$('#wxLib').onclick = () => openWa();
+async function wxGoto(id) { WX.tab = 'chats'; go('whatsapp'); const { data } = await sb.from('wa_chats').select('*').eq('id', id).maybeSingle(); if (data) wxOpen(data); else toast('This chat was not found'); }
+$('#wxO').onclick = async e => { const b = e.target.closest('[data-c]'); if (!b) return; const m = WX.carts.find(x => x.id === b.closest('tr').dataset.id); WX.tab = 'chats'; renderWx(); await wxOpen(m.wa_chats); if (b.dataset.c === 'make') wxOrder(m.wa_chats, m); };
+
+/* ----- templates ----- */
+async function wtLoad(body = { action: 'templates' }) { if (!WX.tpl) $('#wtL').innerHTML = '<p class="muted" style="margin:0">Reading the templates from Meta…</p>';
+  try { const d = await wxCall(body); WX.tpl = d.list; WX.ours = d.ours; wtDraw(); return d; } catch (e) { if (body.action !== 'templates') throw e; WX.tpl = null; $('#wtOurs').hidden = true; $('#wtL').innerHTML = `<p style="margin:0;color:var(--bad)">${esc(e.message)}</p>`; } }
+const wtChip = s => `<span class="chip ${s === 'APPROVED' ? 'c-pre' : s === 'PENDING' ? 'c-cod' : ['REJECTED', 'DISABLED', 'PAUSED'].includes(s) ? 'c-bad' : 'c-grey'}">${esc(s)}</span>`, wtText = t => [t.head_kind && t.head_kind !== 'TEXT' ? `[${t.head_kind.toLowerCase()}]` : t.head, t.body, t.foot, ...t.buttons.map(b => `[ ${b} ]`)].filter(Boolean).join('\n\n');
+function wtDraw() { const own = S.role === 'owner', st = (k, l) => WX.tpl.find(t => t.name === k && t.language === l), left = WX.ours.filter(o => !st(o.key, 'ml') || !st(o.key, 'en')); $('#wtNew').hidden = !own; $('#wtOurs').hidden = false;
+  $('#wtOurs').innerHTML = `<h2>Order messages</h2><p class="muted" style="margin:0">Four ready templates, in Malayalam and English. After Meta approves them you can send them from a chat. Sending them by themselves for each order comes in the next update.</p>${WX.ours.map((o, i) => `<div class="row" style="gap:8px"><b style="flex:1 1 200px">${esc(o.title)}</b>${['ml', 'en'].map(l => `<span class="muted">${l === 'ml' ? 'Malayalam' : 'English'}</span>${st(o.key, l) ? wtChip(st(o.key, l).status) : '<span class="chip c-grey">Not sent to Meta</span>'}`).join('')}<button type="button" class="sm" data-ours="${i}">Preview</button></div>`).join('')}${own && left.length ? '<div class="row"><button type="button" class="acc" id="wtMake">Send to Meta for approval</button></div>' : ''}`;
+  if ($('#wtMake')) $('#wtMake').onclick = async e => { e.target.disabled = true; try { const d = await wtLoad({ action: 'make_templates', keys: left.map(o => o.key), track_url: new URL('track.html?t=', location.href.split('#')[0]).href }); d.problems.length ? alert('Some were not accepted:\n\n' + d.problems.join('\n')) : toast('Sent to Meta'); } catch (err) { toast(err.message); e.target.disabled = false; } };
+  const q = $('#wtQ').value.trim().toLowerCase(), c = $('#wtC').value, s = $('#wtS').value, L = WX.tpl.filter(t => (!q || (t.name + ' ' + t.body).toLowerCase().includes(q)) && (!c || t.category === c) && (!s || t.status === s));
+  $('#wtL').innerHTML = L.map(t => `<div class="card row" data-id="${esc(t.id)}" style="padding:14px 16px"><div style="flex:1 1 260px"><div class="row" style="gap:8px"><b>${esc(t.name)}</b><span class="chip ${t.category === 'MARKETING' ? 'c-cod' : 'c-info'}">${esc(t.category)}</span>${wtChip(t.status)}</div><div class="muted">${esc(t.language.toUpperCase())}${t.reason ? ' · Reason: ' + esc(t.reason) : ''}</div></div><div class="row" style="gap:6px"><button type="button" class="sm" data-w="see">Preview</button>${own && t.editable && t.status !== 'PENDING' ? '<button type="button" class="sm" data-w="edit">Edit</button>' : ''}${own ? '<button type="button" class="sm ghost bad" data-w="del">Delete</button>' : ''}</div></div>`).join('') || `<p class="muted" style="margin:0">${WX.tpl.length ? 'No templates match.' : 'No templates yet.'}</p>`; }
+$('#wtQ').oninput = $('#wtC').onchange = $('#wtS').onchange = () => { if (WX.tpl) wtDraw(); };
+const wtSee = (t, x) => { $('#wpT').textContent = t; $('#wpX').textContent = x; $('#dWp').showModal(); };
+$('#wtOurs').onclick = e => { const b = e.target.closest('[data-ours]'); if (b) { const o = WX.ours[+b.dataset.ours]; wtSee(o.title, o.ml + '\n\n———\n\n' + o.en); } };
+$('#wtL').onclick = async e => { const b = e.target.closest('[data-w]'); if (!b) return; const t = WX.tpl.find(x => String(x.id) === b.closest('[data-id]').dataset.id); if (b.dataset.w === 'see') wtSee(t.name, wtText(t)); if (b.dataset.w === 'edit') wtOpen(t);
+  if (b.dataset.w === 'del' && confirm(`Delete the template “${t.name}” (${t.language.toUpperCase()}) in Meta? It cannot be brought back, and Meta does not allow the same name again for some time.`)) { b.disabled = true; try { await wtLoad({ action: 'delete_template', id: String(t.id), name: t.name }); toast('Deleted'); } catch (err) { toast(err.message); b.disabled = false; } } };
+function wtOpen(t) { const f = $('#wtF'); f.reset(); WX.edit = t || null; $('#wtId').hidden = !!t; $('#wtT').textContent = t ? 'Edit ' + t.name : 'Create template'; $('#wtX').textContent = ''; if (t) { f.head.value = t.head; f.body.value = t.body; f.foot.value = t.foot; f.link_text.value = t.link_text; f.link_url.value = t.link_url; f.replies.value = t.replies.join(', '); } wtEx(); $('#dWt').showModal(); }
+const WEX = { name: 'Anu', order_no: 'OS-1001', amount: '999', payment: 'COD', tracking_no: 'EL123456789IN', to_pay: '₹999', post_office: 'Kottakkal' }, wxVars = t => [...new Set([...t.matchAll(/\{\{\s*(\w+)\s*\}\}/g)].map(m => m[1]))];
+function wtEx() { const old = Object.fromEntries([...$('#wtE').querySelectorAll('input')].map(i => [i.dataset.k, i.value])); $('#wtE').innerHTML = wxVars($('#wtF').body.value).map(k => `<label>Example for {{${esc(k)}}}<input data-k="${esc(k)}" value="${esc(old[k] ?? (k === 'shop' ? S.store.brand_name || S.store.name : WEX[k] || ''))}"></label>`).join(''); }
+$('#wtF').body.oninput = wtEx; $('#wtNew').onclick = () => wtOpen();
+$('#wtF').onsubmit = async e => { e.preventDefault(); const f = e.target, v = k => f[k].value; $('#wtGo').disabled = true; $('#wtX').textContent = '';
+  try { await wtLoad({ action: 'save_template', id: WX.edit ? String(WX.edit.id) : null, name: f.elements.name.value, language: v('language'), category: v('category'), head: v('head'), body: v('body'), foot: v('foot'), link_text: v('link_text'), link_url: v('link_url'), replies: v('replies').split(','), examples: Object.fromEntries([...$('#wtE').querySelectorAll('input')].map(i => [i.dataset.k, i.value])) }); $('#dWt').close(); toast('Sent to Meta for approval'); }
+  catch (err) { $('#wtX').textContent = err.message; } finally { $('#wtGo').disabled = false; } };
+/* send one template */
+async function wsOpen(c) { WX.to = c || null; WX.sid = crypto.randomUUID(); $('#wsPl').hidden = !!c; $('#wsP').value = ''; $('#wsE').textContent = ''; $('#wsT').innerHTML = '<option>Loading…</option>'; $('#wsV').innerHTML = ''; $('#wsX').textContent = ''; $('#wsGo').disabled = true; $('#dWs').showModal();
+  try { if (!WX.tpl) { const d = await wxCall({ action: 'templates' }); WX.tpl = d.list; WX.ours = d.ours; } const L = WX.tpl.filter(t => t.status === 'APPROVED' && t.usable && t.category !== 'AUTHENTICATION'); if (!L.length) { $('#wsT').innerHTML = ''; $('#wsE').textContent = 'No approved template yet. Make one in the Templates tab.'; return; }
+    $('#wsT').innerHTML = L.map(t => `<option value="${esc(t.id)}">${esc(t.name)} (${esc(t.language)})</option>`).join(''); wsOrders(); $('#wsGo').disabled = false; } catch (e) { $('#wsE').textContent = e.message; } }
+const wsTpl = () => WX.tpl.find(t => String(t.id) === $('#wsT').value), wsVals = () => Object.fromEntries([...$('#wsV').querySelectorAll('input')].map(i => [i.dataset.k, i.value.trim()]));
+function wsOrders() { const p = $('#wsP').value.replace(/\D/g, '').slice(-10), L = wxOrders(WX.to || { phone: p }).slice(0, 20); $('#wsOl').hidden = !L.length; $('#wsO').innerHTML = L.map(o => `<option value="${o.id}">${esc(o.shopify_order_name || o.order_no)} · ${esc(o.ship_name)} · ${money(o.amount)}</option>`).join(''); wsFill(); }
+function wsFill() { const t = wsTpl(); if (!t) return; const o = S.orders.find(x => x.id === $('#wsO').value), cod = o?.pay_type === 'cod', d = { shop: S.store.brand_name || S.store.name, name: o?.ship_name || WX.to?.name || '', ...(o ? { order_no: o.shopify_order_name || o.order_no, amount: String(num(o.amount)), payment: cod ? 'COD' : 'Paid', tracking_no: o.tracking_no || '', to_pay: cod ? '₹' + num(o.amount) : '₹0', post_office: lastEvent(o)?.place || '', link: /track\.html\?t=/.test(t.link_url) ? o.track_token || '' : '' } : {}) };
+  $('#wsV').innerHTML = [...t.vars, ...(t.link >= 0 ? ['link'] : [])].map(k => `<label>${k === 'link' ? 'End of the button link' : esc(k)}<input data-k="${esc(k)}" value="${esc(d[k] || '')}"></label>`).join(''); wsSee(); }
+function wsSee() { const t = wsTpl(), v = wsVals(); if (t) $('#wsX').textContent = wtText({ ...t, body: t.body.replace(/\{\{\s*(\w+)\s*\}\}/g, (a, k) => v[k] || a) }); }
+$('#wsP').oninput = wsOrders; $('#wsT').onchange = $('#wsO').onchange = wsFill; $('#wsV').oninput = wsSee;
+$('#wsF').onsubmit = async e => { e.preventDefault(); const t = wsTpl(); if (!t) return; $('#wsGo').disabled = true; $('#wsE').textContent = '';
+  try { const d = await wxCall({ action: 'send_template', id: WX.sid, ...(WX.to ? { chat_id: WX.to.id } : { phone: $('#wsP').value }), name: t.name, language: t.language, values: wsVals() }); WX.sid = crypto.randomUUID(); if (!d.ok) throw new Error(d.error); $('#dWs').close(); toast('Sent'); if (WX.sel) await wxMsgs(); wxLoad(); }
+  catch (err) { $('#wsE').textContent = err.message; } finally { $('#wsGo').disabled = false; } };
+$('#wxTpl').onclick = () => wsOpen(WX.sel); $('#wxNew').onclick = () => wsOpen(null);
+
+/* ----- new messages: every 5 seconds while the chats are open, else once a minute for the count ----- */
+let wxTick = 0; setInterval(() => { wxTick++; if (!S.store || document.hidden) return; if ((S.view === 'whatsapp' && WX.tab === 'chats') || wxTick % 12 === 0) wxLoad(); }, 5000);
+document.addEventListener('visibilitychange', () => { if (S.store && !document.hidden) wxLoad(); });
+
 const SETF = ['brand_name','legal_name','gstin','phone','email','website','address','state_name','default_gst_rate','default_hsn','tax_mode','invoice_number_mode','invoice_prefix','invoice_paper','discount_display','default_shipping','logo_url','invoice_footer','logo_height_mm','tracking_url','slip_contract_line','slip_customer_id','slip_size','slip_from_name','slip_from_mobile','slip_from_address','slip_box_l','slip_box_w','slip_box_h','slip_weight_per_unit','slip_footer'];
 function renderSettings() { shopStatus(); $('#autoPush').checked = S.store.shopify_auto_push !== false; const f = $('#setForm'); $('#setState').innerHTML = stateOpts(S.store.state_name || 'Kerala'); SETF.forEach(k => { if (f[k]) f[k].value = S.store[k] ?? ''; }); f.logo_show_name.checked = !!S.store.logo_show_name; f.slip_show_logo.checked = S.store.slip_show_logo !== false; f.slip_show_sku.checked = !!S.store.slip_show_sku; $('#autoSync').checked = S.store.shopify_sync !== false; logoPreview(S.store.logo_url); }
 $('#setForm').onsubmit = async e => { e.preventDefault(); const f = e.target, row = {};
