@@ -411,6 +411,9 @@ label.chk{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:va
 <!-- ============ WHATSAPP ORDERS TO REVIEW ============ -->
 <dialog id="dWa" style="width:min(720px,96vw)"><div class="dh"><h2>WhatsApp orders to review</h2><button type="button" class="ghost sm" data-close>Close</button></div>
   <div class="db" id="waList"></div></dialog>
+<dialog id="dChat" style="width:min(640px,96vw)"><div class="dh"><h2 id="chT">Chat</h2><button type="button" class="ghost sm" data-close>Close</button></div>
+  <div class="db"><div class="row"><button type="button" class="sm" id="chCopy">Copy phone number</button><a href="https://panel.libromi.cloud/" target="_blank" rel="noopener">Open Libromi</a><button type="button" class="sm ghost" id="chNew" style="margin-left:auto">Refresh</button></div>
+  <button type="button" class="sm" id="chOld" hidden>Older messages</button><div id="chL" style="display:grid;gap:8px"></div></div></dialog>
 
 <!-- ============ NEW / EDIT ORDER ============ -->
 <dialog id="dOrder"><form id="oForm" method="dialog">
@@ -994,9 +997,10 @@ const waPin = t => { const m = String(t || '').replace(/(?<!\d)(?:\+?91[\s-]*|0)
 const waWords = t => String(t || '').toLowerCase().match(/[\p{L}\p{M}\p{N}]{3,}/gu) || [];
 function waGuess(text) { const said = new Set(waWords(text)); let best = null, top = 0.59;   // the product whose name appears most in the chat
   S.products.forEach(p => { if (p.active === false) return; const w = [...new Set(waWords(p.name))], hit = w.filter(x => said.has(x)).length; if (!hit || (w.length > 2 && hit < 2)) return; const score = hit / w.length + hit / 1000; if (score > top) { top = score; best = p; } }); return best; }
+const waByRid = rid => { const id = String(rid).split('_').pop().split('/').pop(); return S.products.find(p => rid && (String(p.shopify_variant_id || '').split('/').pop() === id || p.sku === rid)); };
 function waRead(m) { const d = m.ai_data || {}, a = d.ai, prod = (p, name, qty, price) => ({ p, name: p?.name || name || '', qty: qty || 1, price: price || p?.price || '' });
   let items = [], sure = true;
-  if (d.cart?.items?.length) items = d.cart.items.map(i => { const id = String(i.rid).split('_').pop().split('/').pop(); return prod(S.products.find(p => i.rid && (String(p.shopify_variant_id || '').split('/').pop() === id || p.sku === i.rid)), 'Catalog item ' + i.rid, i.qty, i.price); });
+  if (d.cart?.items?.length) items = d.cart.items.map(i => prod(waByRid(i.rid), 'Catalog item ' + i.rid, i.qty, i.price));
   else if (a?.items?.length) items = a.items.map(i => prod(S.products.find(p => p.id === i.product_id), i.words, i.qty));
   else { const p = waGuess(m.raw_text); sure = false; if (p) items = [prod(p)]; }
   const phone = waPhone(a?.phone) || waPhone(d.address) || waPhone(d.contact?.phone);
@@ -1016,15 +1020,16 @@ const waAddr = o => o.ai ? [o.ai.house_street, o.ai.post_office, o.ai.landmark, 
 function waDraw() { const open = new Set([...$('#waList').querySelectorAll('details[open]')].map(x => x.closest('[data-id]').dataset.id));
   $('#waList').innerHTML = S.wa.map(o => { const had = waOrders(o); return `<div class="card" data-id="${o.id}" style="display:grid;gap:8px">
     <div class="row" style="justify-content:space-between"><b>${esc(o.name)}</b><span class="muted">${waTime(o.at)}</span></div>
-    <div class="row" style="gap:8px">${o.cart ? '<span class="chip c-pre">Sent a cart</span>' : o.ai ? (o.ai.confirmed ? '<span class="chip c-pre">Customer confirmed</span>' : '<span class="chip c-cod">Not confirmed yet</span>') : ''}${o.phone ? `<span class="chip c-info">${o.phone}</span>` : '<span class="chip c-bad">No phone</span>'}${o.pin ? `<span class="chip c-info">PIN ${o.pin}</span>` : '<span class="chip c-bad">No pincode</span>'}${waUnread(o).map(x => `<span class="chip c-cod">Check the ${x} in Libromi</span>`).join('')}${had.map(x => `<span class="chip c-bad">Same phone in ${esc(x.order_no)}</span>`).join('')}</div>
+    <div class="row" style="gap:8px">${o.cart ? '<span class="chip c-pre">Sent a cart</span>' : o.ai ? (o.ai.confirmed ? '<span class="chip c-pre">Customer confirmed</span>' : '<span class="chip c-cod">Not confirmed yet</span>') : ''}${o.phone ? `<span class="chip c-info">${o.phone}</span>` : '<span class="chip c-bad">No phone</span>'}${o.pin ? `<span class="chip c-info">PIN ${o.pin}</span>` : '<span class="chip c-bad">No pincode</span>'}${waUnread(o).map(x => `<span class="chip c-cod">Check the ${x}</span>`).join('')}${had.map(x => `<span class="chip c-bad">Same phone in ${esc(x.order_no)}</span>`).join('')}</div>
     <div>${o.items.map(i => `${i.qty} × ${esc(i.name)}${i.p ? '' : ' <span class="muted">(not in your products)</span>'}`).join('<br>') || '<span class="muted">Product not clear. Read the chat.</span>'}${o.items.length && !o.sure ? ' <span class="muted">(guess from the chat)</span>' : ''}</div>
     ${waAddr(o) ? `<div style="white-space:pre-line;overflow-wrap:anywhere">${esc(waAddr(o))}</div>` : ''}${o.note ? `<div class="muted">${esc(o.note)}</div>` : ''}
     <details${open.has(o.id) ? ' open' : ''}><summary>Read the chat</summary>${waChat(o)}</details>
-    <div class="row"><button type="button" class="pri sm" data-m="open">Check and make order</button><button type="button" class="sm ghost" data-m="drop" style="margin-left:auto">Not an order</button></div></div>`; }).join('') || '<p class="muted" style="margin:0">Nothing to review.</p>'; }
+    <div class="row"><button type="button" class="pri sm" data-m="open">Check and make order</button><button type="button" class="sm" data-m="chat">Full chat with photos</button><button type="button" class="sm ghost" data-m="drop" style="margin-left:auto">Not an order</button></div></div>`; }).join('') || '<p class="muted" style="margin:0">Nothing to review.</p>'; }
 function openWa() { waDraw(); if (!$('#dWa').open) $('#dWa').showModal(); loadWa(); }
 $('#btnWa').onclick = openWa;
 async function waDone(o, patch) { const { error } = await sb.from('inbox_messages').update(patch).eq('id', o.id); if (error) throw error; S.wa = S.wa.filter(x => x.id !== o.id); waBar(); }
 $('#waList').onclick = async e => { const b = e.target.closest('[data-m]'); if (!b) return; const o = S.wa.find(x => x.id === b.closest('[data-id]').dataset.id); if (!o) return;
+  if (b.dataset.m === 'chat') { openChat(o); return; }
   if (b.dataset.m === 'open') { $('#dWa').close(); openWaOrder(o); return; }
   if (!confirm(`Remove ${o.name} from this list? The chat stays in Libromi. It comes back here only if the customer sends an address again.`)) return;
   b.disabled = true; try { await waDone(o, { status: 'ignored' }); } catch (err) { b.disabled = false; toast('Could not save: ' + err.message); } };
@@ -1037,8 +1042,23 @@ function openWaOrder(o) { openOrder(null); const a = o.ai, set = (k, v) => { if 
   if (!$('#c_phone2').value && o.chatPhone && o.chatPhone !== o.phone) set('phone2', o.chatPhone);
   const st = pinState(o.pin) || STATES.find(x => x.toLowerCase() === (a?.state || '').toLowerCase()); if (st) $('#c_state').value = st;
   const had = waOrders(o); $('#oTitle').textContent = 'WhatsApp order';
-  $('#oAmz').innerHTML = `<div class="row" style="justify-content:space-between"><b>${esc(o.name)}</b><span class="muted">${waTime(o.at)}</span></div>${had.length ? `<p style="margin:8px 0 0;color:var(--bad)"><b>The same phone number is already in ${had.map(x => esc(x.order_no)).join(', ')}.</b> Check that this is not the same order.</p>` : ''}<p style="margin:8px 0">Compare the product, quantity, address and payment with the chat before you confirm.${/“/.test(o.chat) ? ' Words in “ ” were read by AI from a photo or voice note and can be wrong.' : ''}${waUnread(o).length ? ` <b>Open the ${waUnread(o).join(' and ')} in Libromi: it is not read here.</b>` : ''}</p>${waChat(o)}`;
+  $('#oAmz').innerHTML = `<div class="row" style="justify-content:space-between"><b>${esc(o.name)}</b><span class="muted">${waTime(o.at)}</span></div>${had.length ? `<p style="margin:8px 0 0;color:var(--bad)"><b>The same phone number is already in ${had.map(x => esc(x.order_no)).join(', ')}.</b> Check that this is not the same order.</p>` : ''}<p style="margin:8px 0">Compare the product, quantity, address and payment with the chat before you confirm.${/“/.test(o.chat) ? ' Words in “ ” were read by AI from a photo or voice note and can be wrong.' : ''}${waUnread(o).length ? ` <b>Open the full chat for the ${waUnread(o).join(' and ')}: it is not read yet.</b>` : ''}</p><button type="button" class="sm" id="oChat" style="margin-bottom:8px">Full chat with photos</button>${waChat(o)}`; $('#oChat').onclick = () => openChat(o);
   $('#oAmz').hidden = false; $('#oSave').textContent = 'Confirm order'; $('#oSaveInv').textContent = 'Confirm + GST invoice'; renderItems(); autoShip(); renderTot(); const c = $('#oAmz').lastElementChild; c.scrollTop = c.scrollHeight; }
+/* the whole chat, read live from Libromi, with its photos and voice notes */
+const CH = { o: null, L: [], cursor: null, run: 0 };
+const chMsg = m => { const file = !m.kind || ['order', 'interactive', 'template', 'button'].includes(m.kind) ? '' : !m.url ? `<div class="muted">[${esc(m.kind)}] could not be opened here. See it in Libromi.</div>` : m.kind === 'image' || m.kind === 'sticker' ? `<a href="${esc(m.url)}" target="_blank" rel="noopener"><img src="${esc(m.url)}" alt="Photo from the chat" style="display:block;max-width:100%;max-height:320px;border-radius:8px"></a>` : m.kind === 'audio' ? `<audio controls preload="none" src="${esc(m.url)}" style="width:100%"></audio>` : `<a href="${esc(m.url)}" target="_blank" rel="noopener">Open the ${esc(m.kind)}</a>`;
+  return `<div style="justify-self:${m.in ? 'start' : 'end'};max-width:85%;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:${m.in ? 'var(--card)' : 'var(--soft)'};display:grid;gap:6px;overflow-wrap:anywhere">
+    ${m.ad ? `<div class="muted">Came from: ${m.ad.url ? `<a href="${esc(m.ad.url)}" target="_blank" rel="noopener">${esc(m.ad.title)}</a>` : esc(m.ad.title)}</div>` : ''}${m.quote ? `<div class="muted" style="border-left:3px solid var(--acc);padding-left:8px">${esc(m.quote)}</div>` : ''}${file}${m.cart.map(i => `<div><b>${i.qty} × ${esc(waByRid(i.rid)?.name || 'Catalog item ' + i.rid)}</b></div>`).join('')}${m.text ? `<div style="white-space:pre-wrap">${esc(m.text)}</div>` : ''}
+    <div class="muted" style="font-size:12px">${m.in ? 'Customer' : 'Shop'} · ${waTime(m.at)}</div></div>`; };
+async function chLoad(older) { const run = ++CH.run, b = $('#chOld'); b.disabled = true; if (!older) { CH.L = []; CH.cursor = null; b.hidden = true; $('#chL').innerHTML = '<p class="muted" style="margin:0">Reading the chat from Libromi…</p>'; }
+  try { const d = await waCall({ action: 'chat', id: CH.o.id, cursor: older ? CH.cursor : null }); if (run !== CH.run) return;
+    const had = new Set(CH.L.map(m => m.id)); CH.L = [...d.messages.filter(m => !had.has(m.id)).sort((x, y) => new Date(x.at) - new Date(y.at) || x.id - y.id), ...CH.L]; CH.cursor = d.cursor; b.hidden = !d.cursor;
+    $('#chL').innerHTML = CH.L.map(chMsg).join('') || '<p class="muted" style="margin:0">No messages.</p>'; if (!older) $('#chL').lastElementChild.scrollIntoView({ block: 'end' }); }
+  catch (e) { if (run !== CH.run) return; const m = /unknown action/i.test(e.message) ? 'Deploy the new "whatsapp-orders" Edge Function first.' : e.message; if (older) toast('Could not read the chat: ' + m); else $('#chL').innerHTML = `<p style="margin:0;color:var(--bad)">Could not read the chat: ${esc(m)}</p>`; }
+  finally { if (run === CH.run) b.disabled = false; } }
+function openChat(o) { CH.o = o; $('#chT').textContent = o.name; $('#chCopy').hidden = !(o.chatPhone || o.phone); $('#dChat').showModal(); chLoad(); }
+$('#chOld').onclick = () => chLoad(true); $('#chNew').onclick = () => chLoad();
+$('#chCopy').onclick = async () => { const n = CH.o.chatPhone || CH.o.phone; try { await navigator.clipboard.writeText(n); toast('Copied. Search for it in Libromi.'); } catch { toast(n); } };
 // the chat may have moved on while the form was open
 async function waFresh(o) { const { data, error } = await sb.from('inbox_messages').select('id, sender, raw_text, ai_data, received_at, status').eq('id', o.id).maybeSingle(); if (error) throw error;
   if (!data || data.status !== 'new') { loadWa(); throw new Error('this chat was already handled, maybe in another window'); }
