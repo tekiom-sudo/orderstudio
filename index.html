@@ -337,7 +337,7 @@ label.chk{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:va
     <!-- WHATSAPP AUTOMATION -->
     <section data-view="whatsapp" class="db" style="padding:0" hidden>
       <div class="row" style="justify-content:space-between"><h1 style="font-size:28px">Business chat automation</h1><span class="muted" id="wxNum"></span></div>
-      <div class="pills" id="wxTabs" role="group" aria-label="Business chat automation"><button type="button" data-t="chats">Chats</button><button type="button" data-t="orders">Orders</button><button type="button" data-t="templates">Templates</button><button type="button" data-t="setup">Integration</button></div>
+      <div class="pills" id="wxTabs" role="group" aria-label="Business chat automation"><button type="button" data-t="chats">Chats</button><button type="button" data-t="orders">Orders</button><button type="button" data-t="bot">Chatbot</button><button type="button" data-t="templates">Templates</button><button type="button" data-t="setup">Integration</button></div>
       <div class="card" id="wxSetupNote" hidden></div>
 
       <div data-wx="chats" class="wx" id="wx">
@@ -360,6 +360,12 @@ label.chk{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:va
       <div data-wx="orders" class="db" style="padding:0" hidden>
         <div class="card row" style="justify-content:space-between"><div><b>Orders found in chats</b><div class="muted">Chats with an address or a cart, waiting for your check.</div></div><button type="button" class="acc" id="wxLib">Review</button></div>
         <div class="tbl"><table><thead><tr><th>Cart sent</th><th>Customer</th><th>Items</th><th class="n">Total</th><th>Status</th><th></th></tr></thead><tbody id="wxO"></tbody></table></div>
+      </div>
+
+      <div data-wx="bot" class="db" style="padding:0" hidden>
+        <div class="row" style="justify-content:space-between"><h2>Order chatbot for WhatsApp</h2><button type="button" class="pri" id="btNew" hidden>New chatbot</button></div>
+        <p class="muted" style="margin:0">A customer comes from an ad or sends a word. The chatbot shows the product with its price, asks for the address and how to pay, and tells the total. After <b>Confirm</b> the order waits in <b>WhatsApp orders</b> for your check. When you confirm it there, the usual order message goes. The chatbot stops as soon as you reply in the chat yourself.</p>
+        <p id="btM" role="status" style="margin:0" hidden></p><div id="btL" class="db" style="padding:0"></div>
       </div>
 
       <div data-wx="templates" class="db" style="padding:0" hidden>
@@ -583,6 +589,28 @@ label.chk{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:va
 <dialog id="dWp" style="width:min(460px,96vw)"><div class="dh"><h2 id="wpT">Preview</h2><button type="button" class="ghost sm" data-close>Close</button></div><div class="db"><div class="wxp" id="wpX"></div></div></dialog>
 
 <!-- ============ WHATSAPP ORDERS TO REVIEW ============ -->
+<dialog id="dBt" style="width:min(760px,96vw)"><form id="btF" method="dialog"><div class="dh"><h2 id="btT">New chatbot</h2><button type="button" class="ghost sm" data-close>Close</button></div>
+  <div class="db">
+    <label>Product<select name="product_id" required></select></label><p class="muted" id="btP" style="margin:0"></p>
+    <h3>What starts it</h3>
+    <div id="btAds" style="display:grid;gap:8px"></div>
+    <label>Ad ID from Meta Ads Manager (for an ad that has brought no chat yet)<input name="ad_id" inputmode="numeric" placeholder="More than one: put a comma between them"></label>
+    <label class="chk"><input type="checkbox" name="any_ad"> Every other ad too</label>
+    <label>Words that start it<input name="words" placeholder="cycle, bicycle"></label><p class="muted" style="margin:0">Put a comma between them. Write the ready message of the ad here too, if the ad has one. To test, send one of these words from another phone.</p>
+    <label class="chk"><input type="checkbox" name="new_chats"> The first message of every new customer, whatever it says</label>
+    <h3>First message</h3>
+    <div class="f2"><label>Show<select name="pic"><option value="product">The photo of the product</option><option value="file">My own photo or video</option><option value="none">Only text</option></select></label><label>Language<select name="lang"><option value="ml">Malayalam</option><option value="en">English</option></select></label></div>
+    <div id="btFile"><input type="file" name="file" accept="image/jpeg,image/png,video/mp4" aria-label="Photo or video"><p class="muted" style="margin:6px 0 0" id="btFn"></p></div>
+    <label>Message<textarea name="body" rows="5" maxlength="900"></textarea></label><p class="muted" style="margin:0">{product} and {price} are filled in from Products. {mrp} is the old price. Words between * * are bold. Under it come the buttons <b>Shop now</b> and <b>Talk to us</b>.</p>
+    <h3>Order</h3>
+    <label class="chk"><input type="checkbox" name="online"> Let the customer choose “Pay online” (UPI)</label><p class="muted" style="margin:0" id="btU"></p>
+    <label class="chk"><input type="checkbox" name="form"> Ask for the address with WhatsApp’s own form (typing it also works)</label>
+    <label>Thank-you message<textarea name="thanks" rows="3" maxlength="700"></textarea></label>
+    <label>Link for the “More products” button<input name="more_url" type="url" placeholder="https://… (empty = no button)"></label>
+    <label class="chk"><input type="checkbox" name="enabled" role="switch"> Chatbot is on</label>
+    <p id="btE" role="alert" style="margin:0;color:var(--bad)" hidden></p>
+    <div class="row"><button class="pri" id="btS">Save</button><button type="button" class="ghost bad" id="btD" hidden>Delete</button></div>
+  </div></form></dialog>
 <dialog id="dWa" style="width:min(720px,96vw)"><div class="dh"><h2 id="waTitle">WhatsApp orders to review</h2><div class="row"><button type="button" class="acc sm" id="waRe">Reload</button><button type="button" class="ghost sm" data-close>Close</button></div></div>
   <div class="db"><div class="pills" id="waTabs" role="group" aria-label="Orders from chats"></div><p class="muted" id="waMsg" role="status" style="margin:0"></p><div id="waList" style="display:grid;gap:14px"></div></div></dialog>
 <dialog id="dChat" style="width:min(640px,96vw)"><div class="dh"><h2 id="chT">Chat</h2><button type="button" class="ghost sm" data-close>Close</button></div>
@@ -1270,11 +1298,12 @@ function waGuess(text) { const said = new Set(waWords(text)); let best = null, t
 const waByRid = rid => { const id = String(rid).split('_').pop().split('/').pop(); return S.products.find(p => rid && (String(p.shopify_variant_id || '').split('/').pop() === id || p.sku === rid)); };
 function waRead(m) { const d = m.ai_data || {}, a = d.ai, prod = (p, name, qty, price) => ({ p, name: p?.name || name || '', qty: qty || 1, price: price || p?.price || '' });
   let items = [], sure = true;
-  if (d.cart?.items?.length) items = d.cart.items.map(i => prod(waByRid(i.rid), 'Catalog item ' + i.rid, i.qty, i.price));
+  if (d.bot?.product_id) items = [{ ...prod(S.products.find(p => p.id === d.bot.product_id), d.bot.name, 1), price: d.bot.price ?? '' }];
+  else if (d.cart?.items?.length) items = d.cart.items.map(i => prod(waByRid(i.rid), 'Catalog item ' + i.rid, i.qty, i.price));
   else if (a?.items?.length) items = a.items.map(i => prod(S.products.find(p => p.id === i.product_id), i.words, i.qty));
   else { const p = waGuess(m.raw_text); sure = false; if (p) items = [prod(p)]; }
   const phone = waPhone(a?.phone) || waPhone(d.address) || waPhone(d.contact?.phone);
-  return { id: m.id, wa: true, ch: m.channel || 'whatsapp', handle: d.contact?.handle || '', chatId: d.src === 'api' ? d.chat_id : null, at: m.received_at, held: m.held_at || null, back: !!d.back, last: d.last_id, name: a?.name || m.sender || CHN[m.channel || 'whatsapp'] + ' customer', phone, chatPhone: waPhone(d.contact?.phone), pin: waPin(a?.pincode) || (a ? '' : waPin(d.address)), address: d.address || '', cart: !!d.cart, note: a?.note || d.cart?.note || '', ai: a, items, sure, chat: m.raw_text || '' }; }
+  return { id: m.id, wa: true, ch: m.channel || 'whatsapp', handle: d.contact?.handle || '', chatId: d.src === 'api' ? d.chat_id : null, at: m.received_at, held: m.held_at || null, back: !!d.back, bot: d.bot || null, last: d.last_id, name: a?.name || m.sender || CHN[m.channel || 'whatsapp'] + ' customer', phone, chatPhone: waPhone(d.contact?.phone), pin: waPin(a?.pincode) || (a ? '' : waPin(d.address)), address: d.address || '', cart: !!d.cart, note: a?.note || d.cart?.note || '', ai: a, items, sure, chat: m.raw_text || '' }; }
 // the same customer, address and products in two chats (Libromi and your own number) is one card; the newest chat is shown
 function waOnce(L) { const by = new Map(), out = []; L.forEach(o => { const k = o.phone && o.pin && o.items.length && o.items.every(i => i.p) ? JSON.stringify([o.phone, o.pin, o.items.map(i => i.p.id + 'x' + i.qty).sort()]) : ''; if (k && by.has(k)) { by.get(k).twins.push(o); return; } o.twins = []; if (k) by.set(k, o); out.push(o); }); return out; }
 async function loadWa(manual) { if (!S.store || S.waBusy) return; S.waBusy = true; S.waAt = Date.now(); const store = S.store.id; S.waErr = ''; S.waNew = [];
@@ -1299,7 +1328,7 @@ function waDraw() { const open = new Set([...$('#waList').querySelectorAll('deta
   $('#waTabs').innerHTML = `<button type="button" data-t="new" aria-pressed="${!held}">To review (${waOf(waCh).length})</button><button type="button" data-t="held" aria-pressed="${held}">Incomplete (${H.length})${more ? ` · ${more} with new messages` : ''}</button>`;
   $('#waList').innerHTML = (held ? H : waOf(waCh)).map(o => { const had = waOrders(o); return `<div class="card" data-id="${o.id}" style="display:grid;gap:8px">
     <div class="row" style="justify-content:space-between"><b>${esc(o.name)}${o.handle ? ` <span class="muted">@${esc(o.handle)}</span>` : ''}</b><span class="muted">${waTime(o.at)}</span></div>
-    <div class="row" style="gap:8px">${held ? (waMiss(o).length ? `<span class="chip c-cod">Missing: ${waMiss(o).join(', ')}</span>` : '<span class="chip c-pre">Nothing missing now</span>') + (waMore(o) ? '<span class="chip c-info">New message</span>' : '') : ''}${o.back ? '<span class="chip c-grey">Came back: dismissed before, now names a product</span>' : ''}${o.chatId || !S.wxOn ? '' : '<span class="chip c-grey">Libromi</span>'}${o.cart ? '<span class="chip c-pre">Sent a cart</span>' : o.ai ? (o.ai.confirmed ? '<span class="chip c-pre">Customer confirmed</span>' : '<span class="chip c-cod">Not confirmed yet</span>') : ''}${o.phone ? `<span class="chip c-info">${o.phone}</span>` : '<span class="chip c-bad">No phone</span>'}${o.pin ? `<span class="chip c-info">PIN ${o.pin}</span>` : '<span class="chip c-bad">No pincode</span>'}${waUnread(o).map(x => `<span class="chip c-cod">Check the ${x}</span>`).join('')}${had.map(x => `<span class="chip c-bad">Same phone in ${esc(x.order_no)}</span>`).join('')}${o.twins.length ? '<span class="chip c-grey">Sent in 2 chats, shown once</span>' : ''}${o.phone && S.wa.some(x => x !== o && x.phone === o.phone) ? '<span class="chip c-bad">Same phone in another card here</span>' : ''}</div>
+    <div class="row" style="gap:8px">${held ? (waMiss(o).length ? `<span class="chip c-cod">Missing: ${waMiss(o).join(', ')}</span>` : '<span class="chip c-pre">Nothing missing now</span>') + (waMore(o) ? '<span class="chip c-info">New message</span>' : '') : ''}${o.back ? '<span class="chip c-grey">Came back: dismissed before, now names a product</span>' : ''}${o.chatId || !S.wxOn ? '' : '<span class="chip c-grey">Libromi</span>'}${o.bot ? `<span class="chip c-info">Chatbot</span><span class="chip ${o.bot.sure ? 'c-pre' : 'c-cod'}">${o.bot.sure ? 'Customer pressed Confirm' : 'Stopped before Confirm'}</span>${o.bot.pay ? `<span class="chip ${o.bot.pay === 'cod' ? 'c-cod' : 'c-bad'}">${o.bot.pay === 'cod' ? 'COD' : 'Online, check the payment'} ${money(o.bot.total)}</span>` : ''}` : o.cart ? '<span class="chip c-pre">Sent a cart</span>' : o.ai ? (o.ai.confirmed ? '<span class="chip c-pre">Customer confirmed</span>' : '<span class="chip c-cod">Not confirmed yet</span>') : ''}${o.phone ? `<span class="chip c-info">${o.phone}</span>` : '<span class="chip c-bad">No phone</span>'}${o.pin ? `<span class="chip c-info">PIN ${o.pin}</span>` : '<span class="chip c-bad">No pincode</span>'}${waUnread(o).map(x => `<span class="chip c-cod">Check the ${x}</span>`).join('')}${had.map(x => `<span class="chip c-bad">Same phone in ${esc(x.order_no)}</span>`).join('')}${o.twins.length ? '<span class="chip c-grey">Sent in 2 chats, shown once</span>' : ''}${o.phone && S.wa.some(x => x !== o && x.phone === o.phone) ? '<span class="chip c-bad">Same phone in another card here</span>' : ''}</div>
     <div>${o.items.map(i => `${i.qty} × ${esc(i.name)}${i.p ? '' : ' <span class="muted">(not in your products)</span>'}`).join('<br>') || '<span class="muted">Product not clear. Read the chat.</span>'}${o.items.length && !o.sure ? ' <span class="muted">(guess from the chat)</span>' : ''}</div>
     ${waAddr(o) ? `<div style="white-space:pre-line;overflow-wrap:anywhere">${esc(waAddr(o))}</div>` : ''}${o.note ? `<div class="muted">${esc(o.note)}</div>` : ''}
     <details${open.has(o.id) ? ' open' : ''}><summary>Read the chat</summary>${waChat(o)}</details>
@@ -1329,12 +1358,13 @@ function openWaOrder(o) { openOrder(null); const a = o.ai, set = (k, v) => { if 
   $('#oPaste').value = o.address;
   if (a) { set('name', a.name); set('line1', a.house_street); set('line2', a.post_office); set('landmark', a.landmark); set('city', a.city); set('district', a.district); set('phone2', waPhone(a.phone2)); if (a.pay_type !== 'unknown') $('#o_pay').value = a.pay_type; }
   else if (o.address) fillPlain(o.address);
+  if (o.bot?.pay) $('#o_pay').value = o.bot.pay === 'cod' ? 'cod' : 'prepaid';
   const noName = !$('#c_name').value; if (noName) set('name', o.name); set('phone', o.phone); set('pin', o.pin); F.lastPin = o.pin;
   if (!$('#c_phone2').value && o.chatPhone && o.chatPhone !== o.phone) set('phone2', o.chatPhone);
   setPlace(o.address || '', a?.district); if (noName && o.name) mark('name', CHN[o.ch] + ' name, not in the address. Please check.');
   const had = waOrders(o); $('#oTitle').textContent = CHN[o.ch] + ' order';
-  $('#oAmz').innerHTML = `<div class="row" style="justify-content:space-between"><b>${esc(o.name)}</b><span class="muted">${waTime(o.at)}</span></div>${had.length ? `<p style="margin:8px 0 0;color:var(--bad)"><b>The same phone number is already in ${had.map(x => esc(x.order_no)).join(', ')}.</b> Check that this is not the same order.</p>` : ''}<p style="margin:8px 0">Compare the product, quantity, address and payment with the chat before you confirm.${/“/.test(o.chat) ? ' Words in “ ” were read by AI from a photo or voice note and can be wrong.' : ''}${waUnread(o).length ? ` <b>Open the full chat for the ${waUnread(o).join(' and ')}: it is not read yet.</b>` : ''}</p><button type="button" class="sm" id="oChat" style="margin-bottom:8px">Full chat with photos</button>${waChat(o)}`; $('#oChat').onclick = () => openChat(o);
-  $('#oAmz').hidden = false; $('#oSave').textContent = 'Confirm order'; $('#oSaveInv').textContent = 'Confirm + GST invoice'; renderItems(); autoShip(); renderTot(); const c = $('#oAmz').lastElementChild; c.scrollTop = c.scrollHeight; }
+  $('#oAmz').innerHTML = `<div class="row" style="justify-content:space-between"><b>${esc(o.name)}</b><span class="muted">${waTime(o.at)}</span></div>${had.length ? `<p style="margin:8px 0 0;color:var(--bad)"><b>The same phone number is already in ${had.map(x => esc(x.order_no)).join(', ')}.</b> Check that this is not the same order.</p>` : ''}${o.bot?.pay ? `<p style="margin:8px 0"><b>${o.bot.sure ? 'The customer confirmed this to the chatbot' : 'The customer stopped before Confirm'}:</b> ${esc(o.bot.name)}, ${money(o.bot.price)} + ${money(o.bot.charge)} ${o.bot.pay === 'cod' ? 'COD charge' : 'delivery'} = <b>${money(o.bot.total)}</b>.${o.bot.pay === 'cod' ? '' : ` Pays by UPI with the note “Order ${esc(o.bot.ref)}”. Check your UPI app for the money.`}</p>` : ''}<p style="margin:8px 0">Compare the product, quantity, address and payment with the chat before you confirm.${/“/.test(o.chat) ? ' Words in “ ” were read by AI from a photo or voice note and can be wrong.' : ''}${waUnread(o).length ? ` <b>Open the full chat for the ${waUnread(o).join(' and ')}: it is not read yet.</b>` : ''}</p><button type="button" class="sm" id="oChat" style="margin-bottom:8px">Full chat with photos</button>${waChat(o)}`; $('#oChat').onclick = () => openChat(o);
+  $('#oAmz').hidden = false; $('#oSave').textContent = 'Confirm order'; $('#oSaveInv').textContent = 'Confirm + GST invoice'; renderItems(); autoShip(); if (o.bot?.pay) { $('#o_ship').value = num(o.bot.charge); shipTouched = true; } renderTot(); const c = $('#oAmz').lastElementChild; c.scrollTop = c.scrollHeight; }
 /* the whole chat, read live from Libromi, with its photos and voice notes */
 const CH = { o: null, L: [], cursor: null, run: 0 };
 const chMsg = m => { const file = !m.kind || ['order', 'interactive', 'template', 'button'].includes(m.kind) ? '' : !m.url ? `<div class="muted">[${esc(m.kind)}] could not be opened here. See it in Libromi.</div>` : m.kind === 'image' || m.kind === 'sticker' ? `<a href="${esc(m.url)}" target="_blank" rel="noopener"><img src="${esc(m.url)}" alt="Photo from the chat" style="display:block;max-width:100%;max-height:320px;border-radius:8px"></a>` : m.kind === 'audio' ? `<audio controls preload="none" src="${esc(m.url)}" style="width:100%"></audio>` : `<a href="${esc(m.url)}" target="_blank" rel="noopener">Open the ${esc(m.kind)}</a>`;
@@ -1356,6 +1386,7 @@ async function waFresh(o) { const { data, error } = await sb.from('inbox_message
   if (data.ai_data?.last_id === o.last) return true; F.wa = { ...waRead(data), twins: o.twins }; $('#oAmz').lastElementChild.textContent = F.wa.chat; $('#oAmz').lastElementChild.scrollTop = 1e6; $('#oAmz').scrollIntoView();
   toast('The customer sent a new message. Read it above, then confirm again.'); return false; }
 setInterval(() => loadWa(), 60000);
+setInterval(() => { if (S.store && S.wxOn && !document.hidden) wxCall({ action: 'bot_sweep' }).catch(() => {}); }, 300000);   // talks with the chatbot that stopped half way come to the review list
 document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - (S.waAt || 0) > 20000) loadWa(); });
 function waShow(d) { const on = d.enabled !== false; S.waOn = d.secret && d.key && on; $('#waForm').hidden = !(d.secret || d.key); $('#waSwitch').checked = on; $('#waSwitch').disabled = S.role !== 'owner'; $('#waSwT').textContent = on ? 'On' : 'Off'; waBar(); $('#waNoAi').hidden = !d.ai;
   $('#waStatus').textContent = !on ? 'Switched off. New messages from Libromi are not read, and no orders come from there.' : !S.waOn ? (d.secret || d.key ? 'Not ready yet: ' + (d.secret ? 'the API key' : 'the signing secret') + ' is missing.' : 'Not set up.') : 'Connected' + (d.ai ? ' · AI on' + (d.ai_name ? ' (' + d.ai_name + ')' : '') : ' · AI off') + (d.last_event_at ? ' · last message ' + waTime(d.last_event_at) : ' · waiting for the first message') + (d.last_error ? ' · Problem: ' + d.last_error : '');
@@ -2048,6 +2079,7 @@ async function saveOrder(withInv, withUps) {
     const row = { store_id: S.store.id, ship_name: $('#c_name').value.trim(), ship_phone: phone, ship_phone2: $('#c_phone2').value.replace(/\D/g, '').slice(-10) || null, ship_address: $('#c_line1').value.trim(), ship_post_office: $('#c_line2').value.trim(), ship_landmark: $('#c_landmark').value.trim(), ship_city: $('#c_city').value.trim(), ship_district: $('#c_district').value.trim(), ship_state: $('#c_state').value, ship_pincode: pin, ship_email: $('#c_email').value.trim() || null,
       pay_type: $('#o_pay').value, service: $('#o_service').value, shipping_charge: t.ship, discount: t.disc, discount_type: 'amt', discount_code: $('#o_code').value.trim() || null, weight_g: num($('#o_weight').value) || null, ...boxIn(), notes: $('#o_note').value.trim() || null, amount: t.total,
       payment_label: $('#o_pay').value === 'cod' ? 'Cash on Delivery (COD)' : 'Paid', shipping_method: ($('#o_service').value || 'Speed Post') + ' (INDIA POST)' };
+    if (F.wa?.bot?.pay === 'online' && row.pay_type === 'prepaid') Object.assign(row, { payment_status: 'pending', payment_label: 'Prepaid (UPI)' });   // the Orders page asks to check the money
     let id = F.id; const amz = F.amz, wa = F.wa, chat = F.chat, isNew = !id || !!wa || !!chat;
     if (wa && !id && !await waFresh(wa)) return;
     if (amz) row.payment_label = row.pay_type === 'cod' ? row.payment_label : 'Paid (Amazon)';
@@ -2128,7 +2160,7 @@ const WXK = { image: 'Photo', video: 'Video', audio: 'Voice note', document: 'Fi
 
 function renderWx(fresh = true) { if (!fresh) { wxRedo(); if (WX.tab === 'orders') wxCarts(); return; }   // orders were read again in the background
   $$('#wxTabs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === WX.tab))); $$('[data-wx]').forEach(x => x.hidden = x.dataset.wx !== WX.tab);
-  if (WX.tab === 'chats') { wxList(); wxSide(); wxLoad(); } if (WX.tab === 'orders') wxCarts(); if (WX.tab === 'templates') { autoLoad(); wtLoad(); } wxStatus(); soStatus(); }
+  if (WX.tab === 'chats') { wxList(); wxSide(); wxLoad(); } if (WX.tab === 'orders') wxCarts(); if (WX.tab === 'bot') btLoad(); if (WX.tab === 'templates') { autoLoad(); wtLoad(); } wxStatus(); soStatus(); }
 $('#wxTabs').onclick = e => { const b = e.target.closest('button'); if (b) { WX.tab = b.dataset.t; renderWx(); } };
 
 /* ----- connection ----- */
@@ -2275,6 +2307,37 @@ async function wxCarts() { const n = S.wa.filter(o => o.chatId).length; $('#wxLi
 $('#wxLib').onclick = () => openWa(['whatsapp', 'instagram', 'messenger'].find(k => waOf(k).length));
 async function wxGoto(id) { WX.tab = 'chats'; go('whatsapp'); const { data } = await sb.from('wa_chats').select('*').eq('id', id).maybeSingle(); if (data) wxOpen(data); else toast('This chat was not found'); }
 $('#wxO').onclick = async e => { const b = e.target.closest('[data-c]'); if (!b) return; const m = WX.carts.find(x => x.id === b.closest('tr').dataset.id); WX.tab = 'chats'; renderWx(); await wxOpen(m.wa_chats); if (b.dataset.c === 'make') wxOrder(m.wa_chats, m); };
+
+/* ----- the chatbot that takes orders (part 28 SQL) ----- */
+const btSay = (t, bad) => { $('#btM').hidden = !t; $('#btM').textContent = t || ''; $('#btM').style.color = bad ? 'var(--bad)' : ''; };
+function btShow(d) { WX.bot = d; const own = S.role === 'owner'; $('#btNew').hidden = !own; btSay(d.copies ? 'Another system also gets a copy of every message (Integration, step 2). If it answers customers by itself, they get two answers: switch it off there.' : '', true);
+  $('#btL').innerHTML = d.list.map(b => { const p = S.products.find(x => x.id === b.product_id), by = [b.ads.length && `${b.ads.length} ${b.ads.length === 1 ? 'ad' : 'ads'}`, b.any_ad && 'every other ad', b.words.length && 'words: ' + b.words.join(', '), b.new_chats && 'every new customer'].filter(Boolean);
+    return `<div class="card db" data-id="${b.id}" style="gap:8px"><div class="row" style="justify-content:space-between"><b>${esc(b.name)}</b><label class="chk"><input type="checkbox" role="switch" data-b="on" aria-label="Chatbot ${esc(b.name)}"${b.enabled ? ' checked' : ''}${own ? '' : ' disabled'}> <span>${b.enabled ? 'On' : 'Off'}</span></label></div>
+      <div>${p ? `${esc(p.name)} · ${money(p.price)} + ${money(prodShip(p))} COD charge` : '<span class="chip c-bad">The product was deleted. Open it and choose another.</span>'}${p && p.stock <= 0 ? ' <span class="chip c-bad">Stock is 0</span>' : ''}</div><div class="muted">Starts with ${esc(by.join(' · ') || 'nothing yet')}</div>
+      <div class="row" style="justify-content:space-between"><span class="muted">Last 30 days: ${b.started} started, ${b.done} confirmed</span>${own ? '<button type="button" class="sm" data-b="edit">Change</button>' : ''}</div></div>`; }).join('') || `<div class="card muted">No chatbot yet.${own ? ' Press “New chatbot” and choose the product.' : ''}</div>`; }
+async function btLoad() { const store = S.store.id; if (!WX.bot) btSay('Loading…'); try { const d = await wxCall({ action: 'bot_list' }); if (S.store.id === store) btShow(d); }
+  catch (e) { if (S.store.id !== store) return; WX.bot = null; $('#btNew').hidden = true; $('#btL').innerHTML = ''; btSay(/unknown action/i.test(e.message) ? 'Deploy the new "whatsapp" Edge Function first.' : e.message, true); } }
+const btAd = a => a.id || a.title;
+function btOpen(b) { const f = $('#btF'), d = WX.bot; f.reset(); WX.bt = b || null; $('#btT').textContent = b ? 'Change chatbot' : 'New chatbot'; $('#btD').hidden = !b; $('#btE').hidden = true;
+  f.product_id.innerHTML = '<option value="">Choose…</option>' + S.products.filter(p => p.active !== false || p.id === b?.product_id).map(p => `<option value="${p.id}">${esc(p.name)} · ${money(p.price)}</option>`).join('');
+  const mine = b?.ads || [], ads = [...d.ads, ...mine.filter(a => !d.ads.some(x => btAd(x) === btAd(a)))]; WX.btAds = ads;
+  $('#btAds').innerHTML = ads.length ? '<b>Ads that brought chats</b>' + ads.map((a, i) => `<label class="chk"><input type="checkbox" data-ad="${i}"${mine.some(x => btAd(x) === btAd(a)) ? ' checked' : ''}> <span style="overflow-wrap:anywhere">${esc(a.title || 'Ad')}${a.id ? ` <span class="muted">${esc(a.id)}</span>` : ''}${a.n ? ` <span class="muted">· ${a.n} ${a.n === 1 ? 'chat' : 'chats'}</span>` : ''}</span></label>`).join('') : '<p class="muted" style="margin:0">No chat has come from an ad yet. Put the Ad ID below, or use a word.</p>';
+  const v = b || { lang: 'ml', pic: 'product', form: true, online: d.upi, words: [], body: d.texts.ml.body, thanks: d.texts.ml.thanks, more_url: d.list[0]?.more_url || S.store.website || '', enabled: true };
+  f.product_id.value = v.product_id || ''; f.words.value = v.words.join(', '); for (const k of ['pic', 'lang', 'body', 'thanks']) f[k].value = v[k] || ''; f.more_url.value = /^https:/.test(v.more_url || '') ? v.more_url : v.more_url && !/:/.test(v.more_url) ? 'https://' + v.more_url : ''; for (const k of ['any_ad', 'new_chats', 'online', 'form', 'enabled']) f[k].checked = !!v[k];
+  f.online.disabled = !d.upi && !v.online; $('#btU').textContent = d.upi ? 'The customer gets a page with your UPI ID and the amount. OrderStudio cannot see the money: check it in your UPI app before you send the parcel.' : 'To use this, first save your UPI ID in Online store.'; btDraw(); $('#dBt').showModal(); }
+function btDraw() { const f = $('#btF'), p = S.products.find(x => x.id === f.product_id.value), own = f.pic.value === 'file'; $('#btFile').hidden = !own; $('#btFn').textContent = WX.bt?.pic === 'file' && !f.file.files.length ? `A ${/^video/.test(WX.bt.media?.mime || '') ? 'video' : 'photo'} is saved. Choose a file only to change it.` : 'JPG or PNG up to 5 MB, MP4 video up to 12 MB.';
+  $('#btP').textContent = p ? `Price ${money(p.price)}, COD charge ${money(prodShip(p))}, total ${money(num(p.price) + prodShip(p))}. The COD charge of each product is set in Products & stock.` : 'The price and the COD charge come from Products & stock.'; }
+$('#btNew').onclick = () => btOpen();
+$('#btF').onchange = e => { const f = e.currentTarget, T = WX.bot.texts; if (e.target.name === 'lang') for (const k of ['body', 'thanks']) if (!f[k].value.trim() || Object.values(T).some(t => t[k] === f[k].value)) f[k].value = T[f.lang.value][k]; btDraw(); };   // your own words stay
+$('#btL').onclick = async e => { const x = e.target.closest('[data-b]'); if (!x) return; const b = WX.bot.list.find(y => y.id === x.closest('[data-id]').dataset.id); if (x.dataset.b === 'edit') { btOpen(b); return; }
+  x.disabled = true; try { btShow(await wxCall({ action: 'bot_on', id: b.id, on: x.checked })); } catch (err) { toast(err.message); btShow(WX.bot); } };
+$('#btD').onclick = async () => { if (!confirm(`Delete the chatbot “${WX.bt.name}”? Customers who are talking to it now get no more answers from it.`)) return; try { btShow(await wxCall({ action: 'bot_delete', id: WX.bt.id })); $('#dBt').close(); } catch (e) { toast(e.message); } };
+$('#btF').onsubmit = async e => { e.preventDefault(); const f = e.currentTarget, b = $('#btS'), E = $('#btE'), say = t => { E.hidden = !t; E.textContent = t || ''; }, file = f.pic.value === 'file' ? f.file.files[0] : null; say('');
+  const typed = f.ad_id.value.split(/[\s,]+/).filter(Boolean); if (typed.some(x => !/^\d{5,25}$/.test(x))) { say('An Ad ID has only digits. Copy it from the “Ad ID” column in Meta Ads Manager.'); return; }
+  if (file && file.size > (file.type.startsWith('image/') ? 5 : 12) * 1048576) { say('This file is too big. A photo can have 5 MB, a video 12 MB.'); return; }
+  const ads = [...$('#btAds').querySelectorAll('[data-ad]:checked')].map(x => WX.btAds[x.dataset.ad]); typed.forEach(id => { if (!ads.some(a => a.id === id)) ads.push({ id, title: '' }); });
+  const bot = { id: WX.bt?.id, name: S.products.find(p => p.id === f.product_id.value)?.name, product_id: f.product_id.value, ads, words: f.words.value.split(',').map(x => x.trim()).filter(Boolean), pay_url: new URL('pay.html', location.href.split('#')[0]).href, ...Object.fromEntries(['pic', 'lang', 'body', 'thanks', 'more_url'].map(k => [k, f[k].value.trim()])), ...Object.fromEntries(['any_ad', 'new_chats', 'online', 'form', 'enabled'].map(k => [k, f[k].checked])) };
+  b.disabled = true; b.textContent = 'Saving…'; try { btShow(await wxCall({ action: 'bot_save', bot, ...(file ? { data: await wxB64(file) } : {}) })); $('#dBt').close(); toast('Saved'); } catch (err) { say(err.message); } finally { b.disabled = false; b.textContent = 'Save'; } };
 
 /* ----- templates ----- */
 async function wtLoad(body = { action: 'templates' }) { if (!WX.tpl) $('#wtL').innerHTML = '<p class="muted" style="margin:0">Reading the templates from Meta…</p>';

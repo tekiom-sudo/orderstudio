@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Pay for your order</title>
+<meta name="theme-color" content="#00677A">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--pri:#00677A;--bg:#F3F8F9;--card:#fff;--soft:#EAF5F6;--ink:#0D2A30;--mut:#4C6A70;--line:#D6E6E8}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+.wrap{max-width:460px;margin:0 auto;padding:0 16px}
+header{background:var(--pri);color:#fff;padding:18px 0}
+header .wrap{display:flex;gap:12px;align-items:center}
+header img{height:48px;max-width:55vw;object-fit:contain;background:#fff;border-radius:10px;padding:5px 8px}
+header b{font:700 21px 'Space Grotesk',sans-serif}
+main.wrap{padding-top:20px;padding-bottom:40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;display:grid;gap:14px}
+.amt{font:700 38px/1.1 'Space Grotesk',sans-serif;color:var(--pri)}
+.mut{color:var(--mut);font-size:15px;margin:0}
+.btn{display:flex;align-items:center;justify-content:center;min-height:50px;padding:8px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);font:600 16px Inter,sans-serif;color:var(--ink);cursor:pointer;text-decoration:none;width:100%}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}
+.id{background:var(--soft);border-radius:12px;padding:12px 14px;overflow-wrap:anywhere}
+:focus-visible{outline:3px solid #5EC4CC;outline-offset:2px}
+</style>
+</head>
+<body>
+<header><div class="wrap"><img id="logo" alt="" hidden><b id="store">Payment</b></div></header>
+<main class="wrap">
+  <div class="card" id="msg" role="status">Loading…</div>
+  <div class="card" id="pay" hidden>
+    <p class="mut" id="what"></p>
+    <div class="amt" id="amt"></div>
+    <a class="btn pri" id="go">UPI ആപ്പ് തുറന്ന് അടയ്ക്കുക / Pay with a UPI app</a>
+    <div class="id"><span class="mut">UPI ID</span><br><b id="upi"></b><br><span class="mut" id="who"></span></div>
+    <button type="button" class="btn" id="copy">Copy UPI ID</button>
+    <p class="mut">അടച്ച ശേഷം സ്ക്രീൻഷോട്ട് WhatsApp-ൽ അയക്കൂ.<br>After paying, send the screenshot on WhatsApp. Reference: <b id="ref"></b></p>
+  </div>
+</main>
+<script>
+const SUPABASE_URL = 'https://nvqentxflckefjozgwmv.supabase.co', SUPABASE_KEY = 'sb_publishable_L7FCOLCTD2PxsMKnZDkfow_0lr5B4Pj';
+const $ = id => document.getElementById(id), t = new URLSearchParams(location.search).get('t') || '';
+(async () => {
+  try {
+    if (!/^[0-9a-f-]{36}$/i.test(t)) throw 0;
+    const r = await fetch(SUPABASE_URL + '/rest/v1/rpc/bot_pay_info', { method: 'POST', headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_run: t }) }), d = r.ok ? await r.json() : null;
+    if (!d) throw 0;
+    $('store').textContent = d.store; document.title = 'Pay ' + d.store; if (/^https:\/\//.test(d.logo_url || '')) { $('logo').src = d.logo_url; $('logo').hidden = false; }
+    $('what').textContent = d.product; $('amt').textContent = '₹' + Number(d.amount).toLocaleString('en-IN'); $('upi').textContent = d.upi_id; $('who').textContent = d.upi_name; $('ref').textContent = d.ref;
+    $('go').href = 'upi://pay?' + new URLSearchParams({ pa: d.upi_id, pn: d.upi_name, am: Number(d.amount).toFixed(2), cu: 'INR', tn: 'Order ' + d.ref }).toString().replace(/\+/g, '%20');
+    $('copy').onclick = async () => { try { await navigator.clipboard.writeText(d.upi_id); $('copy').textContent = 'Copied'; } catch { prompt('Copy the UPI ID', d.upi_id); } };
+    $('msg').hidden = true; $('pay').hidden = false;
+  } catch { $('msg').textContent = 'ഈ ലിങ്ക് ഇപ്പോൾ പ്രവർത്തിക്കുന്നില്ല. ദയവായി WhatsApp-ൽ ചോദിക്കൂ. / This link does not work any more. Please ask the shop on WhatsApp.'; }
+})();
+</script>
+</body>
+</html>
