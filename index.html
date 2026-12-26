@@ -461,7 +461,7 @@ label.chk{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:va
           <label>Client secret<input name="client_secret" type="password" autocomplete="off"></label>
           <label class="full">…or old token (shpat_…)<input name="token" type="password" autocomplete="off"></label>
         </div>
-        <label style="flex-direction:row;align-items:center;gap:10px;font-size:15px;color:var(--ink)"><input type="checkbox" id="autoPush" style="width:22px;min-height:22px"> Send every new order to Shopify automatically</label>
+        <label style="flex-direction:row;align-items:center;gap:10px;font-size:15px;color:var(--ink)"><input type="checkbox" id="autoPush" style="width:22px;min-height:22px"> Send every new order to Shopify automatically (Amazon orders go only when you press “To Shopify”)</label>
         <label class="chk"><input type="checkbox" id="autoSync"> Bring fulfilled, delivered, tracking number and cancelled from Shopify automatically</label>
         <div class="row"><button class="pri" id="shopBtn">Connect Shopify</button></div>
       </form>
@@ -959,10 +959,11 @@ const SORT = { new: (a, b) => b.created_at.localeCompare(a.created_at) || orderN
 function trackCell(o) { if (!o.tracking_no) return '<input class="tr" placeholder="EK123456789IN" aria-label="Tracking number">';
   const u = trackUrl(o.tracking_no), n = esc(o.tracking_no);
   return `<div class="row" style="flex-wrap:nowrap;gap:4px"><a class="trk" ${u ? `href="${esc(u)}" target="_blank" rel="noopener"` : 'href="#settings"'} data-n="${n}" title="Open tracking page">${n}</a><button class="sm ghost" data-a="trk" aria-label="Change tracking number ${n}" title="Change">✎</button></div>${o.track_token ? `<div class="row" style="flex-wrap:nowrap;gap:4px;margin-top:4px"><button class="sm" data-a="wa" style="white-space:nowrap" title="Send the tracking page to the customer on WhatsApp">${o.tracking_sent ? 'Sent ✓' : 'Send link'}</button><button class="sm ghost" data-a="copy" style="white-space:nowrap">Copy link</button></div>` : ''}${lastEvent(o) ? `<div class="lev" title="${esc(evLine(lastEvent(o)))}"><b${lastEvent(o).why ? ' style="color:var(--bad)"' : ''}>${esc(evText(lastEvent(o)))}</b><br>${esc([lastEvent(o).place, evWhen(lastEvent(o))].filter(Boolean).join(' · '))}</div>` : ''}`; }
+const custNo = o => o.source === 'amazon' ? o.order_no : o.shopify_order_name || o.order_no;   // the number the customer knows
 // tracking page for the customer
 const pageUrl = o => new URL('track.html?t=' + o.track_token, location.href.split('#')[0]).href;
 async function sendLink(o) { const ph = String(o.ship_phone || '').replace(/\D/g, '').slice(-10); if (ph.length !== 10) { toast('This order has no 10-digit phone number'); return; }
-  const text = `Hi ${o.ship_name},\nYour ${S.store.brand_name || S.store.name} order ${o.shopify_order_name || o.order_no} ${o.status === 'delivered' ? 'was delivered' : o.status === 'returned' ? 'came back to us' : 'is on the way'}.\nTracking number: ${o.tracking_no}${lastEvent(o) && !['delivered', 'returned'].includes(o.status) ? '\nLast update: ' + evLine(lastEvent(o)) : ''}\nTrack it here: ${pageUrl(o)}`;
+  const text = `Hi ${o.ship_name},\nYour ${S.store.brand_name || S.store.name} order ${custNo(o)} ${o.status === 'delivered' ? 'was delivered' : o.status === 'returned' ? 'came back to us' : 'is on the way'}.\nTracking number: ${o.tracking_no}${lastEvent(o) && !['delivered', 'returned'].includes(o.status) ? '\nLast update: ' + evLine(lastEvent(o)) : ''}\nTrack it here: ${pageUrl(o)}`;
   window.open(`https://wa.me/91${ph}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
   const { error } = await sb.from('orders').update({ tracking_sent: true }).eq('id', o.id); if (!error) { o.tracking_sent = true; render(); } }
 async function copyLink(o) { try { await navigator.clipboard.writeText(pageUrl(o)); toast('Tracking page link copied'); } catch (_) { prompt('Copy this link', pageUrl(o)); } }
@@ -1037,26 +1038,27 @@ $('#oRows').addEventListener('click', async e => {
     if (!trackTpl().includes('{n}')) navigator.clipboard?.writeText(n).then(() => toast(n + ' copied, in case you need to paste it'), () => {}); return; }
   const b = e.target.closest('button[data-a]'); if (!b) return; const o = S.orders.find(x => x.id === b.closest('tr').dataset.id);
   if (b.dataset.a === 'items') { if (!openItems.delete(o.id)) openItems.add(o.id); renderOrders(); $(`#oRows tr[data-id="${o.id}"] .itm`)?.focus(); return; }
-  if (b.dataset.a === 'inv') openInvoice(o); if (b.dataset.a === 'edit') openOrder(o); if (b.dataset.a === 'push') pushOne(o); if (b.dataset.a === 'ups') updateShop(o); if (b.dataset.a === 'paid') markPaid(o); if (b.dataset.a === 'cod') openCod([o]); if (b.dataset.a === 'uncod') undoCod(o); if (b.dataset.a === 'trk') openFulfil([o]); if (b.dataset.a === 'wa') sendLink(o); if (b.dataset.a === 'copy') copyLink(o); });
+  if (b.dataset.a === 'inv') openInvoice(o); if (b.dataset.a === 'edit') openOrder(o); if (b.dataset.a === 'push') pushOne(o, true); if (b.dataset.a === 'ups') updateShop(o); if (b.dataset.a === 'paid') markPaid(o); if (b.dataset.a === 'cod') openCod([o]); if (b.dataset.a === 'uncod') undoCod(o); if (b.dataset.a === 'trk') openFulfil([o]); if (b.dataset.a === 'wa') sendLink(o); if (b.dataset.a === 'copy') copyLink(o); });
 
 /* ----- fulfil + tracking number ----- */
 let ful = [];
+const mailOk = o => inShop(o) && o.source !== 'amazon';   // Shopify writes nothing to Amazon customers
 const inShop = o => !!(o.shopify_order_id && S.shop?.connected);
 function openFulfil(L, preset) { if (!L.length) { toast('These orders cannot be fulfilled'); return; } ful = L; const one = L.length === 1, open = L.some(o => ['to_ship', 'in_batch'].includes(o.status));
   $('#fTitle').textContent = !open ? 'Tracking number' : one ? 'Fulfil ' + L[0].order_no : 'Fulfil ' + L.length + ' orders';
   $('#fRows').innerHTML = L.map(o => `<label class="fr1" data-id="${o.id}"><span style="font-size:14px;color:var(--ink)"><b>${esc(o.order_no)}</b> ${esc(o.shopify_order_name || '')}<br><span class="muted">${esc(o.ship_name)} · ${esc(o.ship_pincode || '')}</span></span><input value="${esc(preset || o.tracking_no || '')}" placeholder="Tracking number" autocomplete="off" aria-label="Tracking number of ${esc(o.order_no)}"></label>`).join('');
-  const n = L.filter(inShop).length; $('#fShopW').hidden = $('#fMailW').hidden = !n; $('#fShop').checked = n > 0; $('#fMail').checked = !!S.store.shopify_notify;
+  const n = L.filter(inShop).length; $('#fShopW').hidden = !n; $('#fMailW').hidden = !L.some(mailOk); $('#fShop').checked = n > 0; $('#fMail').checked = !!S.store.shopify_notify;
   $('#fShopT').textContent = one ? `Update Shopify ${L[0].shopify_order_name || ''} too` : `Update ${n} order${n === 1 ? '' : 's'} in Shopify too`;
   $('#fErr').textContent = ''; $('#dFul').showModal(); $('#fRows input').focus(); }
 $('#dFul').addEventListener('close', () => render());   // a number typed but not saved must not stay in the list
-$('#fShop').onchange = e => $('#fMailW').hidden = !e.target.checked;
+$('#fShop').onchange = e => $('#fMailW').hidden = !e.target.checked || !ful.some(mailOk);
 $('#fForm').onsubmit = async e => { e.preventDefault(); const shop = $('#fShop').checked && !$('#fShopW').hidden, notify = shop && $('#fMail').checked;
   const jobs = ful.map(o => ({ o, n: $(`#fRows [data-id="${o.id}"] input`).value.replace(/\s/g, '').toUpperCase() })), seen = new Map(); let dup = '';
   jobs.forEach(({ o, n }) => { if (!n) return; const other = seen.get(n) || S.orders.find(x => x.tracking_no === n && !ful.includes(x))?.order_no; if (other) dup = `${n} is used on both ${other} and ${o.order_no}.`; seen.set(n, o.order_no); });
   if (dup) { $('#fErr').textContent = dup + ' Each parcel needs its own number.'; return; }
   const b = $('#fSave'); b.disabled = true; const bad = [];
   for (const [i, { o, n }] of jobs.entries()) { b.textContent = jobs.length > 1 ? `Saving ${i + 1} of ${jobs.length}…` : 'Saving…';
-    try { if (shop && inShop(o)) { const d = await shopCall({ action: 'fulfill_order', order_id: o.id, tracking_no: n, notify }); Object.assign(o, d.patch); }
+    try { if (shop && inShop(o)) { const d = await shopCall({ action: 'fulfill_order', order_id: o.id, tracking_no: n, notify: notify && mailOk(o) }); Object.assign(o, d.patch); }
       else { const patch = { tracking_no: n || null }; if (['to_ship', 'in_batch'].includes(o.status)) patch.status = 'in_transit'; const { error } = await sb.from('orders').update(patch).eq('id', o.id); if (error) throw error; Object.assign(o, patch); } }
     catch (err) { bad.push([o, err.message]); } }
   b.disabled = false; b.textContent = 'Save'; render();
@@ -1691,7 +1693,7 @@ async function markPaid(o) { if (!confirm('Did you receive ' + money(o.amount) +
 function shopCell(o) {
   if (o.shopify_order_name) return `<span class="chip c-pre" title="Order generated in Shopify">Shopify ${esc(o.shopify_order_name)}</span>${o.shopify_edit_due || updating.has(o.id) ? upsBtn(o, 'pri') : ''}${o.shopify_fulfillment_status === 'PARTIALLY_FULFILLED' ? '<div style="margin-top:4px"><span class="chip c-cod">Partially fulfilled</span></div>' : ''}`;
   if (pushing.has(o.id) || o.shopify_push_status === 'pushing') return '<span class="chip c-info">Sending…</span>';
-  if (!S.shop?.connected || o.source === 'amazon') return '<span class="muted">—</span>';
+  if (!S.shop?.connected) return '<span class="muted">—</span>';
   if (o.shopify_push_status === 'failed') return `<button class="sm" data-a="push" title="${esc(o.shopify_push_error || '')}" style="color:var(--bad)">Retry Shopify</button>`;
   return '<button class="sm" data-a="push">To Shopify</button>'; }
 const pushing = new Set(), updating = new Set();
@@ -1706,7 +1708,7 @@ async function updateShop(o) { if (!canUps(o) || updating.has(o.id)) return; upd
   catch (e) { const scope = /NEEDS_ORDER_EDITS/.test(e.message); await upsDue(o);
     upsSay(`Shopify ${n} was not updated`, ['Your change is saved in OrderStudio.', scope ? 'Shopify must first allow this app to edit orders. You do this once:' : /unknown action/i.test(e.message) ? 'Deploy the new index.ts in Supabase first.' : e.message], scope); }
   finally { updating.delete(o.id); render(); } }
-async function pushOne(o, quiet) { if (o.shopify_order_name || pushing.has(o.id) || o.source === 'amazon') return !!o.shopify_order_name;   // Amazon orders stay out of Shopify
+async function pushOne(o, asked) { if (o.shopify_order_name || pushing.has(o.id) || (o.source === 'amazon' && !asked)) return !!o.shopify_order_name;   // an Amazon order goes to Shopify only with its “To Shopify” button
   pushing.add(o.id); render();
   try { const d = await shopCall({ action: 'push_order', order_id: o.id });
     Object.assign(o, { shopify_order_id: d.id, shopify_order_name: d.name, shopify_push_status: 'pushed', shopify_push_error: null });
@@ -2325,7 +2327,7 @@ $('#shopCopy').onclick = async () => { try { await navigator.clipboard.writeText
 // new online-store orders go to Shopify automatically when the seller opens the app
 async function autoPushStoreOrders() { if (!S.shop?.connected || S.store.shopify_auto_push === false) return;
   const week = Date.now() - 7 * 864e5;
-  for (const o of S.orders.filter(o => o.source === 'store' && !o.shopify_order_name && o.shopify_push_status === 'not_pushed' && new Date(o.created_at) > week)) await pushOne(o, true); }
+  for (const o of S.orders.filter(o => o.source === 'store' && !o.shopify_order_name && o.shopify_push_status === 'not_pushed' && new Date(o.created_at) > week)) await pushOne(o); }
 
 /* ================= GST INVOICE (TEKIOM Desk template) ================= */
 function onColor(hex) { const m = String(hex).replace('#', '').match(/^(..)(..)(..)$/); if (!m) return '#fff'; const [r, g, b] = m.slice(1).map(h => parseInt(h, 16) / 255).map(c => c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.45 ? '#111827' : '#ffffff'; }
@@ -2385,7 +2387,7 @@ const SLIP = { '102x152': [102, 152], '100x150': [100, 150], '105x148': [105, 14
 function packInfo(o) { const s = S.store, it = o.order_items || [], L = num(o.box_l) || num(s.slip_box_l), W = num(o.box_w) || num(s.slip_box_w), H = num(o.box_h) || num(s.slip_box_h);
   const g = num(o.weight_g) || Math.round(it.reduce((a, i) => a + num(i.qty) * (num(S.products.find(p => p.id === i.product_id)?.weight_g) || num(s.slip_weight_per_unit)), 0));
   return { L, W, H, g, vol: L && W && H ? Math.round(L * W * H / (num(s.slip_vol_divisor) || 5000) * 1000) : 0 }; }
-function slipHTML(o) { const s = S.store, [w, h] = SLIP[s.slip_size] || SLIP['102x152'], p = packInfo(o), due = num(o.amount), brand = s.brand_name || s.name, id = o.shopify_order_name || o.order_no;
+function slipHTML(o) { const s = S.store, [w, h] = SLIP[s.slip_size] || SLIP['102x152'], p = packInfo(o), due = num(o.amount), brand = s.brand_name || s.name, id = custNo(o);
   const lines = [[o.ship_address, o.ship_post_office, o.ship_landmark], [o.ship_city, o.ship_district, o.ship_state, o.ship_pincode]].map(a => a.filter(x => x && String(x).trim()).join(', ')).filter(Boolean);
   const from = String(s.slip_from_address || s.address || '').split(/\n/).map(x => x.trim()).filter(Boolean), fm = s.slip_from_mobile || s.phone;
   return `<div class="slip" style="--slip-w:${w}mm;--slip-h:${h}mm"><div class="fr">
