@@ -231,8 +231,8 @@ label.chk{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:va
     <button class="nav" data-v="booking">India Post Booking <span class="badge" id="bBook" hidden></span></button>
     <button class="nav" data-v="products">Products &amp; stock</button>
     <button class="nav" data-v="shop">Online store</button>
-    <div class="navh">WHATSAPP</div>
-    <button class="nav" data-v="whatsapp">WhatsApp automation <span class="badge" id="bWx" hidden></span></button>
+    <div class="navh">CHATS</div>
+    <button class="nav" data-v="whatsapp">Business chat automation <span class="badge" id="bWx" hidden></span></button>
     <div class="navh">STORE</div>
     <button class="nav" data-v="settings">Settings</button>
     <div style="flex:1"></div>
@@ -336,8 +336,8 @@ label.chk{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:va
 
     <!-- WHATSAPP AUTOMATION -->
     <section data-view="whatsapp" class="db" style="padding:0" hidden>
-      <div class="row" style="justify-content:space-between"><h1 style="font-size:28px">WhatsApp automation</h1><span class="muted" id="wxNum"></span></div>
-      <div class="pills" id="wxTabs" role="group" aria-label="WhatsApp automation"><button type="button" data-t="chats">Chats</button><button type="button" data-t="orders">Orders</button><button type="button" data-t="templates">Templates</button><button type="button" data-t="setup">Integration</button></div>
+      <div class="row" style="justify-content:space-between"><h1 style="font-size:28px">Business chat automation</h1><span class="muted" id="wxNum"></span></div>
+      <div class="pills" id="wxTabs" role="group" aria-label="Business chat automation"><button type="button" data-t="chats">Chats</button><button type="button" data-t="orders">Orders</button><button type="button" data-t="templates">Templates</button><button type="button" data-t="setup">Integration</button></div>
       <div class="card" id="wxSetupNote" hidden></div>
 
       <div data-wx="chats" class="wx" id="wx">
@@ -1752,7 +1752,7 @@ async function bkAiSize(L) { if (BK.packing) return; BK.packing = true; const st
   try { for (let i = 0; i < G.length; i += 20) { const d = await wxCall({ action: 'pack', order_ids: G.slice(i, i + 20).map(g => g[0].id) }); if (S.store.id !== store) return; if (!d.ai) { if (d.list) continue; BK.ai = false; break; } BK.ai = true;
       for (const x of d.list) { const g = G.find(y => y[0].id === x.id); if (!g || !bkFits(g[0], x)) continue;
         for (const o of g) { if (!bkAiNeed(o)) continue; const p = packInfo(o), size = !['hand', 'product'].includes(p.src), patch = size ? { box_l: r2(x.l), box_w: r2(x.w), box_h: r2(x.h), box_src: p.gMiss ? 'ai_weight' : 'ai' } : { box_l: p.L, box_w: p.W, box_h: p.H, box_src: 'ai_weight' }; if (p.gMiss) patch.weight_g = x.g; await bkSave(o, patch); n++; } } }
-    BK.aiErr = BK.ai === false ? 'For sizes by AI, add an AI key in WhatsApp automation → Integration. Until then the size is calculated from the products, or is the usual box in Settings.' : n < L.length ? `AI could not find the size of ${L.length - n}. Type ${L.length - n === 1 ? 'it' : 'them'}.` : ''; }
+    BK.aiErr = BK.ai === false ? 'For sizes by AI, add an AI key in Business chat automation → Integration. Until then the size is calculated from the products, or is the usual box in Settings.' : n < L.length ? `AI could not find the size of ${L.length - n}. Type ${L.length - n === 1 ? 'it' : 'them'}.` : ''; }
   catch (e) { BK.aiErr = /unknown action|connect the whatsapp number/i.test(e.message) || e.message === OLD19 ? 'For sizes by AI, deploy the new “whatsapp” Edge Function.' : 'AI could not find the sizes: ' + e.message; }
   finally { BK.packing = false; if (S.view === 'booking' && !document.activeElement?.closest('#bkRows')) renderBook(); else $('#bkAiT').textContent = BK.aiErr; } }
 // an answer that cannot be true is not used: smaller than the products, shorter than the longest one, or mostly air
@@ -1843,7 +1843,7 @@ $('#bkEd').oninput = e => { const k = e.target.id.slice(2); if (BKF[k]) bkMark(k
 // AI may tidy the words, never the phone, the PIN or any number. What it changes is shown in colour and saved only by the person
 $('#bkChk').onclick = async () => { const o = BK.one, b = $('#bkChk'), R = $('#bkAiR'), v = bkVals(), at = pinPlace(v.pin, [v.line2, v.city].join('\n')); b.disabled = true; R.textContent = 'AI is checking the address…'; BK.sug = null;
   try { const d = await wxCall({ action: 'check_address', address: { ...Object.fromEntries(Object.entries(BKA).map(([k, a]) => [a, v[k]])), phone: v.phone, pincode: v.pin }, pin_place: at ? [at, ...at.also].map(x => x.district + ', ' + x.state).join(' or ') : '' }); if (BK.one !== o) return;
-    if (!d.ai) { R.textContent = 'For this check, add an AI key in WhatsApp automation → Integration.'; return; }
+    if (!d.ai) { R.textContent = 'For this check, add an AI key in Business chat automation → Integration.'; return; }
     const keys = Object.keys(BKA), now = k => d.address[BKA[k]] || '', nums = s => (s.match(/\d+/g) || []).sort().join(','), same = nums(keys.map(k => v[k]).join(' ')) === nums(keys.map(now).join(' ')), districtOk = !v.district || near(plain(now('district')), plain(v.district)), stateOk = STATES.includes(now('state')) && (!v.state || now('state') === v.state);
     const S1 = same ? keys.filter(k => now(k) !== v[k] && !(k === 'district' && !districtOk) && !(k === 'state' && !stateOk)) : [];
     BK.sug = S1.map(k => [k, now(k), v[k]]); R.innerHTML = bkP(d.problems, 'var(--bad)') + (S1.length ? `<p style="margin:0"><b>${esc(d.ai)} suggests:</b></p>${S1.map(k => `<p style="margin:0">${BKN[k]}: ${v[k] ? `<s class="muted">${esc(v[k])}</s> → ` : ''}<b>${esc(now(k)) || '(empty)'}</b></p>`).join('')}<div class="row"><button type="button" class="sm acc" id="bkUse">Use these</button></div>` : d.problems.length ? '' : `<p style="margin:0;color:var(--ok)">${esc(d.ai)} found nothing wrong.</p>`); }
@@ -1982,7 +1982,7 @@ async function fillAi(t, base) { const me = F, run = me.run = (me.run || 0) + 1,
   autoShip(); renderTot(); return d; }
 async function fillForm() { const t = $('#oPaste').value; if (!t.trim()) { toast('Paste the message first'); return; }
   const me = F, b = $('#oFill'), base = fillPlain(t), end = 'Please check every field. Coloured ones were not in the message.'; b.disabled = true; fillSay('AI is reading the message…');
-  try { const d = await fillAi(t, base); if (F !== me) return; if (d) fillSay(!d.ai ? 'Filled without AI. ' + end + ' For better reading, add an AI key in WhatsApp automation → Integration.' : d.empty ? `${d.ai} found no address here. ` + end : `Filled by ${d.ai}. ` + end + (d.a.note ? ' ' + d.a.note : '')); }
+  try { const d = await fillAi(t, base); if (F !== me) return; if (d) fillSay(!d.ai ? 'Filled without AI. ' + end + ' For better reading, add an AI key in Business chat automation → Integration.' : d.empty ? `${d.ai} found no address here. ` + end : `Filled by ${d.ai}. ` + end + (d.a.note ? ' ' + d.a.note : '')); }
   catch (e) { if (F === me) fillSay('Filled without AI. ' + end + (e.message === OLD19 || /unknown action|connect the whatsapp number/i.test(e.message) ? ' For AI, deploy the new “whatsapp” Edge Function.' : ' AI could not read it: ' + e.message), true); }
   finally { if (F === me) b.disabled = false; } }
 $('#oFill').onclick = fillForm;
@@ -2122,7 +2122,7 @@ function renderWx(fresh = true) { if (!fresh) { wxRedo(); if (WX.tab === 'orders
 $('#wxTabs').onclick = e => { const b = e.target.closest('button'); if (b) { WX.tab = b.dataset.t; renderWx(); } };
 
 /* ----- connection ----- */
-async function wxStatus() { try { wxShow(await wxCall({ action: 'status' })); } catch (e) { WX.st = null; $('#wxNum').textContent = ''; $('#wxSetupNote').hidden = false; $('#wxSetupNote').textContent = 'WhatsApp automation is not ready yet: ' + e.message; } }
+async function wxStatus() { try { wxShow(await wxCall({ action: 'status' })); } catch (e) { WX.st = null; $('#wxNum').textContent = ''; $('#wxSetupNote').hidden = false; $('#wxSetupNote').textContent = 'Business chat automation is not ready yet: ' + e.message; } }
 function wxShow(d) { WX.st = d; S.wxOn = !!d.connected; waBar(); const own = S.role === 'owner', chip = (t, c) => `<span class="chip c-${c}">${esc(t)}</span>`, f = $('#wxForm');
   $('#wxNum').textContent = d.connected ? [d.name, d.phone].filter(Boolean).join(' · ') : '';
   const N = $('#wxSetupNote'), msg = !d.connected ? 'No WhatsApp API number is connected yet.' : d.problem ? 'WhatsApp problem: ' + d.problem : d.receiving === false ? 'The number is connected, but its messages do not come here yet.' : '';
@@ -2297,7 +2297,7 @@ $('#waAutoL').onclick = async e => { const b = e.target.closest('[data-g]'); if 
 // the database lists what is due; this asks the server to send it
 async function autoRun() { if (!S.store || WX.autoBusy || !WX.auto) return; WX.autoBusy = true; const store = S.store.id; let sent = 0, failed = 0;
   try { for (let i = 0; i < 30 && S.store.id === store; i++) { const { data, error } = await sb.from('wa_jobs').select('id').eq('store_id', store).eq('status', 'new').limit(1); if (error || !data.length) break; const d = await wxCall({ action: 'auto_run' }); sent += d.sent; failed += d.failed; if (!d.took) break; }
-    if (sent || failed) { toast([sent ? `${sent} WhatsApp message${sent > 1 ? 's' : ''} sent` : '', failed ? `${failed} not sent, see WhatsApp automation → Templates` : ''].filter(Boolean).join(' · ')); if (S.view === 'whatsapp') { wxLoad(); if (WX.tab === 'templates') autoLoad(); } } }
+    if (sent || failed) { toast([sent ? `${sent} WhatsApp message${sent > 1 ? 's' : ''} sent` : '', failed ? `${failed} not sent, see Business chat automation → Templates` : ''].filter(Boolean).join(' · ')); if (S.view === 'whatsapp') { wxLoad(); if (WX.tab === 'templates') autoLoad(); } } }
   catch (e) { console.warn('Order messages:', e.message); } finally { WX.autoBusy = false; } }
 setInterval(autoRun, 15000);
 // under a template of the shop: when it goes, and its switch. The languages of one name share it
