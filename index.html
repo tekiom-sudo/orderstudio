@@ -454,7 +454,7 @@ label.chk{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:va
       <form id="shopForm" class="card db" style="margin-top:18px">
         <h2>Shopify</h2>
         <p class="muted" style="margin:0" id="shopStatus">Not connected.</p>
-        <p class="muted" style="margin:0">Use the same Shopify app as TEKIOM Desk: its <b>Client ID</b> and <b>Client secret</b> (Shopify Dev Dashboard), or an old token starting with <b>shpat_</b>. It needs read_products, write_orders, write_inventory, and read and write merchant_managed_fulfillment_orders (to fulfil from here). The secret is kept on the server only, never in this page.</p>
+        <p class="muted" style="margin:0">Use the same Shopify app as TEKIOM Desk: its <b>Client ID</b> and <b>Client secret</b> (Shopify Dev Dashboard), or an old token starting with <b>shpat_</b>. It needs read_products, write_orders, write_order_edits (for “Update to Shopify”), write_inventory, and read and write merchant_managed_fulfillment_orders (to fulfil from here). The secret is kept on the server only, never in this page.</p>
         <div class="f2">
           <label class="full">Store address<input name="shop" placeholder="tekiom.myshopify.com" required></label>
           <label>Client ID<input name="client_id" autocomplete="off"></label>
@@ -590,7 +590,7 @@ label.chk{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:va
       <label class="full">Note<input id="o_note"></label>
     </div>
     <div class="tot" id="oTot"></div>
-    <div class="row"><button class="pri" id="oSave">Save order</button><button type="button" class="acc" id="oSaveInv">Save + GST invoice</button></div>
+    <div class="row"><button class="pri" id="oSave">Save order</button><button type="button" class="acc" id="oSaveInv">Save + GST invoice</button><button type="button" id="oSaveUps" hidden>Save + Update to Shopify</button></div>
   </div>
 </form></dialog>
 
@@ -651,7 +651,7 @@ label.chk{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:va
     <div><h3 style="font-size:17px;margin-bottom:8px">Packing slip: box &amp; weight</h3><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(110px,1fr))">
       <label>Length (cm)<input id="e_l" type="number" min="0" step="0.1"></label><label>Width (cm)<input id="e_w" type="number" min="0" step="0.1"></label><label>Height (cm)<input id="e_h" type="number" min="0" step="0.1"></label><label>Weight (g)<input id="e_g" type="number" min="0" step="1"></label></div></div>
     <div class="tot" id="eTot"></div>
-    <div class="row"><button class="pri" id="eSave">Save invoice</button><button type="button" data-close>Cancel</button></div>
+    <div class="row"><button class="pri" id="eSave">Save invoice</button><button id="eSaveUps" value="ups" hidden>Save + Update to Shopify</button><button type="button" data-close>Cancel</button></div>
   </div>
 </form></dialog>
 
@@ -663,6 +663,14 @@ label.chk{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:va
     <label class="chk" id="fMailW"><input type="checkbox" id="fMail"> Shopify emails the tracking number to the customer</label>
     <p id="fErr" style="margin:0;color:var(--bad)" role="alert"></p>
     <div class="row"><button class="pri" id="fSave">Save</button><button type="button" data-close>Cancel</button></div></div>
+</form></dialog>
+
+<!-- ============ UPDATE TO SHOPIFY: RESULT ============ -->
+<dialog id="dUps" style="width:min(560px,96vw)"><form method="dialog">
+  <div class="dh"><h2 id="uTitle"></h2></div>
+  <div class="db"><div id="uText" class="db" style="padding:0;gap:10px" role="status"></div>
+    <ol id="uSteps" style="margin:0;padding-left:20px" hidden><li>Shopify Dev Dashboard → your app → Create version.</li><li>Add <b>write_order_edits</b> to the scopes, keep the others, and press Release.</li><li>Shopify admin → Settings → Apps → open the app and approve the new access.</li><li>Press “Update to Shopify” again.</li></ol>
+    <div class="row"><button class="pri">OK</button></div></div>
 </form></dialog>
 
 <!-- ============ GET ORDERS FROM SHOPIFY ============ -->
@@ -977,7 +985,7 @@ $$('.pgr').forEach(p => { p.onchange = e => { const first = PG.n * PG.size; PG.s
 // one line in the list; the full product details open below the order
 function itemCell(o) { const I = o.order_items || []; if (!I.length) return '–'; const on = openItems.has(o.id);
   return `<button type="button" class="itm" data-a="items" aria-expanded="${on}" title="Show product details"><span class="nm">${esc(I[0].name)}</span><span class="qt">×${esc(I[0].qty)}</span>${I.length > 1 ? `<span class="chip c-info" style="white-space:nowrap">+${I.length - 1}</span>` : ''}<span class="ar" aria-hidden="true">▾</span></button>`; }
-const detailRow = o => openItems.has(o.id) && o.order_items?.length ? `<tr class="det"><td colspan="10"><ul>${o.order_items.map(i => `<li><span>${esc(i.name)}${i.sku ? ` <span class="muted">· ${esc(i.sku)}</span>` : ''}</span><span><b>×${esc(i.qty)}</b> · ${money(i.price)}${i.qty > 1 ? ' each' : ''}</span></li>`).join('')}</ul></td></tr>` : '';
+const detailRow = o => openItems.has(o.id) && o.order_items?.length ? `<tr class="det" data-id="${o.id}"><td colspan="10"><ul>${o.order_items.map(i => `<li><span>${esc(i.name)}${i.sku ? ` <span class="muted">· ${esc(i.sku)}</span>` : ''}</span><span><b>×${esc(i.qty)}</b> · ${money(i.price)}${i.qty > 1 ? ' each' : ''}</span></li>`).join('')}</ul>${o.shopify_edit_due ? '' : upsBtn(o, 'ghost').replace(/ title="[^"]*"/, '')}</td></tr>` : '';
 function renderOrders() { const { base, list: L } = shownOrders();
   const key = JSON.stringify([S.tab, FL, $('#q').value]); if (key !== PG.key) { PG.key = key; PG.n = 0; } PG.n = Math.min(PG.n, Math.max(0, Math.ceil(L.length / PG.size) - 1));   // a new filter starts at page 1
   $('#tabs').innerHTML = [...STATUS, ['cod','COD to collect'], ['all','All']].map(([k, l]) => `<button type="button" data-t="${k}" aria-pressed="${k === S.tab}">${l} ${base.filter(o => inTab(o, k)).length}</button>`).join('');
@@ -1029,7 +1037,7 @@ $('#oRows').addEventListener('click', async e => {
     if (!trackTpl().includes('{n}')) navigator.clipboard?.writeText(n).then(() => toast(n + ' copied, in case you need to paste it'), () => {}); return; }
   const b = e.target.closest('button[data-a]'); if (!b) return; const o = S.orders.find(x => x.id === b.closest('tr').dataset.id);
   if (b.dataset.a === 'items') { if (!openItems.delete(o.id)) openItems.add(o.id); renderOrders(); $(`#oRows tr[data-id="${o.id}"] .itm`)?.focus(); return; }
-  if (b.dataset.a === 'inv') openInvoice(o); if (b.dataset.a === 'edit') openOrder(o); if (b.dataset.a === 'push') pushOne(o); if (b.dataset.a === 'paid') markPaid(o); if (b.dataset.a === 'cod') openCod([o]); if (b.dataset.a === 'uncod') undoCod(o); if (b.dataset.a === 'trk') openFulfil([o]); if (b.dataset.a === 'wa') sendLink(o); if (b.dataset.a === 'copy') copyLink(o); });
+  if (b.dataset.a === 'inv') openInvoice(o); if (b.dataset.a === 'edit') openOrder(o); if (b.dataset.a === 'push') pushOne(o); if (b.dataset.a === 'ups') updateShop(o); if (b.dataset.a === 'paid') markPaid(o); if (b.dataset.a === 'cod') openCod([o]); if (b.dataset.a === 'uncod') undoCod(o); if (b.dataset.a === 'trk') openFulfil([o]); if (b.dataset.a === 'wa') sendLink(o); if (b.dataset.a === 'copy') copyLink(o); });
 
 /* ----- fulfil + tracking number ----- */
 let ful = [];
@@ -1681,12 +1689,23 @@ async function markPaid(o) { if (!confirm('Did you receive ' + money(o.amount) +
   catch (e) { toast(e.message); } }
 
 function shopCell(o) {
-  if (o.shopify_order_name) return `<span class="chip c-pre" title="Order generated in Shopify">Shopify ${esc(o.shopify_order_name)}</span>${o.shopify_fulfillment_status === 'PARTIALLY_FULFILLED' ? '<div style="margin-top:4px"><span class="chip c-cod">Partially fulfilled</span></div>' : ''}`;
+  if (o.shopify_order_name) return `<span class="chip c-pre" title="Order generated in Shopify">Shopify ${esc(o.shopify_order_name)}</span>${o.shopify_edit_due || updating.has(o.id) ? upsBtn(o, 'pri') : ''}${o.shopify_fulfillment_status === 'PARTIALLY_FULFILLED' ? '<div style="margin-top:4px"><span class="chip c-cod">Partially fulfilled</span></div>' : ''}`;
   if (pushing.has(o.id) || o.shopify_push_status === 'pushing') return '<span class="chip c-info">Sending…</span>';
   if (!S.shop?.connected || o.source === 'amazon') return '<span class="muted">—</span>';
   if (o.shopify_push_status === 'failed') return `<button class="sm" data-a="push" title="${esc(o.shopify_push_error || '')}" style="color:var(--bad)">Retry Shopify</button>`;
   return '<button class="sm" data-a="push">To Shopify</button>'; }
-const pushing = new Set();
+const pushing = new Set(), updating = new Set();
+/* ----- an edited order goes to Shopify only with this button ----- */
+const canUps = o => !!o && inShop(o) && o.status !== 'cancelled';
+const upsBtn = (o, c) => canUps(o) ? `<div style="margin-top:4px"><button type="button" class="sm ${c}" data-a="ups" style="white-space:nowrap" title="Edited here. Shopify does not have the change yet."${updating.has(o.id) ? ' disabled>Updating…' : '>Update to Shopify'}</button></div>` : '';
+async function upsDue(o) { if (!canUps(o)) return; o.shopify_edit_due = true; const { error } = await sb.from('orders').update({ shopify_edit_due: true }).eq('id', o.id); if (error) console.warn('Update to Shopify reminder not saved: run the part 24 SQL', error.message); }
+function upsSay(title, L, steps) { $('#uTitle').textContent = title; $('#uText').innerHTML = L.map(x => `<p style="margin:0">${esc(x)}</p>`).join(''); $('#uSteps').hidden = !steps; $('#dUps').showModal(); }
+async function updateShop(o) { if (!canUps(o) || updating.has(o.id)) return; updating.add(o.id); render(); const n = o.shopify_order_name;
+  try { const d = await shopCall({ action: 'update_order', order_id: o.id }); Object.assign(o, d.patch);
+    if (d.warn.length) upsSay(`Shopify ${n} ${d.done.length ? 'is updated' : 'was already the same'}`, d.warn); else toast(d.done.length ? `Shopify ${n} updated: ${d.done.join(', ')}` : `Shopify ${n} already has the same details`); }
+  catch (e) { const scope = /NEEDS_ORDER_EDITS/.test(e.message); await upsDue(o);
+    upsSay(`Shopify ${n} was not updated`, ['Your change is saved in OrderStudio.', scope ? 'Shopify must first allow this app to edit orders. You do this once:' : /unknown action/i.test(e.message) ? 'Deploy the new index.ts in Supabase first.' : e.message], scope); }
+  finally { updating.delete(o.id); render(); } }
 async function pushOne(o, quiet) { if (o.shopify_order_name || pushing.has(o.id) || o.source === 'amazon') return !!o.shopify_order_name;   // Amazon orders stay out of Shopify
   pushing.add(o.id); render();
   try { const d = await shopCall({ action: 'push_order', order_id: o.id });
@@ -1712,7 +1731,7 @@ function renderTot() { const t = totals(); $('#oTot').innerHTML = `<div><span>Pr
 const blankItem = () => ({ product_id: null, name: '', qty: 1, price: '', gst_rate: S.store.default_gst_rate ?? 12, sku: null, compare_price: null });
 function openOrder(o) { const it = o ? (o.order_items || []).map(i => ({ ...i })) : [blankItem()];
   F = { id: o?.id || null, items: it.length ? it : [blankItem()], hand: new Set(), auto: new Set(), filled: new Set() }; clearMarks(); fillSay(''); $('#oFill').disabled = false;
-  $('#oTitle').textContent = o ? 'Edit order ' + o.order_no : 'New order'; $('#oPaste').value = '';
+  $('#oTitle').textContent = o ? 'Edit order ' + o.order_no : 'New order'; $('#oSaveUps').hidden = !canUps(o); $('#oPaste').value = '';
   $('#c_state').innerHTML = stateOpts(o?.ship_state || S.store.state_name || 'Kerala');
   const v = { name: o?.ship_name, phone: o?.ship_phone, phone2: o?.ship_phone2, line1: o?.ship_address, line2: o?.ship_post_office, landmark: o?.ship_landmark, city: o?.ship_city, district: o?.ship_district, pin: o?.ship_pincode, email: o?.ship_email };
   CF.forEach(k => $('#c_' + k).value = v[k] || ''); F.lastPin = v.pin;
@@ -1829,12 +1848,12 @@ async function saveItems(id, items) { const { data: old, error: e1 } = await sb.
 async function refreshInvoice(id) { const { data, error } = await sb.rpc('create_invoice', { p_order: id, p_refresh: true });
   if (error) throw new Error(/create_invoice/.test(error.message) ? 'order saved, but the invoice was not updated. Run part 11 SQL in Supabase first.' : error.message); return data; }
 
-async function saveOrder(withInv) {
+async function saveOrder(withInv, withUps) {
   const items = F.items.filter(i => i.name.trim() && num(i.qty) > 0); const phone = $('#c_phone').value.replace(/\D/g, '').slice(-10), pin = $('#c_pin').value.trim();
   const errs = []; if (!$('#c_name').value.trim()) errs.push('name'); if (!/^\d{10}$/.test(phone)) errs.push('10-digit phone'); if (!/^\d{6}$/.test(pin)) errs.push('6-digit pincode'); if (!items.length) errs.push('a product');
   const loose = items.find(i => !i.product_id && /^[\d\s₹.]+$/.test(i.name)); if (loose) errs.push(`the product for “${loose.name.trim()}” (choose it from the list)`);
   if (errs.length) { toast('Please add: ' + errs.join(', ')); return; }
-  const t = totals(); const btns = [$('#oSave'), $('#oSaveInv')]; btns.forEach(b => b.disabled = true);
+  const t = totals(); const btns = [$('#oSave'), $('#oSaveInv'), $('#oSaveUps')]; btns.forEach(b => b.disabled = true);
   try {
     const row = { store_id: S.store.id, ship_name: $('#c_name').value.trim(), ship_phone: phone, ship_phone2: $('#c_phone2').value.replace(/\D/g, '').slice(-10) || null, ship_address: $('#c_line1').value.trim(), ship_post_office: $('#c_line2').value.trim(), ship_landmark: $('#c_landmark').value.trim(), ship_city: $('#c_city').value.trim(), ship_district: $('#c_district').value.trim(), ship_state: $('#c_state').value, ship_pincode: pin, ship_email: $('#c_email').value.trim() || null,
       pay_type: $('#o_pay').value, service: $('#o_service').value, shipping_charge: t.ship, discount: t.disc, discount_type: 'amt', discount_code: $('#o_code').value.trim() || null, weight_g: num($('#o_weight').value) || null, notes: $('#o_note').value.trim() || null, amount: t.total,
@@ -1847,16 +1866,17 @@ async function saveOrder(withInv) {
     else { const { data: no, error: e0 } = await sb.rpc('next_order_no', { p_store: S.store.id }); if (e0) throw e0;
       const { data, error } = await sb.from('orders').insert({ ...row, order_no: no, source: wa || F.src ? 'whatsapp' : 'manual', status: 'to_ship', order_date: today() }).select('id').single(); if (error) throw error; id = data.id; if (wa || chat) F.id = id; }
     await saveItems(id, items); const was = S.orders.find(x => x.id === id);
-    if (was?.invoice_no) await refreshInvoice(id);
+    if (was?.invoice_no) await refreshInvoice(id); await upsDue(was);
     if (wa) await waDone(wa, { status: 'confirmed', order_id: id }); if (chat) await wxTie(chat, id);
     if (amz) { await amzDone(amz, { status: 'confirmed', order_id: id }); const m = amzSkus(); items.forEach(i => { if (i.asku && i.product_id) m[i.asku] = i.product_id; }); localStorage.setItem('os-amz-sku', JSON.stringify(m)); }
     await loadOrders(); $('#dOrder').close(); render(); const o = S.orders.find(x => x.id === id); toast('Order ' + (o?.order_no || '') + ' saved');
     if (o && isNew && S.shop?.connected && S.store.shopify_auto_push !== false) await pushOne(o);
+    if (o && canUps(was)) { o.shopify_edit_due = true; render(); if (withUps) await updateShop(o); }
     if (withInv && o) openInvoice(o);
   } catch (err) { toast('Could not save: ' + (err.message || err)); }
   finally { btns.forEach(b => b.disabled = false); } }
 $('#oForm').onsubmit = e => { e.preventDefault(); saveOrder(false); };
-$('#oSaveInv').onclick = () => saveOrder(true);
+$('#oSaveInv').onclick = () => saveOrder(true); $('#oSaveUps').onclick = () => saveOrder(false, true);
 
 /* ================= PRODUCTS ================= */
 function renderProducts() { renderRates(); $('#pEmpty').hidden = !!S.products.length;
@@ -2429,23 +2449,23 @@ function openEdit(o) { if (!o) return; E = { o, items: (o.order_items || []).map
   const v = { date: d.toISOString().slice(0, 16), pay: o.pay_type, paylabel: o.payment_label || (o.pay_type === 'cod' ? 'Cash on Delivery (COD)' : 'Paid'), method: o.shipping_method || o.service, name: o.ship_name, phone: o.ship_phone, line1: o.ship_address, line2: o.ship_post_office, landmark: o.ship_landmark, city: o.ship_city, district: o.ship_district, pin: o.ship_pincode, ship: o.shipping_charge, disc: o.discount_type === 'pct' ? r2(sub * num(o.discount) / 100) : o.discount, code: o.discount_code, l: o.box_l, w: o.box_w, h: o.box_h, g: o.weight_g };
   $('#e_state').innerHTML = (o.ship_state ? '' : '<option value="" selected></option>') + stateOpts(o.ship_state || ''); Object.entries(v).forEach(([k, x]) => $('#e_' + k).value = x ?? '');
   [['l', p.L], ['w', p.W], ['h', p.H], ['g', p.g]].forEach(([k, x]) => $('#e_' + k).placeholder = x || '');
-  $('#eNote').textContent = 'The invoice number stays the same.' + (o.shopify_order_name ? ` Changes are saved in OrderStudio only: Shopify ${o.shopify_order_name} does not change.` : ''); eItems(); $('#dEdit').showModal(); }
+  $('#eNote').textContent = 'The invoice number stays the same.' + (o.shopify_order_name ? ` Shopify ${o.shopify_order_name} changes only when you press “Update to Shopify”.` : ''); $('#eSaveUps').hidden = !canUps(o); eItems(); $('#dEdit').showModal(); }
 $('#e_pay').onchange = e => { $('#e_paylabel').value = e.target.value === 'cod' ? 'Cash on Delivery (COD)' : 'Paid'; };
 $('#eAdd').onclick = () => { E.items.push(blankItem()); eItems(); };
 $('#eItems').oninput = e => { const k = e.target.dataset.k; if (k) { E.items[+e.target.closest('.eit').dataset.i][k] = e.target.value; eTot(); } };
 $('#eItems').onclick = e => { if (!e.target.classList.contains('x')) return; if (E.items.length < 2) { toast('An invoice needs at least one item'); return; } E.items.splice(+e.target.closest('.eit').dataset.i, 1); eItems(); };
 $('#e_ship').oninput = $('#e_disc').oninput = eTot;
-$('#eForm').onsubmit = async e => { e.preventDefault(); const g = k => $('#e_' + k).value.trim() || null, o = E.o, t = eTotals(), b = $('#eSave'); b.disabled = true;
+$('#eForm').onsubmit = async e => { e.preventDefault(); const g = k => $('#e_' + k).value.trim() || null, o = E.o, t = eTotals(), b = $('#eSave'), b2 = $('#eSaveUps'), ups = e.submitter === b2; b.disabled = b2.disabled = true;
   try { const dt = new Date($('#e_date').value), same = Math.abs(dt - new Date(o.created_at)) < 60000;
     const row = { pay_type: $('#e_pay').value, payment_label: g('paylabel'), shipping_method: g('method'), ship_name: g('name'), ship_phone: g('phone'), ship_address: g('line1'), ship_post_office: g('line2'), ship_landmark: g('landmark'), ship_city: g('city'), ship_district: g('district'), ship_state: g('state'), ship_pincode: g('pin'),
       shipping_charge: t.ship, discount: t.disc, discount_type: 'amt', discount_code: g('code'), amount: t.total, box_l: num(g('l')) || null, box_w: num(g('w')) || null, box_h: num(g('h')) || null, weight_g: Math.round(num(g('g'))) || null };
     if (!same) { row.created_at = dt.toISOString(); row.order_date = $('#e_date').value.slice(0, 10); }
     const { error } = await sb.from('orders').update(row).eq('id', o.id); if (error) throw error;
     await saveItems(o.id, E.items); const inv = await refreshInvoice(o.id);
-    const { data, error: e2 } = await sb.from('orders').select('*, order_items(*)').eq('id', o.id).single(); if (e2) throw e2; Object.assign(o, data); P.invs.set(o.id, inv);
-    $('#dEdit').close(); render(); await renderPrint(); toast('Invoice ' + inv.invoice_no + ' saved'); }
+    const { data, error: e2 } = await sb.from('orders').select('*, order_items(*)').eq('id', o.id).single(); if (e2) throw e2; Object.assign(o, data); P.invs.set(o.id, inv); await upsDue(o);
+    $('#dEdit').close(); render(); await renderPrint(); toast('Invoice ' + inv.invoice_no + ' saved'); if (ups) await updateShop(o); }
   catch (err) { toast('Could not save: ' + err.message); }
-  finally { b.disabled = false; } };
+  finally { b.disabled = b2.disabled = false; } };
 
 /* ================= START ================= */
 sb.auth.getSession().then(({ data }) => { if (!data.session) showAuth(); });
