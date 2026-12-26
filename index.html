@@ -470,15 +470,13 @@ label.chk{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:va
         <p class="muted" style="margin:0" id="ipState" role="status">Tracking, charges, booking and labels straight from India Post.</p>
         <div id="ipOwn" class="db" style="padding:0">
           <h3 style="font-size:17px">1. Connection</h3>
-          <p class="muted" style="margin:0">India Post answers only one fixed IP address that they have whitelisted. Set up the small server first; at the end it shows its address and key. The password and the key are kept on the server and never shown here again.</p>
+          <p class="muted" style="margin:0">Type the API login and the IDs that India Post gave to your business. OrderStudio connects to India Post through its own server, so there is nothing else to set up. The password is never shown here again.</p>
           <div class="f2">
             <label class="full">API address<input name="api_url" type="url" placeholder="https://test.cept.gov.in/beextcustomer" required><span class="muted">test.cept.gov.in is India Post's test system (UAT): nothing there is a real parcel. They send the production address after your tests.</span></label>
             <label>User name<input name="username" required></label>
             <label>Password<input name="password" type="password" autocomplete="new-password"></label>
             <label>Customer ID (10 digits)<input name="customer_id" inputmode="numeric"></label>
             <label>Contract ID (8 digits)<input name="contract_id" inputmode="numeric"></label>
-            <label>Fixed-IP server<input name="relay_url" type="url" placeholder="https://1-2-3-4.sslip.io"></label>
-            <label>Server key<input name="relay_key" type="password" autocomplete="off"></label>
           </div>
           <h3 style="font-size:17px">2. For booking</h3>
           <div class="f2">
@@ -1592,7 +1590,7 @@ async function ipShow(d) { IP.st = d; const f = $('#ipForm'), own = S.role === '
   await ipBooks(); ipBar(); }
 const ipNo = (a, n) => { const s = String(n).padStart(8, '0'), c = 11 - [8, 6, 4, 2, 3, 5, 9, 7].reduce((t, w, i) => t + w * s[i], 0) % 11; return a + s + (c === 10 ? 0 : c === 11 ? 5 : c) + 'IN'; };   // India Post's check digit
 function ipFill(d) { const f = $('#ipForm'), s = d.sender || {}, st = S.store, adr = String(st.slip_from_address || st.address || '').replace(/\s*\n\s*/g, ', ');
-  ['api_url', 'username', 'customer_id', 'contract_id', 'relay_url', 'office_pin'].forEach(k => f[k].value = d[k] || ''); f.password.value = f.relay_key.value = ''; f.password.placeholder = d.connected ? 'Saved. Leave empty to keep it.' : ''; f.relay_key.placeholder = d.has_key ? 'Saved. Leave empty to keep it.' : '';
+  ['api_url', 'username', 'customer_id', 'contract_id', 'office_pin'].forEach(k => f[k].value = d[k] || ''); f.password.value = ''; if (!d.connected) f.api_url.value = 'https://test.cept.gov.in/beextcustomer'; f.password.placeholder = d.connected ? 'Saved. Leave empty to keep it.' : '';
   if (!d.connected && !f.customer_id.value) f.customer_id.value = String(st.slip_customer_id || '').replace(/\D/g, '');
   f.office.innerHTML = d.office_id ? `<option value="${esc(d.office_id)}">${esc(d.office_name || d.office_id)}</option>` : '<option value="">Type the PIN code and press Find</option>';
   f.barcode_first.value = d.barcode_prefix ? ipNo(d.barcode_prefix, d.barcode_from) : ''; f.barcode_last.value = d.barcode_prefix ? ipNo(d.barcode_prefix, d.barcode_to) : ''; if (d.connected) $('#ipLeft').textContent = d.barcode_prefix ? `${d.numbers_left} numbers left. Numbers already on an order are skipped.` : 'The number range that India Post gave you. Without it nothing can be booked.';
@@ -1603,10 +1601,10 @@ $('#ipFind').onclick = async () => { const f = $('#ipForm'), b = $('#ipFind'); b
   catch (e) { toast(e.message); } finally { b.disabled = false; } };
 async function ipDo(btn, body, after) { const t = btn.textContent; btn.disabled = true; btn.textContent = 'Please wait…'; try { const d = await ipCall(body); document.activeElement?.blur(); await ipShow(d); after?.(d); } catch (e) { $('#ipState').textContent = e.message; toast(e.message); } finally { btn.disabled = false; btn.textContent = t; } }
 $('#ipForm').onsubmit = e => { e.preventDefault(); const f = e.target, v = k => f[k].value.trim(), o = f.office.selectedOptions[0];
-  ipDo($('#ipSave'), { action: 'save', ...Object.fromEntries(['api_url', 'username', 'password', 'customer_id', 'contract_id', 'relay_url', 'relay_key', 'office_pin', 'barcode_first', 'barcode_last'].map(k => [k, v(k)])), office_id: o?.value || '', office_name: o?.value ? o.textContent.replace(' (no delivery)', '') : '', sender: Object.fromEntries(['name', 'mobile', 'address', 'city', 'state', 'pincode'].map(k => [k, v('s_' + k)])), auto_track: f.auto_track.checked, shop_delivered: f.shop_delivered.checked },
+  ipDo($('#ipSave'), { action: 'save', ...Object.fromEntries(['api_url', 'username', 'password', 'customer_id', 'contract_id', 'office_pin', 'barcode_first', 'barcode_last'].map(k => [k, v(k)])), office_id: o?.value || '', office_name: o?.value ? o.textContent.replace(' (no delivery)', '') : '', sender: Object.fromEntries(['name', 'mobile', 'address', 'city', 'state', 'pincode'].map(k => [k, v('s_' + k)])), auto_track: f.auto_track.checked, shop_delivered: f.shop_delivered.checked },
     d => toast(d.working ? 'Saved. India Post accepted the login.' : 'Saved, but India Post does not answer yet')); };
 $('#ipCheck').onclick = () => ipDo($('#ipCheck'), { action: 'check' }, d => toast(d.working ? 'India Post accepted the login' : 'Not working yet'));
-$('#ipOff').onclick = () => { if (confirm('Forget the India Post login, the server key and the webhook address? Orders and bookings stay.')) ipDo($('#ipOff'), { action: 'disconnect' }); };
+$('#ipOff').onclick = () => { if (confirm('Forget the India Post login and the webhook address? Orders and bookings stay.')) ipDo($('#ipOff'), { action: 'disconnect' }); };
 $('#ipHookC').onclick = async () => { try { await navigator.clipboard.writeText($('#ipHookU').value); toast('Webhook address copied'); } catch (_) { $('#ipHookU').select(); } };
 $('#ipTryB').onclick = async () => { const b = $('#ipTryB'), r = $('#ipTryR'); b.disabled = true; r.textContent = 'Asking India Post…';
   try { const { list } = await ipCall({ action: 'track', numbers: [$('#ipTryN').value] }); r.innerHTML = list.length ? list[0].evs.map(e => `<div><b>${esc(evText(e))}</b> <span class="muted">${esc([e.place, evWhen(e)].filter(Boolean).join(' · '))}</span></div>`).join('') || 'No events yet.' : 'India Post does not show this number. They show only parcels booked under your customer ID.'; }
