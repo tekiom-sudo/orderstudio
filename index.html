@@ -257,12 +257,12 @@ label.chk{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:va
 
     <!-- ORDERS -->
     <section data-view="orders" class="db" style="padding:0" hidden>
-      <div class="row" style="justify-content:space-between;align-items:flex-end"><div><h1 style="font-size:30px">Orders</h1><p class="muted" style="margin:4px 0 0" id="oSync">Tick orders to print, fulfil, cancel or delete them together.</p></div><div class="row"><button id="btnDel">Upload delivery report</button><button id="btnCod">Upload COD bill</button><button id="btnOImp" hidden>Get orders from Shopify</button><button class="acc" id="btnOSync" hidden>Sync with Shopify</button></div></div>
+      <div class="row" style="justify-content:space-between;align-items:flex-end"><div><h1 style="font-size:30px">Orders</h1><p class="muted" style="margin:4px 0 0" id="oSync">Tick orders to print, fulfil, cancel or delete them together.</p></div><div class="row"><button id="btnIp" hidden>Update tracking</button><button id="btnDel">Upload delivery report</button><button id="btnCod">Upload COD bill</button><button id="btnOImp" hidden>Get orders from Shopify</button><button class="acc" id="btnOSync" hidden>Sync with Shopify</button></div></div>
       <div class="pills" id="tabs"></div>
       <div class="flt"><label>From date<input type="date" id="fFrom"></label><label>To date<input type="date" id="fTo"></label>
         <label>Sort by<select id="fSort"><option value="new">Date: newest first</option><option value="old">Date: oldest first</option><option value="hi">Order no: high to low</option><option value="lo">Order no: low to high</option></select></label>
         <div class="pills" id="fPre" role="group" aria-label="Quick dates"></div></div>
-      <div id="bulk" role="region" aria-label="Selected orders" hidden><b id="bCount"></b><button data-b="inv">Print invoices</button><button data-b="slip">Print packing slips</button><button data-b="ful">Fulfil</button><button data-b="cod">COD received</button>
+      <div id="bulk" role="region" aria-label="Selected orders" hidden><b id="bCount"></b><button data-b="inv">Print invoices</button><button data-b="slip">Print packing slips</button><button data-b="ip" hidden>Book with India Post</button><button data-b="ipl" hidden>India Post labels</button><button data-b="ful">Fulfil</button><button data-b="cod">COD received</button>
         <select id="bStatus" aria-label="Change status of selected orders"></select><button data-b="cancel">Cancel orders</button><button data-b="del" class="bad">Delete</button><button data-b="clear" class="plain">Clear</button></div>
       <div class="pgr" role="group" aria-label="Pages"></div>
       <div class="tbl" id="oTbl"><table><thead><tr><th><input type="checkbox" class="ck" id="oAll" aria-label="Select all orders in this filter, on every page" title="Select all orders in this filter, on every page"></th><th>Order</th><th>Customer</th><th>Items</th><th class="n">Amount</th><th>Payment</th><th>Shopify</th><th>Status</th><th>Tracking</th><th></th></tr></thead><tbody id="oRows"></tbody></table><div class="empty" id="oEmpty" hidden></div></div>
@@ -347,7 +347,7 @@ label.chk{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:va
 
       <div data-wx="templates" class="db" style="padding:0" hidden>
         <div class="card db" id="wtAuto"><div class="row" style="justify-content:space-between"><h2>Send order messages automatically</h2><label class="chk"><input type="checkbox" id="waAuto" role="switch" disabled> <span id="waAutoT">Off</span></label></div>
-          <p class="muted" style="margin:0">This switch turns all messages on or off together. Each template also has its own switch below. The four order messages go when an order is <b>confirmed</b>, when it is <b>fulfilled</b> with a tracking number, and when an India Post report you upload says that it is <b>out for delivery today</b> or <b>held at the post office</b>. Kerala PIN codes get it in Malayalam, others in English. Amazon orders and old imported orders get nothing. Meta charges you for template messages.</p>
+          <p class="muted" style="margin:0">This switch turns all messages on or off together. Each template also has its own switch below. The four order messages go when an order is <b>confirmed</b>, when it is <b>fulfilled</b> with a tracking number, and when India Post (the API, or a report you upload) says that it is <b>out for delivery today</b> or <b>held at the post office</b>. Kerala PIN codes get it in Malayalam, others in English. Amazon orders and old imported orders get nothing. Meta charges you for template messages.</p>
           <p id="waAutoM" role="status" style="margin:0"></p><div id="waAutoL" style="display:grid;gap:8px"></div></div>
         <div class="card db" id="wtOurs"></div>
         <div class="row" style="justify-content:space-between"><h2>Message templates</h2><button type="button" class="pri" id="wtNew">Create template</button></div>
@@ -464,6 +464,43 @@ label.chk{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:va
         <label style="flex-direction:row;align-items:center;gap:10px;font-size:15px;color:var(--ink)"><input type="checkbox" id="autoPush" style="width:22px;min-height:22px"> Send every new order to Shopify automatically</label>
         <label class="chk"><input type="checkbox" id="autoSync"> Bring fulfilled, delivered, tracking number and cancelled from Shopify automatically</label>
         <div class="row"><button class="pri" id="shopBtn">Connect Shopify</button></div>
+      </form>
+      <form id="ipForm" class="card db" style="margin-top:18px" autocomplete="off">
+        <div class="row" style="justify-content:space-between"><h2>India Post API</h2><span id="ipChip" class="chip c-grey">Not connected</span></div>
+        <p class="muted" style="margin:0" id="ipState" role="status">Tracking, charges, booking and labels straight from India Post.</p>
+        <div id="ipOwn" class="db" style="padding:0">
+          <h3 style="font-size:17px">1. Connection</h3>
+          <p class="muted" style="margin:0">India Post answers only one fixed IP address that they have whitelisted. Set up the small server first; at the end it shows its address and key. The password and the key are kept on the server and never shown here again.</p>
+          <div class="f2">
+            <label class="full">API address<input name="api_url" type="url" placeholder="https://test.cept.gov.in/beextcustomer" required><span class="muted">test.cept.gov.in is India Post's test system (UAT): nothing there is a real parcel. They send the production address after your tests.</span></label>
+            <label>User name<input name="username" required></label>
+            <label>Password<input name="password" type="password" autocomplete="new-password"></label>
+            <label>Customer ID (10 digits)<input name="customer_id" inputmode="numeric"></label>
+            <label>Contract ID (8 digits)<input name="contract_id" inputmode="numeric"></label>
+            <label>Fixed-IP server<input name="relay_url" type="url" placeholder="https://1-2-3-4.sslip.io"></label>
+            <label>Server key<input name="relay_key" type="password" autocomplete="off"></label>
+          </div>
+          <h3 style="font-size:17px">2. For booking</h3>
+          <div class="f2">
+            <label>PIN code of your post office<div class="row" style="flex-wrap:nowrap"><input name="office_pin" inputmode="numeric" maxlength="6"><button type="button" class="sm" id="ipFind">Find</button></div></label>
+            <label>Post office for drop-off or pickup<select name="office"></select></label>
+            <label>First article number<input name="barcode_first" placeholder="EK123456015IN"></label>
+            <label>Last article number<input name="barcode_last" placeholder="EK123466013IN"></label>
+            <p class="muted full" style="margin:0" id="ipLeft">The number range that India Post gave you. Each booking takes the next one, and numbers already on an order are skipped.</p>
+            <label>Sender name<input name="s_name"></label>
+            <label>Sender mobile<input name="s_mobile" inputmode="tel"></label>
+            <label class="full">Sender address, without city and PIN code<textarea name="s_address" rows="2" maxlength="240"></textarea></label>
+            <label>City<input name="s_city"></label>
+            <label>State<select name="s_state"></select></label>
+            <label>PIN code<input name="s_pincode" inputmode="numeric" maxlength="6"></label>
+          </div>
+          <h3 style="font-size:17px">3. Tracking</h3>
+          <label class="chk"><input type="checkbox" name="auto_track"> Update tracking every hour while OrderStudio is open</label>
+          <label class="chk"><input type="checkbox" name="shop_delivered"> <span>Mark delivered parcels in Shopify too. This cannot be undone from here. If “Delivered” emails are on in Shopify, customers get one.</span></label>
+          <label id="ipHook" hidden>Webhook address for India Post<div class="row"><input id="ipHookU" readonly style="flex:1 1 260px;font:13px/1.45 ui-monospace,Consolas,monospace"><button type="button" class="acc" id="ipHookC">Copy</button></div><span class="muted" id="ipHookT"></span></label>
+          <div class="row"><button class="pri" id="ipSave">Save and check</button><button type="button" id="ipCheck" hidden>Check again</button><button type="button" class="ghost bad" id="ipOff" hidden>Disconnect</button></div>
+        </div>
+        <div id="ipTry" class="db" style="padding:0" hidden><label>Try a tracking number<div class="row"><input id="ipTryN" placeholder="EK123456789IN" style="flex:0 1 260px"><button type="button" id="ipTryB">Track</button></div></label><div id="ipTryR" role="status"></div></div>
       </form>
       <div class="card db" style="margin-top:18px">
         <h2>Amazon orders</h2>
@@ -680,6 +717,23 @@ label.chk{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:va
     <div class="row"><button type="button" id="drClose">Close</button><button type="button" class="ghost" id="drReset" hidden>Start again</button></div>
   </div></dialog>
 
+<!-- ============ INDIA POST BOOKING ============ -->
+<dialog id="dIp" style="width:min(1040px,97vw)"><form id="ipF" method="dialog">
+  <div class="dh"><h2>Book with India Post</h2></div>
+  <div class="db">
+    <div id="ipTest" class="cstep" hidden><span><b>Test system.</b> Nothing here is a real parcel, and your orders are not changed.</span></div>
+    <p id="ipSkip" class="muted" style="margin:0" hidden></p>
+    <div class="f2">
+      <label>Service<select id="ipType"><option value="SP_INLAND_PARCEL">Speed Post parcel</option><option value="BUSINESS_PARCEL">Business Parcel</option><option value="24_SPP_PARSPL">24 Speed Post parcel (up to 5 kg, OTP at delivery)</option><option value="SP_INLAND_DOC">Speed Post document (up to 500 g)</option></select></label>
+      <label>How it goes<select id="ipHow"><option value="DROPOFF">I bring it to the post office</option><option value="PICKUP">India Post picks it up</option></select></label>
+      <label id="ipDW" hidden>Pickup day<input type="date" id="ipDay"></label>
+      <label id="ipSW" hidden>Pickup time<select id="ipSlot"><option value="10:00-13:00">10 AM to 1 PM</option><option value="13:00-16:00">1 PM to 4 PM</option></select></label>
+    </div>
+    <div class="tbl"><table><thead><tr><th>Order</th><th>Customer</th><th class="n">COD</th><th>Weight (g)</th><th>L × W × H (cm)</th><th>Charge / result</th></tr></thead><tbody id="ipRows"></tbody></table></div>
+    <p id="ipSum" class="muted" style="margin:0" role="status"></p><p id="ipErr" style="margin:0;color:var(--bad)" role="alert"></p>
+    <div class="row"><button class="pri" id="ipGo"></button><button type="button" id="ipCost">Check charges</button><button type="button" id="ipSlips" class="acc" hidden>Print packing slips</button><button type="button" id="ipLabels" hidden>India Post labels</button><button type="button" class="ghost" id="ipClose">Close</button></div>
+  </div></form></dialog>
+
 <!-- ============ CANCEL / DELETE ============ -->
 <dialog id="dAct" style="width:min(520px,96vw)"><form id="xForm" method="dialog">
   <div class="dh"><h2 id="xTitle"></h2></div>
@@ -816,7 +870,7 @@ $('#storeForm').onsubmit = async e => { e.preventDefault(); const st = $('#nsSta
 async function start() { $('#app').hidden = false; applyTheme(S.store.theme || 'tekiom');
   $('#stName').textContent = S.store.brand_name || S.store.name; $('#stAv').textContent = (S.store.brand_name || S.store.name || 'S').slice(0, 2).toUpperCase();
   const days = Math.ceil((new Date(S.store.trial_ends_at) - Date.now()) / 864e5); $('#stPlan').textContent = S.store.plan === 'trial' ? 'Trial · ' + Math.max(0, days) + ' days left' : S.store.plan;
-  await Promise.all([loadOrders(), loadProducts(), shopStatus()]); go(location.hash.slice(1) || 'home'); askNote(); amzMail().catch(() => {}); loadAmz(); loadWa(); waStatus(); wxStatus(); wxLoad(); autoLoad(); await autoPushStoreOrders(); syncOrders(); newOrders(); }
+  await Promise.all([loadOrders(), loadProducts(), shopStatus()]); go(location.hash.slice(1) || 'home'); askNote(); amzMail().catch(() => {}); loadAmz(); loadWa(); waStatus(); wxStatus(); wxLoad(); autoLoad(); ipStatus().then(ipNews); await autoPushStoreOrders(); syncOrders(); newOrders(); }
 
 /* ================= DATA ================= */
 async function loadOrders() { const all = [];
@@ -837,7 +891,7 @@ document.addEventListener('click', e => { const g = e.target.closest('[data-go]'
 $('#q').addEventListener('input', () => { if (S.view !== 'orders') go('orders'); else renderOrders(); });
 
 function render() { const n = S.orders.filter(o => o.status === 'to_ship').length; $('#bToShip').hidden = !n; $('#bToShip').textContent = n;
-  if (S.view === 'home') renderHome(); if (S.view === 'orders') renderOrders(); if (S.view === 'products') renderProducts(); if (S.view === 'settings') { renderSettings(); amzStatus(); waStatus(); } if (S.view === 'whatsapp') renderWx(WX.fresh); if (S.view === 'shop') { renderShop(); renderTheme(); } }
+  if (S.view === 'home') renderHome(); if (S.view === 'orders') renderOrders(); if (S.view === 'products') renderProducts(); if (S.view === 'settings') { renderSettings(); amzStatus(); waStatus(); if (WX.fresh || !IP.st) ipStatus(); } if (S.view === 'whatsapp') renderWx(WX.fresh); if (S.view === 'shop') { renderShop(); renderTheme(); } }
 
 /* ================= HOME ================= */
 function renderHome() { const O = S.orders, ts = O.filter(o => o.status === 'to_ship');
@@ -945,7 +999,7 @@ function renderOrders() { const { base, list: L } = shownOrders();
     <td>${trackCell(o)}</td>
     <td><div class="row" style="flex-wrap:nowrap"><button class="sm" data-a="inv">GST invoice</button><button class="sm ghost" data-a="edit">Edit</button></div></td></tr>${detailRow(o)}`).join('');
   renderPages(L); renderBulk(L); }
-function renderBulk(L = shownOrders().list) { $('#bulk').hidden = !sel.size; const away = sel.size - pageOf(L).filter(o => sel.has(o.id)).length; $('#bCount').textContent = sel.size + ' selected' + (away ? ` (${away} on other pages)` : ''); $('#bulk [data-b=cod]').hidden = !L.some(o => sel.has(o.id) && codDue(o));
+function renderBulk(L = shownOrders().list) { $('#bulk').hidden = !sel.size; const away = sel.size - pageOf(L).filter(o => sel.has(o.id)).length; $('#bCount').textContent = sel.size + ' selected' + (away ? ` (${away} on other pages)` : ''); $('#bulk [data-b=ip]').hidden = !ipReady() || !L.some(o => sel.has(o.id) && !ipBooked(o) && ipPlace([o]).length); $('#bulk [data-b=ipl]').hidden = !ipReady() || !L.some(o => sel.has(o.id) && ipBooked(o)); $('#bulk [data-b=cod]').hidden = !L.some(o => sel.has(o.id) && codDue(o));
   $('#bStatus').innerHTML = '<option value="">Change status…</option>' + STATUS.filter(([k]) => !['in_transit', 'cancelled'].includes(k)).map(([k, l]) => `<option value="${k}">${l}</option>`).join('');
   const a = $('#oAll'); a.checked = L.length > 0 && sel.size === L.length; a.indeterminate = sel.size > 0 && sel.size < L.length; }
 const picked = () => shownOrders().list.filter(o => sel.has(o.id));
@@ -957,7 +1011,7 @@ $('#fPre').onclick = e => { const b = e.target.closest('button'); if (!b) return
   if (!p || FL.pre === p[0]) Object.assign(FL, { from: '', to: '', pre: '' }); else Object.assign(FL, { from: ago(p[2]), to: ago(p[3]), pre: p[0] }); renderOrders(); };
 $('#oAll').onchange = e => { const L = shownOrders().list; sel.clear(); if (e.target.checked) L.forEach(o => sel.add(o.id)); renderOrders(); };
 $('#bulk').onclick = e => { const b = e.target.closest('button[data-b]'); if (!b) return; const L = picked(), k = b.dataset.b;
-  if (k === 'clear') { sel.clear(); renderOrders(); } if (k === 'inv' || k === 'slip') openPrint(L, k); if (k === 'ful') openFulfil(L.filter(o => !['cancelled', 'returned', 'delivered'].includes(o.status))); if (k === 'cancel') openAct('cancel', L.filter(o => o.status !== 'cancelled')); if (k === 'del') openAct('del', L); if (k === 'cod') openCod(L.filter(codDue), L.length); };
+  if (k === 'clear') { sel.clear(); renderOrders(); } if (k === 'inv' || k === 'slip') openPrint(L, k); if (k === 'ip') openBook(L); if (k === 'ipl') ipLabel(L, b); if (k === 'ful') openFulfil(L.filter(o => !['cancelled', 'returned', 'delivered'].includes(o.status))); if (k === 'cancel') openAct('cancel', L.filter(o => o.status !== 'cancelled')); if (k === 'del') openAct('del', L); if (k === 'cod') openCod(L.filter(codDue), L.length); };
 $('#bStatus').onchange = e => { const v = e.target.value; if (v) setStatus(picked(), v); };
 
 async function setStatus(list, status) {
@@ -1518,6 +1572,109 @@ $('#drRows').onchange = e => { const x = drList().find(y => y.no === e.target.cl
 $('#drAll').onchange = e => { drList().filter(x => x.pick !== undefined && (DR.tab === 'all' || x.kind === DR.tab)).forEach(x => drTick(x, e.target.checked && (!x.ask || DR.tab === 'check'))); drDraw(); };   // a conflict is never ticked from “All”
 $('#drGet').onclick = () => { const D = drList().filter(x => x.kind === 'miss').map(x => x.booked).filter(Boolean).sort(); $('#btnOImp').click(); if (D.length) { iPick('custom'); const d = new Date(D[0] + 'T00:00:00'); d.setDate(d.getDate() - 7); $('#iFrom').value = ymd(d); $('#iTo').value = D[D.length - 1]; } };
 $('#dImp').addEventListener('close', () => { if ($('#dDel').open) drDraw(); });
+
+/* ----- India Post API: tracking, booking, labels ----- */
+const IP = { st: null, books: new Map(), busy: false, L: [], charge: new Map(), res: new Map(), seen: null, noShop: false };
+async function ipCall(body) { const { data, error } = await sb.functions.invoke('indiapost', { body: { store_id: S.store.id, ...body } });
+  if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch (_) {} throw new Error(/failed to send|not found.*function|function not found/i.test(m) ? 'Deploy the Edge Function “indiapost” in Supabase first.' : m); }
+  if (data?.error) throw new Error(data.error); return data; }
+async function ipStatus() { const store = S.store.id; let d; try { d = await ipCall({ action: 'status' }); } catch (e) { if (S.store.id !== store) return; IP.st = null; $('#ipState').textContent = 'Not reachable yet: ' + e.message; ipBar(); return; }
+  if (S.store.id === store) await ipShow(d); }
+const ipReady = () => !!IP.st?.connected && IP.st.working;
+function ipBar() { $('#btnIp').hidden = !ipReady() || IP.st.test; if (S.view === 'orders') renderBulk(); }
+async function ipBooks() { if (!IP.st?.connected) return; const all = new Map(); for (let i = 0; i < 20; i++) { const { data, error } = await sb.from('ip_bookings').select('order_id, status, barcode, tariff, error').eq('store_id', S.store.id).eq('test', IP.st.test).order('created_at', { ascending: false }).order('id').range(i * 1000, i * 1000 + 999); if (error) return; data.forEach(b => all.set(b.order_id, b)); if (data.length < 1000) break; } IP.books = all; }
+async function ipShow(d) { IP.st = d; const f = $('#ipForm'), own = S.role === 'owner', chip = $('#ipChip'), when = t => new Date(t).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  chip.textContent = !d.connected ? 'Not connected' : !d.working ? 'Not working yet' : d.test ? 'Connected: test system' : 'Connected'; chip.className = 'chip ' + (!d.connected ? 'c-grey' : !d.working ? 'c-bad' : d.test ? 'c-info' : 'c-pre');
+  $('#ipState').textContent = !d.connected ? 'Tracking, charges, booking and labels straight from India Post.' : d.last_error || (d.last_track_at ? 'Tracking last updated at ' + when(d.last_track_at) + '.' : d.working ? 'India Post accepted the login.' : '');
+  $('#ipOwn').hidden = !own; $('#ipCheck').hidden = $('#ipOff').hidden = !d.connected; $('#ipTry').hidden = !d.working;
+  if (own && !f.contains(document.activeElement)) ipFill(d);
+  $('#ipHook').hidden = !d.hook_url; $('#ipHookU').value = d.hook_url || ''; $('#ipHookT').textContent = 'India Post sends each status here the moment it changes, after they approve it (5 to 10 days). Give it only to India Post. ' + (d.last_hook_at ? 'Last message: ' + when(d.last_hook_at) + '.' : 'Nothing has come yet.');
+  await ipBooks(); ipBar(); }
+const ipNo = (a, n) => { const s = String(n).padStart(8, '0'), c = 11 - [8, 6, 4, 2, 3, 5, 9, 7].reduce((t, w, i) => t + w * s[i], 0) % 11; return a + s + (c === 10 ? 0 : c === 11 ? 5 : c) + 'IN'; };   // India Post's check digit
+function ipFill(d) { const f = $('#ipForm'), s = d.sender || {}, st = S.store, adr = String(st.slip_from_address || st.address || '').replace(/\s*\n\s*/g, ', ');
+  ['api_url', 'username', 'customer_id', 'contract_id', 'relay_url', 'office_pin'].forEach(k => f[k].value = d[k] || ''); f.password.value = f.relay_key.value = ''; f.password.placeholder = d.connected ? 'Saved. Leave empty to keep it.' : ''; f.relay_key.placeholder = d.has_key ? 'Saved. Leave empty to keep it.' : '';
+  if (!d.connected && !f.customer_id.value) f.customer_id.value = String(st.slip_customer_id || '').replace(/\D/g, '');
+  f.office.innerHTML = d.office_id ? `<option value="${esc(d.office_id)}">${esc(d.office_name || d.office_id)}</option>` : '<option value="">Type the PIN code and press Find</option>';
+  f.barcode_first.value = d.barcode_prefix ? ipNo(d.barcode_prefix, d.barcode_from) : ''; f.barcode_last.value = d.barcode_prefix ? ipNo(d.barcode_prefix, d.barcode_to) : ''; if (d.connected) $('#ipLeft').textContent = d.barcode_prefix ? `${d.numbers_left} numbers left. Numbers already on an order are skipped.` : 'The number range that India Post gave you. Without it nothing can be booked.';
+  f.s_name.value = s.name || st.slip_from_name || st.legal_name || st.brand_name || ''; f.s_mobile.value = s.mobile || st.slip_from_mobile || st.phone || ''; f.s_address.value = s.address || adr; f.s_city.value = s.city || ''; f.s_state.innerHTML = stateOpts(s.state || st.state_name || 'Kerala'); f.s_pincode.value = s.pincode || adr.match(/\b\d{3}\s?\d{3}\b(?!.*\b\d{3}\s?\d{3}\b)/)?.[0].replace(/\s/g, '') || '';
+  f.auto_track.checked = d.auto_track !== false; f.shop_delivered.checked = !!d.shop_delivered; }
+$('#ipFind').onclick = async () => { const f = $('#ipForm'), b = $('#ipFind'); b.disabled = true;
+  try { const { list } = await ipCall({ action: 'offices', pincode: f.office_pin.value }), L = list.filter(o => o.type !== 'BPO').sort((x, y) => y.delivery - x.delivery); if (!L.length) throw new Error('India Post has no office for this PIN code'); f.office.innerHTML = L.map(o => `<option value="${esc(o.id)}">${esc(o.name)}${o.delivery ? '' : ' (no delivery)'}</option>`).join(''); toast(L.length + (L.length === 1 ? ' office found' : ' offices found') + '. Choose one and save.'); }
+  catch (e) { toast(e.message); } finally { b.disabled = false; } };
+async function ipDo(btn, body, after) { const t = btn.textContent; btn.disabled = true; btn.textContent = 'Please wait…'; try { const d = await ipCall(body); document.activeElement?.blur(); await ipShow(d); after?.(d); } catch (e) { $('#ipState').textContent = e.message; toast(e.message); } finally { btn.disabled = false; btn.textContent = t; } }
+$('#ipForm').onsubmit = e => { e.preventDefault(); const f = e.target, v = k => f[k].value.trim(), o = f.office.selectedOptions[0];
+  ipDo($('#ipSave'), { action: 'save', ...Object.fromEntries(['api_url', 'username', 'password', 'customer_id', 'contract_id', 'relay_url', 'relay_key', 'office_pin', 'barcode_first', 'barcode_last'].map(k => [k, v(k)])), office_id: o?.value || '', office_name: o?.value ? o.textContent.replace(' (no delivery)', '') : '', sender: Object.fromEntries(['name', 'mobile', 'address', 'city', 'state', 'pincode'].map(k => [k, v('s_' + k)])), auto_track: f.auto_track.checked, shop_delivered: f.shop_delivered.checked },
+    d => toast(d.working ? 'Saved. India Post accepted the login.' : 'Saved, but India Post does not answer yet')); };
+$('#ipCheck').onclick = () => ipDo($('#ipCheck'), { action: 'check' }, d => toast(d.working ? 'India Post accepted the login' : 'Not working yet'));
+$('#ipOff').onclick = () => { if (confirm('Forget the India Post login, the server key and the webhook address? Orders and bookings stay.')) ipDo($('#ipOff'), { action: 'disconnect' }); };
+$('#ipHookC').onclick = async () => { try { await navigator.clipboard.writeText($('#ipHookU').value); toast('Webhook address copied'); } catch (_) { $('#ipHookU').select(); } };
+$('#ipTryB').onclick = async () => { const b = $('#ipTryB'), r = $('#ipTryR'); b.disabled = true; r.textContent = 'Asking India Post…';
+  try { const { list } = await ipCall({ action: 'track', numbers: [$('#ipTryN').value] }); r.innerHTML = list.length ? list[0].evs.map(e => `<div><b>${esc(evText(e))}</b> <span class="muted">${esc([e.place, evWhen(e)].filter(Boolean).join(' · '))}</span></div>`).join('') || 'No events yet.' : 'India Post does not show this number. They show only parcels booked under your customer ID.'; }
+  catch (e) { r.textContent = e.message; } finally { b.disabled = false; } };
+
+// tracking: every parcel on the way, and what changed goes on the order as with the delivery report
+const ipMoving = () => S.orders.filter(o => ['to_ship', 'in_batch', 'in_transit'].includes(o.status) && /^[A-Z]{2}\d{9}IN$/.test(artNo(o.tracking_no)) && Date.now() - new Date(o.shipped_at || o.created_at) < 120 * 864e5);
+async function ipTrack(manual) { if (!ipReady() || IP.st.test || IP.busy) return; const L = ipMoving(); if (!L.length) { if (manual) toast('No parcels with an India Post number are on the way'); return; }
+  IP.busy = true; const b = $('#btnIp'), n = { delivered: 0, returned: 0, moving: 0 }, store = S.store.id; let bad = 0, none = 0, why = ''; b.disabled = true; b.textContent = 'Updating…';
+  try { const by = new Map(); L.forEach(o => { const k = artNo(o.tracking_no); by.set(k, [...(by.get(k) || []), o]); }); const nos = [...by.keys()], got = [];
+    for (let i = 0; i < nos.length; i += 500) got.push(...(await ipCall({ action: 'track', numbers: nos.slice(i, i + 500) })).list);
+    none = nos.length - got.length; const jobs = [];
+    for (const r of got) { const O = by.get(r.no); if (!O || O.length > 1 || !r.evs.length) continue; const o = O[0], evs = r.evs.sort((x, y) => evTime(y) - evTime(x)), ev = evs[0];
+      const base = (o.track_events || []).filter(e => !(e.h && evTime(e) <= evTime(ev)));   // the full list replaces what the webhook sent one by one
+      if (evTime(base[0]) > evTime(ev)) continue; let what = evWhat(ev.text); if (what === 'returned' && o.cod_received) what = 'moving';
+      const change = what !== 'moving' && o.status !== what, have = new Set(base.map(evKey)); if (!change && evs.every(e => have.has(evKey(e)))) continue;
+      jobs.push({ o, base, evs, ev, what, change, tariff: r.tariff }); }
+    let i = 0; await Promise.all([1, 2, 3].map(async () => { while (i < jobs.length && S.store.id === store) { const x = jobs[i++]; x.o.track_events = x.base;
+      try { await drSave(x, !!IP.st.shop_delivered && !IP.noShop); n[x.change ? x.what : 'moving']++; } catch (e) { bad++; why = e.message; if (/^Check 16|^NEED_SCOPE/.test(e.message)) IP.noShop = true; } } }));
+    IP.st.last_track_at = new Date().toISOString(); b.title = 'Last updated at ' + new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+    const said = [n.delivered && n.delivered + ' delivered', n.returned && n.returned + ' came back', n.moving && n.moving + ' moved on', bad && bad + ' not saved: ' + why, manual && none && none + ' not known to India Post'].filter(Boolean).join(' · '); if (manual || n.delivered || n.returned || bad) toast(said || 'Nothing new'); if (jobs.length && !document.activeElement?.closest('#oRows')) render(); }
+  catch (e) { if (manual) toast(e.message); else console.warn('India Post tracking:', e.message); b.title = e.message; }
+  finally { IP.busy = false; b.disabled = false; b.textContent = 'Update tracking'; } }
+$('#btnIp').onclick = () => ipTrack(true);
+setInterval(() => { if (S.store && ipReady() && IP.st.auto_track && Date.now() - new Date(IP.st.last_track_at || 0) > 36e5 && Date.now() - (IP.tried || 0) > 6e5) { IP.tried = Date.now(); ipTrack(); } }, 30000);
+
+// webhook: the server has already changed the order; here it only appears, within half a minute
+async function ipNews() { if (!S.store || !IP.st?.connected || IP.st.test || IP.newsBusy) return; IP.newsBusy = true; const store = S.store.id;
+  try { if (!IP.seen) IP.seen = S.orders.reduce((m, o) => o.ip_event_at > m ? o.ip_event_at : m, new Date(Date.now() - 6e5).toISOString());
+    const { data, error } = await sb.from('orders').select('id, status, track_events, delivered_at, ip_event_at, ip_shop_due').eq('store_id', store).gt('ip_event_at', IP.seen).order('ip_event_at').limit(500); if (error || S.store.id !== store) return;
+    const moved = []; data.forEach(d => { IP.seen = d.ip_event_at; const o = S.orders.find(x => x.id === d.id); if (!o) return; const was = o.status; Object.assign(o, d); moved.push([o, was !== o.status]); });
+    if (moved.length) { if (!document.activeElement?.closest('#oRows')) render(); toast(moved.length === 1 ? moved[0][0].order_no + ': ' + evText(lastEvent(moved[0][0]) || { text: 'updated' }) : `India Post: ${moved.length} orders updated`); }
+    if (!IP.noShop) for (const o of S.orders.filter(x => x.ip_shop_due && inShop(x))) {   // one window takes each order
+      const { data: mine } = await sb.from('orders').update({ ip_shop_due: false }).eq('id', o.id).eq('ip_shop_due', true).select('id'); o.ip_shop_due = false; if (!mine?.length) continue;
+      try { Object.assign(o, (await shopCall({ action: 'deliver_order', order_id: o.id, delivered_at: o.delivered_at })).patch); } catch (e) { await sb.from('orders').update({ ip_shop_due: true }).eq('id', o.id); IP.noShop = true; toast('Shopify: ' + o.order_no + ' was not marked delivered. ' + e.message); break; } } }
+  finally { IP.newsBusy = false; } }
+setInterval(ipNews, 30000);
+
+// booking
+const ipBooked = o => IP.books.get(o.id)?.status === 'booked';
+const ipPlace = L => L.filter(o => IP.st.test ? o.status !== 'cancelled' : ['to_ship', 'in_batch'].includes(o.status) && (!o.tracking_no || IP.books.get(o.id)?.barcode === o.tracking_no));
+function openBook(L) { const can = ipPlace(L).filter(o => !ipBooked(o)), skip = L.length - can.length; if (!can.length) { toast('These orders are already booked, have a tracking number, or are not unfulfilled'); return; }
+  IP.L = can.map(o => { const p = packInfo(o); return { o, weight: p.g || '', l: p.L || '', w: p.W || '', h: p.H || '' }; }); IP.charge.clear(); IP.res.clear(); $('#ipTest').hidden = !IP.st.test; $('#ipSkip').hidden = !skip; $('#ipSkip').textContent = `${skip} selected ${skip === 1 ? 'order is' : 'orders are'} left out: already booked, with a tracking number, or not unfulfilled.`;
+  $('#ipType').value = /business/i.test(can[0].service || '') ? 'BUSINESS_PARCEL' : 'SP_INLAND_PARCEL'; $('#ipHow').value = 'DROPOFF'; $('#ipDay').min = $('#ipDay').value = today(); ipHow(); $('#ipErr').textContent = ''; ipDraw(); $('#dIp').showModal(); }
+const ipHow = () => { const p = $('#ipHow').value === 'PICKUP'; $('#ipDW').hidden = $('#ipSW').hidden = !p; }; $('#ipHow').onchange = ipHow; $('#ipType').onchange = () => { IP.charge.clear(); ipDraw(); };
+const ipLeft = () => IP.L.filter(x => !IP.res.get(x.o.id)?.ok);
+function ipDraw() { const inp = (x, k, w) => `<input type="number" min="${k === 'weight' ? 1 : 0}" step="${k === 'weight' ? 1 : 0.1}" data-k="${k}" value="${esc(x[k])}" style="width:${w}px;padding:6px 8px" aria-label="${{ weight: 'Weight', l: 'Length', w: 'Width', h: 'Height' }[k]} of ${esc(x.o.order_no)}"${IP.work || IP.res.get(x.o.id)?.ok ? ' disabled' : ''}>`;
+  $('#ipRows').innerHTML = IP.L.map(x => { const o = x.o, r = IP.res.get(o.id), c = IP.charge.get(o.id), old = IP.books.get(o.id);
+    const out = r?.ok ? `<span class="chip c-pre">Booked</span> <b>${esc(r.barcode)}</b>${r.tariff != null ? `<div class="muted">${money(r.tariff)}</div>` : ''}${r.note ? `<div style="color:var(--bad)">${esc(r.note)}</div>` : ''}` : r ? `<span style="color:var(--bad)">${esc(r.error)}</span>` : c ? c.error ? `<span style="color:var(--bad)">${esc(c.error)}</span>` : `<b>${money(c.total)}</b><div class="muted">for ${esc(c.charged_g)} g</div>` : old && ['failed', 'unsure', 'sending'].includes(old.status) ? `<span class="muted">Earlier try with ${esc(old.barcode)}: ${esc(old.error || 'no clear answer')}</span>` : '–';
+    return `<tr data-id="${o.id}"><td><b>${esc(o.order_no)}</b></td><td>${esc(o.ship_name)}<div class="muted">${esc([o.ship_city || o.ship_district, o.ship_pincode].filter(Boolean).join(' · '))}</div></td><td class="n">${o.pay_type === 'cod' ? money(o.amount) : 'Prepaid'}</td><td>${inp(x, 'weight', 90)}</td><td><div class="row" style="flex-wrap:nowrap;gap:4px">${inp(x, 'l', 70)}${inp(x, 'w', 70)}${inp(x, 'h', 70)}</div></td><td style="max-width:320px">${out}</td></tr>`; }).join('');
+  const left = ipLeft(), done = IP.L.length - left.length, sum = [...IP.charge.values()].filter(c => !c.error), go = $('#ipGo'); go.hidden = !left.length; go.disabled = !!IP.work; go.textContent = `${IP.st.test ? 'Test: book' : 'Book'} ${left.length} parcel${left.length === 1 ? '' : 's'}`; $('#ipCost').hidden = !left.length; $('#ipCost').disabled = !!IP.work; $('#ipClose').disabled = !!IP.work; $('#ipType').disabled = $('#ipHow').disabled = !!IP.work;
+  $('#ipSlips').hidden = !done || IP.st.test; $('#ipLabels').hidden = !done;
+  $('#ipSum').textContent = IP.work || (left.length ? (sum.length ? `Charges with GST: ${money(sum.reduce((a, c) => a + c.total, 0))} for ${sum.length} parcel${sum.length === 1 ? '' : 's'}.${$('#ipType').value === '24_SPP_PARSPL' ? '' : ' India Post does not add the COD fee here.'} ` : '') + (IP.st.test ? '' : 'Booking makes real parcels with India Post, and OrderStudio cannot cancel them.') : 'All booked. ' + (IP.st.test ? 'This was a test.' : 'Print the slips, and press Fulfil when you hand the parcels over.')); }
+$('#ipRows').oninput = e => { const x = IP.L.find(y => y.o.id === e.target.closest('tr').dataset.id); if (x) { x[e.target.dataset.k] = e.target.value; IP.charge.delete(x.o.id); } };
+$('#ipCost').onclick = async () => { const L = ipLeft(); let i = 0, n = 0; $('#ipErr').textContent = ''; IP.work = 'Asking for the charges…'; ipDraw();
+  await Promise.all([1, 2, 3].map(async () => { while (i < L.length) { const x = L[i++], o = x.o; try { IP.charge.set(o.id, await ipCall({ action: 'tariff', type: $('#ipType').value, pincode: o.ship_pincode, weight: x.weight, l: x.l, w: x.w, h: x.h, cod: o.pay_type === 'cod' ? o.amount : 0 })); } catch (e) { IP.charge.set(o.id, { error: e.message }); } $('#ipSum').textContent = `Asking for the charges: ${++n} of ${L.length}`; } })); IP.work = null; ipDraw(); };
+$('#ipF').onsubmit = async e => { e.preventDefault(); const L = ipLeft(); if (!L.length || IP.work) return; $('#ipErr').textContent = ''; L.forEach(x => IP.res.delete(x.o.id));
+  for (let i = 0; i < L.length; i += 25) { IP.work = `Booking ${i + 1} to ${Math.min(i + 25, L.length)} of ${L.length}… Keep this page open.`; ipDraw();
+    try { const d = await ipCall({ action: 'book', type: $('#ipType').value, how: $('#ipHow').value, date: $('#ipDay').value, slot: $('#ipSlot').value, parcels: L.slice(i, i + 25).map(x => ({ order_id: x.o.id, weight: x.weight, l: x.l, w: x.w, h: x.h })) });
+      d.list.forEach(r => { IP.res.set(r.id, r); const o = byId(r.id); if (o && r.patch) Object.assign(o, r.patch); }); }
+    catch (err) { $('#ipErr').textContent = err.message; break; } }
+  IP.work = null; await ipBooks(); ipDraw(); render(); ipCall({ action: 'status' }).then(d => { IP.st = d; }).catch(() => {}); };
+$('#ipClose').onclick = () => $('#dIp').close(); $('#dIp').addEventListener('cancel', e => { if (IP.work) e.preventDefault(); });
+$('#ipSlips').onclick = () => { const L = IP.L.filter(x => IP.res.get(x.o.id)?.ok).map(x => x.o); $('#dIp').close(); openPrint(L, 'slip'); };
+$('#ipLabels').onclick = e => ipLabel(IP.L.filter(x => IP.res.get(x.o.id)?.ok).map(x => x.o), e.target);
+async function ipLabel(L, btn) { L = L.filter(ipBooked); if (!L.length) { toast('These orders are not booked through the India Post API'); return; } const t = btn.textContent; btn.disabled = true; btn.textContent = 'Please wait…';
+  try { for (let i = 0; i < L.length; i += 50) { const d = await ipCall({ action: 'label', order_ids: L.slice(i, i + 50).map(o => o.id) }), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([d], { type: 'application/pdf' })); a.download = `India Post labels ${today()}${L.length > 50 ? ' ' + (i / 50 + 1) : ''}.pdf`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); } toast('Labels downloaded'); }
+  catch (e) { toast(e.message); } finally { btn.disabled = false; btn.textContent = t; } }
 
 async function markPaid(o) { if (!confirm('Did you receive ' + money(o.amount) + ' for ' + o.order_no + ' in your bank / UPI app?')) return;
   try { if (o.shopify_order_id) { const d = await shopCall({ action: 'mark_paid', order_id: o.id }); if (d.warn) toast(d.warn); }
