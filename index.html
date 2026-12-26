@@ -60,6 +60,8 @@ label.chk input[role=switch]{appearance:none;-webkit-appearance:none;width:46px;
 #wxSetupNote:not([hidden])~#wx{height:max(460px,calc(100vh - 290px))}.wxon #news{bottom:auto;top:76px}
 @media(max-width:1320px){.wx{grid-template-columns:280px minmax(0,1fr)}.wxr{display:none}.wxo{display:block}.wx.info .wxr{display:flex;grid-column:2;grid-row:1;border:0}.wx.info .wxc{display:none}}
 @media(max-width:900px){.wx{grid-template-columns:minmax(0,1fr);height:max(420px,calc(100dvh - 120px))}.wxl{border:0}.wxc{display:none}.wx.on .wxl{display:none}.wx.on .wxc{display:grid}.wxb{display:block}.wx.on.info .wxc{display:none}.wx.info .wxr{grid-column:1}.wxt{max-height:132px;overflow:auto}}
+/* booking page */
+#bkRows td,#bkTbl th{padding-left:9px;padding-right:9px}#bkRows td:nth-child(3){min-width:120px}#bkRows .bkt{width:auto;min-height:32px;padding:3px 8px;margin-bottom:6px;font-size:13px}#bkRows .bkr{min-width:170px;max-width:260px;font-size:13.5px}#bkRows td:last-child{position:sticky;right:0;background:var(--card);box-shadow:-1px 0 0 var(--line)}#bkRows tr.on td:last-child{background:var(--soft)}#dBk .bkt{width:auto}
 /* layout */
 #app{display:flex;flex-wrap:wrap;min-height:100vh}
 #side{flex:1 1 230px;max-width:100%;background:var(--side);color:#fff;padding:18px 12px;display:flex;flex-direction:column;gap:4px}
@@ -162,9 +164,9 @@ dialog::backdrop{background:#0008}
 .slip th{background:#e6edf7;font-weight:700}.slip .q{width:11mm}
 /* orders toolbar */
 .flt{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}.flt label{flex:0 1 160px}.flt label:nth-of-type(3){flex-basis:210px}.flt .pills{padding-bottom:3px}
-#bulk{position:sticky;top:0;z-index:5;display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 14px;border-radius:14px;background:var(--ink);color:var(--bg)}
-#bulk button,#bulk select{min-height:36px;padding:4px 12px;font-size:13px;color:var(--ink);background:var(--card);width:auto}
-#bulk .bad,button.bad{color:var(--bad)}#bulk .plain{background:transparent;color:inherit;border-color:currentColor}
+#bulk,#bkBar{position:sticky;top:0;z-index:5;display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 14px;border-radius:14px;background:var(--ink);color:var(--bg)}
+#bulk button,#bulk select,#bkBar button,#bkBar select{min-height:36px;padding:4px 12px;font-size:13px;color:var(--ink);background:var(--card);width:auto}
+#bulk .bad,button.bad{color:var(--bad)}#bulk .plain,#bkBar .plain{background:transparent;color:inherit;border-color:currentColor}
 input.ck{width:20px;height:20px;min-height:0;padding:0;accent-color:var(--pri);cursor:pointer;display:block}
 tr.on td{background:var(--soft)}
 .lev{max-width:230px;margin-top:4px;font-size:12.5px;line-height:1.35;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lev b{color:var(--ink);font-weight:600}
@@ -226,6 +228,7 @@ label.chk{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:va
     <button class="nav" data-v="home">Home</button>
     <div class="navh">SELL</div>
     <button class="nav" data-v="orders">Orders <span class="badge" id="bToShip" hidden></span></button>
+    <button class="nav" data-v="booking">India Post Booking <span class="badge" id="bBook" hidden></span></button>
     <button class="nav" data-v="products">Products &amp; stock</button>
     <button class="nav" data-v="shop">Online store</button>
     <div class="navh">WHATSAPP</div>
@@ -262,23 +265,35 @@ label.chk{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:va
       <div class="flt"><label>From date<input type="date" id="fFrom"></label><label>To date<input type="date" id="fTo"></label>
         <label>Sort by<select id="fSort"><option value="new">Date: newest first</option><option value="old">Date: oldest first</option><option value="hi">Order no: high to low</option><option value="lo">Order no: low to high</option></select></label>
         <div class="pills" id="fPre" role="group" aria-label="Quick dates"></div></div>
-      <div id="bulk" role="region" aria-label="Selected orders" hidden><b id="bCount"></b><button data-b="inv">Print invoices</button><button data-b="slip">Print packing slips</button><button data-b="ip" hidden>Book with India Post</button><button data-b="ipl" hidden>India Post labels</button><button data-b="ful">Fulfil</button><button data-b="cod">COD received</button>
+      <div id="bulk" role="region" aria-label="Selected orders" hidden><b id="bCount"></b><button data-b="inv">Print invoices</button><button data-b="slip">Print packing slips</button><button data-b="ip" class="acc" hidden>Send to booking</button><button data-b="ipl" hidden>India Post labels</button><button data-b="ful">Fulfil</button><button data-b="cod">COD received</button>
         <select id="bStatus" aria-label="Change status of selected orders"></select><button data-b="cancel">Cancel orders</button><button data-b="del" class="bad">Delete</button><button data-b="clear" class="plain">Clear</button></div>
       <div class="pgr" role="group" aria-label="Pages"></div>
       <div class="tbl" id="oTbl"><table><thead><tr><th><input type="checkbox" class="ck" id="oAll" aria-label="Select all orders in this filter, on every page" title="Select all orders in this filter, on every page"></th><th>Order</th><th>Customer</th><th>Items</th><th class="n">Amount</th><th>Payment</th><th>Shopify</th><th>Status</th><th>Tracking</th><th></th></tr></thead><tbody id="oRows"></tbody></table><div class="empty" id="oEmpty" hidden></div></div>
       <div class="pgr" role="group" aria-label="Pages"></div>
     </section>
 
+    <!-- INDIA POST BOOKING -->
+    <section data-view="booking" class="db" style="padding:0" hidden>
+      <div class="row" style="justify-content:space-between;align-items:flex-end"><div><h1 style="font-size:30px">India Post Booking</h1><p class="muted" style="margin:4px 0 0">Orders sent here from Orders. After booking, an order gets its tracking number and becomes Fulfilled by itself.</p></div>
+        <div class="flt"><label style="flex-basis:230px">How it goes<select id="bkHow"><option value="DROPOFF">I bring it to the post office</option><option value="PICKUP">India Post picks it up</option></select></label><label id="bkDW" hidden>Pickup day<input type="date" id="bkDay"></label><label id="bkSW" hidden>Pickup time<select id="bkSlot"><option value="10:00-13:00">10 AM to 1 PM</option><option value="13:00-16:00">1 PM to 4 PM</option></select></label></div></div>
+      <div id="bkNote" class="cstep" role="status" hidden></div>
+      <div class="row" style="justify-content:space-between"><div class="pills" id="bkTabs"></div><div class="pills" id="bkPre" role="group" aria-label="Order date"></div></div>
+      <div class="row"><button type="button" class="sm" id="bkAi" hidden></button><span class="muted" id="bkAiT" role="status"></span></div>
+      <div id="bkBar" role="region" aria-label="Selected orders" hidden><b id="bkCount" role="status"></b><button data-b="book" class="acc"></button><button data-b="cost">Check charges</button><select id="bkSrv" aria-label="Change the service of the selected orders" style="width:auto"><option value="">Change service…</option><option value="SP_INLAND_PARCEL">Speed Post</option><option value="BUSINESS_PARCEL">Business Parcel</option><option value="24_SPP_PARSPL">24 Speed Post (OTP, up to 5 kg)</option><option value="SP_INLAND_DOC">Speed Post document (up to 500 g)</option></select><button data-b="ful">Fulfil again</button><button data-b="slip">Print packing slips</button><button data-b="lab">India Post labels</button><button data-b="out">Remove from here</button><button data-b="clear" class="plain">Clear</button><span id="bkSum" style="font-size:13px"></span></div>
+      <div class="tbl" id="bkTbl"><table><thead><tr><th><input type="checkbox" class="ck" id="bkCk" aria-label="Select all orders in this list" title="Select all orders in this list"></th><th>Order</th><th>Customer</th><th>Products</th><th class="n">Amount</th><th>Service, weight, L × W × H</th><th id="bkHc">Charge / result</th><th></th></tr></thead><tbody id="bkRows"></tbody></table></div><div class="empty card" id="bkEmpty" hidden></div>
+      <div class="row"><button type="button" id="bkMore" hidden></button></div>
+    </section>
+
     <!-- PRODUCTS -->
     <section data-view="products" class="db" style="padding:0" hidden>
-      <div class="row" style="justify-content:space-between;align-items:flex-end"><div><h1 style="font-size:30px">Products &amp; stock</h1><p class="muted" style="margin:4px 0 0">Price, MRP, stock, image, SKU and HSN come from Shopify. The GST rate you set here stays as it is.</p></div><div class="row"><button class="acc" id="btnSync">Sync from Shopify</button><button class="pri" id="btnProd">+ Add product</button></div></div>
+      <div class="row" style="justify-content:space-between;align-items:flex-end"><div><h1 style="font-size:30px">Products &amp; stock</h1><p class="muted" style="margin:4px 0 0">Price, MRP, stock, image, SKU and HSN come from Shopify. The GST rate and size you set here stay as they are. A weight that Shopify has comes from Shopify at each sync.</p></div><div class="row"><button class="acc" id="btnSync">Sync from Shopify</button><button class="pri" id="btnProd">+ Add product</button></div></div>
       <p class="muted" id="syncNote" style="margin:0"></p>
       <form id="rateForm" class="card db" style="padding:14px 16px;gap:10px">
         <div class="row" style="justify-content:space-between"><h3 style="font-size:17px">COD shipping charge by weight</h3><span class="muted">Prepaid orders: shipping is free when “Free shipping on prepaid” is on (Online store).</span></div>
         <div class="grid" id="rateGrid" style="grid-template-columns:repeat(auto-fill,minmax(120px,1fr))"></div>
         <div class="row"><button class="pri sm">Save charges</button><span class="muted">A product's own charge (column below) wins over these. A parcel with many products pays the highest one.</span></div>
       </form>
-      <div class="tbl"><table><thead><tr><th></th><th>Product</th><th>SKU</th><th class="n">Price</th><th class="n">GST</th><th class="n">Stock</th><th>Weight range</th><th class="n">COD shipping ₹</th><th></th></tr></thead><tbody id="pRows"></tbody></table><div class="empty" id="pEmpty" hidden>No products yet.</div></div>
+      <div class="tbl"><table><thead><tr><th></th><th>Product</th><th>SKU</th><th class="n">Price</th><th class="n">GST</th><th class="n">Stock</th><th>Weight and size (packed)</th><th>Weight range</th><th class="n">COD shipping ₹</th><th></th></tr></thead><tbody id="pRows"></tbody></table><div class="empty" id="pEmpty" hidden>No products yet.</div></div>
     </section>
 
     <!-- ONLINE STORE -->
@@ -586,7 +601,8 @@ label.chk{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:va
       <label>Shipping (₹)<input id="o_ship" type="number" min="0" step="0.01"></label>
       <label>Discount (₹)<input id="o_disc" type="number" min="0" step="0.01"></label>
       <label>Discount code<input id="o_code"></label>
-      <label>Weight (g)<input id="o_weight" type="number" min="0"></label>
+      <label>Weight (g)<input id="o_weight" type="number" min="0" placeholder="From the products"></label>
+      <div class="full"><span class="muted">Parcel size (cm). Leave empty to take it from the product, or let AI find it on the India Post Booking page.</span><div class="row" style="flex-wrap:nowrap;margin-top:4px"><label style="flex:1">Length<input id="o_l" type="number" min="0" step="0.1"></label><label style="flex:1">Width<input id="o_w" type="number" min="0" step="0.1"></label><label style="flex:1">Height<input id="o_h" type="number" min="0" step="0.1"></label></div></div>
       <label class="full">Note<input id="o_note"></label>
     </div>
     <div class="tot" id="oTot"></div>
@@ -608,6 +624,7 @@ label.chk{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:va
     <label>Stock<input name="stock" type="number" step="1"></label>
     <label>Low stock alert at<input name="low_stock_at" type="number" step="1"></label>
     <label>Weight (g)<input name="weight_g" type="number" step="1"></label>
+    <div class="full"><span class="muted">Size when packed (cm). The India Post Booking page uses it.</span><div class="row" style="flex-wrap:nowrap;margin-top:4px"><label style="flex:1">Length<input name="box_l" type="number" min="0" step="0.1"></label><label style="flex:1">Width<input name="box_w" type="number" min="0" step="0.1"></label><label style="flex:1">Height<input name="box_h" type="number" min="0" step="0.1"></label></div></div>
     <label>Weight range<select name="weight_range"><option value="">Auto from weight</option><option value="0-500">Below 500 g</option><option value="500-1000">500 – 1000 g</option><option value="1000-1500">1000 – 1500 g</option><option value="1500-2000">1500 – 2000 g</option><option value="2000-3000">2000 – 3000 g</option><option value="3000+">Above 3000 g</option></select></label>
     <label>COD shipping ₹ (empty = by weight range)<input name="shipping_charge" type="number" step="1" min="0"></label>
     <label class="full">Description (shown on the product page)<textarea name="description" rows="4"></textarea></label>
@@ -724,20 +741,18 @@ label.chk{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:va
   </div></dialog>
 
 <!-- ============ INDIA POST BOOKING ============ -->
-<dialog id="dIp" style="width:min(1040px,97vw)"><form id="ipF" method="dialog">
-  <div class="dh"><h2>Book with India Post</h2></div>
+<dialog id="dBk" style="width:min(760px,97vw)"><form id="bkF" method="dialog">
+  <div class="dh"><h2 id="bkT"></h2><button type="button" class="ghost sm" id="bkX">Close</button></div>
   <div class="db">
-    <div id="ipTest" class="cstep" hidden><span><b>Test system.</b> Nothing here is a real parcel, and your orders are not changed.</span></div>
-    <p id="ipSkip" class="muted" style="margin:0" hidden></p>
-    <div class="f2">
-      <label>Service<select id="ipType"><option value="SP_INLAND_PARCEL">Speed Post parcel</option><option value="BUSINESS_PARCEL">Business Parcel</option><option value="24_SPP_PARSPL">24 Speed Post parcel (up to 5 kg, OTP at delivery)</option><option value="SP_INLAND_DOC">Speed Post document (up to 500 g)</option></select></label>
-      <label>How it goes<select id="ipHow"><option value="DROPOFF">I bring it to the post office</option><option value="PICKUP">India Post picks it up</option></select></label>
-      <label id="ipDW" hidden>Pickup day<input type="date" id="ipDay"></label>
-      <label id="ipSW" hidden>Pickup time<select id="ipSlot"><option value="10:00-13:00">10 AM to 1 PM</option><option value="13:00-16:00">1 PM to 4 PM</option></select></label>
-    </div>
-    <div class="tbl"><table><thead><tr><th>Order</th><th>Customer</th><th class="n">COD</th><th>Weight (g)</th><th>L × W × H (cm)</th><th>Charge / result</th></tr></thead><tbody id="ipRows"></tbody></table></div>
-    <p id="ipSum" class="muted" style="margin:0" role="status"></p><p id="ipErr" style="margin:0;color:var(--bad)" role="alert"></p>
-    <div class="row"><button class="pri" id="ipGo"></button><button type="button" id="ipCost">Check charges</button><button type="button" id="ipSlips" class="acc" hidden>Print packing slips</button><button type="button" id="ipLabels" hidden>India Post labels</button><button type="button" class="ghost" id="ipClose">Close</button></div>
+    <div id="bkTest" class="cstep" hidden><span><b>Test system.</b> Nothing here is a real parcel, and your order is not changed.</span></div>
+    <div class="card" style="display:grid;gap:10px"><div class="row" style="justify-content:space-between"><h3 style="font-size:17px">Address</h3><div class="row"><button type="button" class="sm" id="bkEdit">Edit</button><button type="button" class="sm" id="bkChk">Check with AI</button></div></div>
+      <div id="bkAdr" style="line-height:1.5;overflow-wrap:anywhere"></div>
+      <div id="bkEd" class="f2" hidden><label class="full">Customer name<input id="b_name"></label><label>Phone<input id="b_phone" inputmode="tel"></label><label>Alt. phone<input id="b_phone2" inputmode="tel"></label><label class="full">House / building / street<input id="b_line1"></label><label class="full">Area / post office<input id="b_line2"></label><label>Landmark<input id="b_landmark"></label><label>City / place<input id="b_city"></label><label>District<input id="b_district"></label><label>State<select id="b_state"></select></label><label>Pincode<input id="b_pin" inputmode="numeric" maxlength="6"></label><div class="full row"><button type="button" class="sm acc" id="bkAdS">Save address</button><button type="button" class="sm ghost" id="bkAdX">Cancel</button></div></div>
+      <div id="bkRl" style="display:grid;gap:4px" role="status"></div><div id="bkAiR" style="display:grid;gap:6px" role="status"></div></div>
+    <div class="card" style="display:grid;gap:8px"><h3 style="font-size:17px">Products</h3><ul id="bkIt" style="margin:0;padding:0;list-style:none;display:grid;gap:4px"></ul><div id="bkPay"></div></div>
+    <div id="bkIn" class="card" style="display:grid;gap:8px"><h3 style="font-size:17px">Parcel</h3><div id="bkPk"></div><p class="muted" style="margin:0" id="bkAs"></p></div>
+    <div id="bkCh" role="status"></div><p id="bkErr" style="margin:0;color:var(--bad)" role="alert"></p>
+    <div class="row"><button class="pri" id="bkNow"></button><button type="button" class="acc" id="bkSl" hidden>Print packing slip</button><button type="button" id="bkLb" hidden>India Post label</button><span class="muted" id="bkWhy" style="flex:1 1 240px"></span></div>
   </div></form></dialog>
 
 <!-- ============ CANCEL / DELETE ============ -->
@@ -888,15 +903,16 @@ async function loadProducts() { const { data, error } = await sb.from('products'
   if (error) { toast('Products: ' + error.message); return; } S.products = data; }
 
 /* ================= NAV ================= */
-function go(v) { if (!['home','orders','products','shop','whatsapp','settings'].includes(v)) v = 'home'; S.view = v; if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v);
+function go(v) { if (!['home','orders','booking','products','shop','whatsapp','settings'].includes(v)) v = 'home'; S.view = v; if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v);
   $$('[data-view]').forEach(s => s.hidden = s.dataset.view !== v);
   $$('#side button.nav[data-v]').forEach(b => { if (b.dataset.v === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   document.body.classList.toggle('wxon', v === 'whatsapp'); WX.fresh = true; render(); WX.fresh = false; }
 $('#side').addEventListener('click', e => { const b = e.target.closest('button.nav[data-v]'); if (b) go(b.dataset.v); });
 document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) { if (g.dataset.tab) { S.tab = g.dataset.tab; Object.assign(FL, { from: '', to: '', pre: '' }); $('#q').value = ''; } go(g.dataset.go); } const c = e.target.closest('[data-close]'); if (c) c.closest('dialog').close(); });
-$('#q').addEventListener('input', () => { if (S.view !== 'orders') go('orders'); else renderOrders(); });
+$('#q').addEventListener('input', () => { if (S.view === 'booking') { BK.show = 50; renderBook(); } else if (S.view !== 'orders') go('orders'); else renderOrders(); });
 
 function render() { const n = S.orders.filter(o => o.status === 'to_ship').length; $('#bToShip').hidden = !n; $('#bToShip').textContent = n;
+  const k = S.orders.filter(bkTodo).length + S.orders.filter(bkLate).length; $('#bBook').hidden = !k; $('#bBook').textContent = k; if (S.view === 'booking') { renderBook(); if (!IP.st) ipStatus(); }
   if (S.view === 'home') renderHome(); if (S.view === 'orders') renderOrders(); if (S.view === 'products') renderProducts(); if (S.view === 'settings') { renderSettings(); amzStatus(); waStatus(); if (WX.fresh || !IP.st) ipStatus(); } if (S.view === 'whatsapp') renderWx(WX.fresh); if (S.view === 'shop') { renderShop(); renderTheme(); } }
 
 /* ================= HOME ================= */
@@ -996,7 +1012,7 @@ function renderOrders() { const { base, list: L } = shownOrders();
   $('#oEmpty').hidden = !!L.length; $('#oEmpty').textContent = S.orders.length ? 'No orders match. Change the status, dates or search.' : 'No orders here yet. Press “+ New order”.';
   $('#oRows').innerHTML = pageOf(L).map(o => `<tr data-id="${o.id}"${sel.has(o.id) ? ' class="on"' : ''}>
     <td><input type="checkbox" class="ck pick" aria-label="Select ${esc(o.order_no)}"${sel.has(o.id) ? ' checked' : ''}></td>
-    <td><b>${esc(o.order_no)}</b>${NEWS.ids.has(o.id) ? ' <span class="chip c-pre">New</span>' : ''}<div class="muted">${esc(new Date(o.created_at).toLocaleDateString('en-IN'))}${o.invoice_no ? ' · ' + esc(o.invoice_no) : ''}</div>${o.printed_at ? `<span class="chip c-grey" title="${esc(new Date(o.printed_at).toLocaleString('en-IN'))}">Printed</span>` : ''}</td>
+    <td><b>${esc(o.order_no)}</b>${NEWS.ids.has(o.id) ? ' <span class="chip c-pre">New</span>' : ''}<div class="muted">${esc(new Date(o.created_at).toLocaleDateString('en-IN'))}${o.invoice_no ? ' · ' + esc(o.invoice_no) : ''}</div>${o.printed_at ? `<span class="chip c-grey" title="${esc(new Date(o.printed_at).toLocaleString('en-IN'))}">Printed</span>` : ''}${bkTodo(o) ? ' <span class="chip c-info">In booking</span>' : ''}</td>
     <td><b>${esc(o.ship_name)}</b>${o.source === 'store' ? ' <span class="chip c-info">Online store</span>' : o.source === 'amazon' ? ' <span class="chip c-info">Amazon</span>' : o.source === 'whatsapp' ? ' <span class="chip c-info">WhatsApp</span>' : ''}<div class="muted">${esc([o.ship_city || o.ship_district, o.ship_pincode].filter(Boolean).join(' · '))} · ${esc(o.ship_phone || '')}</div></td>
     <td>${itemCell(o)}</td>
     <td class="n"><b>${money(o.amount)}</b></td>
@@ -1006,7 +1022,7 @@ function renderOrders() { const { base, list: L } = shownOrders();
     <td>${trackCell(o)}</td>
     <td><div class="row" style="flex-wrap:nowrap"><button class="sm" data-a="inv">GST invoice</button><button class="sm ghost" data-a="edit">Edit</button></div></td></tr>${detailRow(o)}`).join('');
   renderPages(L); renderBulk(L); }
-function renderBulk(L = shownOrders().list) { $('#bulk').hidden = !sel.size; const away = sel.size - pageOf(L).filter(o => sel.has(o.id)).length; $('#bCount').textContent = sel.size + ' selected' + (away ? ` (${away} on other pages)` : ''); $('#bulk [data-b=ip]').hidden = !ipReady() || !L.some(o => sel.has(o.id) && !ipBooked(o) && ipPlace([o]).length); $('#bulk [data-b=ipl]').hidden = !ipReady() || !L.some(o => sel.has(o.id) && ipBooked(o)); $('#bulk [data-b=cod]').hidden = !L.some(o => sel.has(o.id) && codDue(o));
+function renderBulk(L = shownOrders().list) { $('#bulk').hidden = !sel.size; const away = sel.size - pageOf(L).filter(o => sel.has(o.id)).length; $('#bCount').textContent = sel.size + ' selected' + (away ? ` (${away} on other pages)` : ''); $('#bulk [data-b=ip]').hidden = !L.some(o => sel.has(o.id) && (bkCan(o) || bkTodo(o))); $('#bulk [data-b=ipl]').hidden = !ipReady() || !L.some(o => sel.has(o.id) && ipBooked(o)); $('#bulk [data-b=cod]').hidden = !L.some(o => sel.has(o.id) && codDue(o));
   $('#bStatus').innerHTML = '<option value="">Change status…</option>' + STATUS.filter(([k]) => !['in_transit', 'cancelled'].includes(k)).map(([k, l]) => `<option value="${k}">${l}</option>`).join('');
   const a = $('#oAll'); a.checked = L.length > 0 && sel.size === L.length; a.indeterminate = sel.size > 0 && sel.size < L.length; }
 const picked = () => shownOrders().list.filter(o => sel.has(o.id));
@@ -1018,7 +1034,7 @@ $('#fPre').onclick = e => { const b = e.target.closest('button'); if (!b) return
   if (!p || FL.pre === p[0]) Object.assign(FL, { from: '', to: '', pre: '' }); else Object.assign(FL, { from: ago(p[2]), to: ago(p[3]), pre: p[0] }); renderOrders(); };
 $('#oAll').onchange = e => { const L = shownOrders().list; sel.clear(); if (e.target.checked) L.forEach(o => sel.add(o.id)); renderOrders(); };
 $('#bulk').onclick = e => { const b = e.target.closest('button[data-b]'); if (!b) return; const L = picked(), k = b.dataset.b;
-  if (k === 'clear') { sel.clear(); renderOrders(); } if (k === 'inv' || k === 'slip') openPrint(L, k); if (k === 'ip') openBook(L); if (k === 'ipl') ipLabel(L, b); if (k === 'ful') openFulfil(L.filter(o => !['cancelled', 'returned', 'delivered'].includes(o.status))); if (k === 'cancel') openAct('cancel', L.filter(o => o.status !== 'cancelled')); if (k === 'del') openAct('del', L); if (k === 'cod') openCod(L.filter(codDue), L.length); };
+  if (k === 'clear') { sel.clear(); renderOrders(); } if (k === 'inv' || k === 'slip') openPrint(L, k); if (k === 'ip') bkSend(L); if (k === 'ipl') ipLabel(L, b); if (k === 'ful') openFulfil(L.filter(o => !['cancelled', 'returned', 'delivered'].includes(o.status))); if (k === 'cancel') openAct('cancel', L.filter(o => o.status !== 'cancelled')); if (k === 'del') openAct('del', L); if (k === 'cod') openCod(L.filter(codDue), L.length); };
 $('#bStatus').onchange = e => { const v = e.target.value; if (v) setStatus(picked(), v); };
 
 async function setStatus(list, status) {
@@ -1582,15 +1598,15 @@ $('#drGet').onclick = () => { const D = drList().filter(x => x.kind === 'miss').
 $('#dImp').addEventListener('close', () => { if ($('#dDel').open) drDraw(); });
 
 /* ----- India Post API: tracking, booking, labels ----- */
-const IP = { st: null, books: new Map(), busy: false, L: [], charge: new Map(), res: new Map(), seen: null, noShop: false };
+const IP = { st: null, books: new Map(), busy: false, seen: null, noShop: false };
 async function ipCall(body) { const { data, error } = await sb.functions.invoke('indiapost', { body: { store_id: S.store.id, ...body } });
   if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch (_) {} throw new Error(/failed to send|not found.*function|function not found/i.test(m) ? 'Deploy the Edge Function “indiapost” in Supabase first.' : m); }
   if (data?.error) throw new Error(data.error); return data; }
 async function ipStatus() { const store = S.store.id; let d; try { d = await ipCall({ action: 'status' }); } catch (e) { if (S.store.id !== store) return; IP.st = null; $('#ipState').textContent = 'Not reachable yet: ' + e.message; ipBar(); return; }
   if (S.store.id === store) await ipShow(d); }
 const ipReady = () => !!IP.st?.connected && IP.st.working;
-function ipBar() { $('#btnIp').hidden = !ipReady() || IP.st.test; if (S.view === 'orders') renderBulk(); }
-async function ipBooks() { if (!IP.st?.connected) return; const all = new Map(); for (let i = 0; i < 20; i++) { const { data, error } = await sb.from('ip_bookings').select('order_id, status, barcode, tariff, error').eq('store_id', S.store.id).eq('test', IP.st.test).order('created_at', { ascending: false }).order('id').range(i * 1000, i * 1000 + 999); if (error) return; data.forEach(b => all.set(b.order_id, b)); if (data.length < 1000) break; } IP.books = all; }
+function ipBar() { $('#btnIp').hidden = !ipReady() || IP.st.test; if (S.view === 'orders') renderBulk(); if (S.view === 'booking' && !document.activeElement?.closest('#bkRows')) renderBook(); }
+async function ipBooks() { if (!IP.st?.connected) return; const all = new Map(); for (let i = 0; i < 20; i++) { const { data, error } = await sb.from('ip_bookings').select('order_id, status, barcode, tariff, error, article_type, parcel').eq('store_id', S.store.id).eq('test', IP.st.test).order('created_at', { ascending: false }).order('id').range(i * 1000, i * 1000 + 999); if (error) return; data.forEach(b => all.set(b.order_id, b)); if (data.length < 1000) break; } IP.books = all; }
 async function ipShow(d) { IP.st = d; const f = $('#ipForm'), own = S.role === 'owner', chip = $('#ipChip'), when = t => new Date(t).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
   chip.textContent = !d.connected ? 'Not connected' : !d.working ? 'Not working yet' : d.test ? 'Connected: test system' : 'Connected'; chip.className = 'chip ' + (!d.connected ? 'c-grey' : !d.working ? 'c-bad' : d.test ? 'c-info' : 'c-pre');
   $('#ipState').textContent = !d.connected ? 'Tracking, charges, booking and labels straight from India Post.' : d.last_error || (d.last_track_at ? 'Tracking last updated at ' + when(d.last_track_at) + '.' : d.working ? 'India Post accepted the login.' : '');
@@ -1653,33 +1669,173 @@ async function ipNews() { if (!S.store || !IP.st?.connected || IP.st.test || IP.
   finally { IP.newsBusy = false; } }
 setInterval(ipNews, 30000);
 
-// booking
+/* ================= INDIA POST BOOKING PAGE =================
+   Orders sent here from Orders (orders.booking_at). Booked for real: tracking number, Fulfilled and Shopify by itself; the "Shipped" WhatsApp message follows Fulfilled. Test system: nothing on the order changes. */
+const OLD25 = 'Run the part 25 SQL in Supabase first.';
+const IPT = { SP_INLAND_PARCEL: 'Speed Post', BUSINESS_PARCEL: 'Business Parcel', '24_SPP_PARSPL': '24 Speed Post (OTP, up to 5 kg)', SP_INLAND_DOC: 'Speed Post document (up to 500 g)' };
+const BK = { tab: 'todo', pre: '', sel: new Set(), show: 50, res: new Map(), cost: new Map(), tried: new Set(), work: '', ai: null, one: null, aiErr: '' };
 const ipBooked = o => IP.books.get(o.id)?.status === 'booked';
-const ipPlace = L => L.filter(o => IP.st.test ? o.status !== 'cancelled' : ['to_ship', 'in_batch'].includes(o.status) && (!o.tracking_no || IP.books.get(o.id)?.barcode === o.tracking_no));
-function openBook(L) { const can = ipPlace(L).filter(o => !ipBooked(o)), skip = L.length - can.length; if (!can.length) { toast('These orders are already booked, have a tracking number, or are not unfulfilled'); return; }
-  IP.L = can.map(o => { const p = packInfo(o); return { o, weight: p.g || '', l: p.L || '', w: p.W || '', h: p.H || '' }; }); IP.charge.clear(); IP.res.clear(); $('#ipTest').hidden = !IP.st.test; $('#ipSkip').hidden = !skip; $('#ipSkip').textContent = `${skip} selected ${skip === 1 ? 'order is' : 'orders are'} left out: already booked, with a tracking number, or not unfulfilled.`;
-  $('#ipType').value = /business/i.test(can[0].service || '') ? 'BUSINESS_PARCEL' : 'SP_INLAND_PARCEL'; $('#ipHow').value = 'DROPOFF'; $('#ipDay').min = $('#ipDay').value = today(); ipHow(); $('#ipErr').textContent = ''; ipDraw(); $('#dIp').showModal(); }
-const ipHow = () => { const p = $('#ipHow').value === 'PICKUP'; $('#ipDW').hidden = $('#ipSW').hidden = !p; }; $('#ipHow').onchange = ipHow; $('#ipType').onchange = () => { IP.charge.clear(); ipDraw(); };
-const ipLeft = () => IP.L.filter(x => !IP.res.get(x.o.id)?.ok);
-function ipDraw() { const inp = (x, k, w) => `<input type="number" min="${k === 'weight' ? 1 : 0}" step="${k === 'weight' ? 1 : 0.1}" data-k="${k}" value="${esc(x[k])}" style="width:${w}px;padding:6px 8px" aria-label="${{ weight: 'Weight', l: 'Length', w: 'Width', h: 'Height' }[k]} of ${esc(x.o.order_no)}"${IP.work || IP.res.get(x.o.id)?.ok ? ' disabled' : ''}>`;
-  $('#ipRows').innerHTML = IP.L.map(x => { const o = x.o, r = IP.res.get(o.id), c = IP.charge.get(o.id), old = IP.books.get(o.id);
-    const out = r?.ok ? `<span class="chip c-pre">Booked</span> <b>${esc(r.barcode)}</b>${r.tariff != null ? `<div class="muted">${money(r.tariff)}</div>` : ''}${r.note ? `<div style="color:var(--bad)">${esc(r.note)}</div>` : ''}` : r ? `<span style="color:var(--bad)">${esc(r.error)}</span>` : c ? c.error ? `<span style="color:var(--bad)">${esc(c.error)}</span>` : `<b>${money(c.total)}</b><div class="muted">for ${esc(c.charged_g)} g</div>` : old && ['failed', 'unsure', 'sending'].includes(old.status) ? `<span class="muted">Earlier try with ${esc(old.barcode)}: ${esc(old.error || 'no clear answer')}</span>` : '–';
-    return `<tr data-id="${o.id}"><td><b>${esc(o.order_no)}</b></td><td>${esc(o.ship_name)}<div class="muted">${esc([o.ship_city || o.ship_district, o.ship_pincode].filter(Boolean).join(' · '))}</div></td><td class="n">${o.pay_type === 'cod' ? money(o.amount) : 'Prepaid'}</td><td>${inp(x, 'weight', 90)}</td><td><div class="row" style="flex-wrap:nowrap;gap:4px">${inp(x, 'l', 70)}${inp(x, 'w', 70)}${inp(x, 'h', 70)}</div></td><td style="max-width:320px">${out}</td></tr>`; }).join('');
-  const left = ipLeft(), done = IP.L.length - left.length, sum = [...IP.charge.values()].filter(c => !c.error), go = $('#ipGo'); go.hidden = !left.length; go.disabled = !!IP.work; go.textContent = `${IP.st.test ? 'Test: book' : 'Book'} ${left.length} parcel${left.length === 1 ? '' : 's'}`; $('#ipCost').hidden = !left.length; $('#ipCost').disabled = !!IP.work; $('#ipClose').disabled = !!IP.work; $('#ipType').disabled = $('#ipHow').disabled = !!IP.work;
-  $('#ipSlips').hidden = !done || IP.st.test; $('#ipLabels').hidden = !done;
-  $('#ipSum').textContent = IP.work || (left.length ? (sum.length ? `Charges with GST: ${money(sum.reduce((a, c) => a + c.total, 0))} for ${sum.length} parcel${sum.length === 1 ? '' : 's'}.${$('#ipType').value === '24_SPP_PARSPL' ? '' : ' India Post does not add the COD fee here.'} ` : '') + (IP.st.test ? '' : 'Booking makes real parcels with India Post, and OrderStudio cannot cancel them.') : 'All booked. ' + (IP.st.test ? 'This was a test.' : 'Print the slips, and press Fulfil when you hand the parcels over.')); }
-$('#ipRows').oninput = e => { const x = IP.L.find(y => y.o.id === e.target.closest('tr').dataset.id); if (x) { x[e.target.dataset.k] = e.target.value; IP.charge.delete(x.o.id); } };
-$('#ipCost').onclick = async () => { const L = ipLeft(); let i = 0, n = 0; $('#ipErr').textContent = ''; IP.work = 'Asking for the charges…'; ipDraw();
-  await Promise.all([1, 2, 3].map(async () => { while (i < L.length) { const x = L[i++], o = x.o; try { IP.charge.set(o.id, await ipCall({ action: 'tariff', type: $('#ipType').value, pincode: o.ship_pincode, weight: x.weight, l: x.l, w: x.w, h: x.h, cod: o.pay_type === 'cod' ? o.amount : 0 })); } catch (e) { IP.charge.set(o.id, { error: e.message }); } $('#ipSum').textContent = `Asking for the charges: ${++n} of ${L.length}`; } })); IP.work = null; ipDraw(); };
-$('#ipF').onsubmit = async e => { e.preventDefault(); const L = ipLeft(); if (!L.length || IP.work) return; $('#ipErr').textContent = ''; L.forEach(x => IP.res.delete(x.o.id));
-  for (let i = 0; i < L.length; i += 25) { IP.work = `Booking ${i + 1} to ${Math.min(i + 25, L.length)} of ${L.length}… Keep this page open.`; ipDraw();
-    try { const d = await ipCall({ action: 'book', type: $('#ipType').value, how: $('#ipHow').value, date: $('#ipDay').value, slot: $('#ipSlot').value, parcels: L.slice(i, i + 25).map(x => ({ order_id: x.o.id, weight: x.weight, l: x.l, w: x.w, h: x.h })) });
-      d.list.forEach(r => { IP.res.set(r.id, r); const o = byId(r.id); if (o && r.patch) Object.assign(o, r.patch); }); }
-    catch (err) { $('#ipErr').textContent = err.message; break; } }
-  IP.work = null; await ipBooks(); ipDraw(); render(); ipCall({ action: 'status' }).then(d => { IP.st = d; }).catch(() => {}); };
-$('#ipClose').onclick = () => $('#dIp').close(); $('#dIp').addEventListener('cancel', e => { if (IP.work) e.preventDefault(); });
-$('#ipSlips').onclick = () => { const L = IP.L.filter(x => IP.res.get(x.o.id)?.ok).map(x => x.o); $('#dIp').close(); openPrint(L, 'slip'); };
-$('#ipLabels').onclick = e => ipLabel(IP.L.filter(x => IP.res.get(x.o.id)?.ok).map(x => x.o), e.target);
+const sql25 = () => !S.orders.length || 'booking_at' in S.orders[0];
+const bkOpen = o => ['to_ship', 'in_batch'].includes(o.status);
+const bkCan = o => bkOpen(o) && !o.tracking_no && !o.booking_at;
+const bkLate = o => !IP.st?.test && ipBooked(o) && bkOpen(o);                                     // booked, but not fulfilled yet: Shopify said no, or the page was closed
+const bkTodo = o => !!o.booking_at && bkOpen(o) && !ipBooked(o) && (!o.tracking_no || IP.books.get(o.id)?.barcode === o.tracking_no);
+const bkBad = o => bkLate(o) || (bkTodo(o) && (!!BK.res.get(o.id)?.error || ['failed', 'unsure', 'sending'].includes(IP.books.get(o.id)?.status)));
+const BKT = [['todo', 'To book', bkTodo], ['bad', 'Problems', bkBad], ['done', 'Booked', ipBooked]];
+const bkType = o => { const biz = /business/i.test(o.service || ''), t = o.ip_type; return t && IPT[t] && (t === 'BUSINESS_PARCEL') === biz ? t : biz ? 'BUSINESS_PARCEL' : 'SP_INLAND_PARCEL'; };
+// what is booked: weight, l, w, h, and where they come from. India Post takes no parcel under 14 x 9 x 1 cm, so a smaller product goes in the smallest one
+function bkPack(o) { const p = packInfo(o); let d = [p.L, p.W, p.H], small = false; if (p.src !== 'hand' && bkType(o) !== 'SP_INLAND_DOC' && d.every(Boolean) && (d[0] < 14 || d[1] < 9 || d[2] < 1)) { d.sort((a, b) => b - a); d = [Math.max(14, d[0]), Math.max(9, d[1]), Math.max(1, d[2])]; small = true; }
+  return { weight: p.gMiss ? '' : p.g || '', l: d[0] || '', w: d[1] || '', h: d[2] || '', src: d.every(Boolean) ? p.src : '', small, gAi: o.box_src === 'ai_weight' }; }
+const bkFull = o => { const p = bkPack(o); return !!(p.weight && p.l && p.w && p.h); };
+const bkAiNeed = o => { const p = packInfo(o); return !!o.order_items?.length && (p.gMiss || !['hand', 'ai', 'product'].includes(p.src)); };
+const bkChip = o => { const p = bkPack(o), [t, c] = { hand: ['Saved', 'c-pre'], ai: ['AI size', 'c-info'], product: ['From product', 'c-pre'], calc: ['Calculated', 'c-info'], store: ['Usual box', 'c-cod'], '': ['Size missing', 'c-bad'] }[p.src]; return `<span class="chip ${c}">${t}</span>${p.small ? ' <span class="muted">smallest allowed</span>' : ''}${p.weight ? p.gAi ? ' <span class="chip c-info">AI weight</span>' : '' : ' <span class="chip c-bad">Weight missing</span>'}`; };
+async function bkSave(o, patch) { const { error } = await sb.from('orders').update(patch).eq('id', o.id); if (error) throw new Error(/schema cache|column/.test(error.message) ? OLD25 : error.message); Object.assign(o, patch); BK.cost.delete(o.id); BK.res.delete(o.id); }
+function bkAll() { const q = $('#q').value.trim().toLowerCase(), p = PRE.find(x => x[0] === BK.pre), ago = n => { const d = new Date(); d.setDate(d.getDate() - n); return ymd(d); };
+  return S.orders.filter(o => (!p || (ymd(o.created_at) >= ago(p[2]) && ymd(o.created_at) <= ago(p[3]))) && (!q || [o.order_no, o.shopify_order_name, o.ship_name, o.ship_phone, o.ship_pincode, o.tracking_no, IP.books.get(o.id)?.barcode, o.ship_city, o.ship_district].join(' ').toLowerCase().includes(q))); }
+const bkList = () => bkAll().filter(BKT.find(t => t[0] === BK.tab)[2]);
+const bkInp = (o, p, k, w) => `<input type="number" min="0" step="${k === 'weight' ? 1 : 0.1}" data-k="${k}" value="${esc(p[k])}" style="width:${w}px;padding:6px" aria-label="${{ weight: 'Weight in grams', l: 'Length', w: 'Width', h: 'Height' }[k]} of ${esc(o.order_no)}"${BK.work ? ' disabled' : ''}>`;
+const bkSizes = o => { const p = bkPack(o); return `<div class="row" style="flex-wrap:nowrap;gap:4px">${bkInp(o, p, 'weight', 64)}<span class="muted">g</span>${bkInp(o, p, 'l', 50)}×${bkInp(o, p, 'w', 50)}×${bkInp(o, p, 'h', 50)}<span class="muted">cm</span></div><div class="bkc" style="margin-top:4px">${bkChip(o)}</div>`; };
+const bkSel = o => `<select class="bkt" aria-label="Service of ${esc(o.order_no)}"${BK.work ? ' disabled' : ''}>${Object.entries(IPT).map(([k, l]) => `<option value="${k}"${k === bkType(o) ? ' selected' : ''}>${esc(l.replace(/ \(.*/, ''))}</option>`).join('')}</select>`;
+function bkSay(o) { const r = BK.res.get(o.id), b = IP.books.get(o.id), c = BK.cost.get(o.id), red = t => `<div style="color:var(--bad)">${esc(t)}</div>`;
+  if (ipBooked(o)) return `<b style="white-space:nowrap">${esc(b.barcode)}</b>${b.tariff != null ? ` <span class="muted">${money(b.tariff)}</span>` : ''}<div>${IP.st?.test ? '<span class="chip c-info">Test booking</span>' : bkLate(o) ? '<span class="chip c-bad">Booked, not fulfilled yet</span>' : `<span class="chip c-pre">${esc(STATUS.find(s => s[0] === o.status)?.[1] || o.status)}</span>`}</div>${r?.note ? red(r.note) : ''}`;
+  if (r?.error) return red(r.error); if (b && ['failed', 'unsure', 'sending'].includes(b.status)) return red(b.error || 'No clear answer to the last try. Trying again uses the same number.');
+  return c ? c.error ? red(c.error) : `<b>${money(c.total)}</b><div class="muted">for ${esc(c.charged_g)} g</div>` : '<span class="muted">–</span>'; }
+const bkItems = o => { const I = o.order_items || []; return I.slice(0, 3).map(i => `<div style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(i.name)}">${esc(i.name)} <b>×${esc(i.qty)}</b></div>`).join('') + (I.length > 3 ? `<div class="muted">+${I.length - 3} more</div>` : '') || '–'; };
+function renderBook() { if (BK.store !== S.store.id) { BK.store = S.store.id; BK.sel.clear(); BK.res.clear(); BK.cost.clear(); BK.tried.clear(); BK.ai = null; BK.aiErr = ''; }
+  const all = bkAll(), L = bkList(), ids = new Set(L.map(o => o.id)), ready = ipReady(), done = BK.tab === 'done'; [...BK.sel].forEach(id => { if (!ids.has(id)) BK.sel.delete(id); });
+  $('#bkTabs').innerHTML = BKT.map(([k, l, f]) => `<button type="button" data-t="${k}" aria-pressed="${k === BK.tab}">${l} ${all.filter(f).length}</button>`).join(''); $('#bkPre').innerHTML = PRE.map(([k, l]) => `<button type="button" data-p="${k}" aria-pressed="${k === BK.pre}">${l}</button>`).join('');
+  const n = $('#bkNote'); n.hidden = ready && !IP.st.test; n.innerHTML = !sql25() ? `<b>${OLD25}</b>` : ready ? '<span><b>Test system.</b> A booking here is not a real parcel. Your orders, customers and Shopify are not changed.</span>' : `<span><b>India Post is not ready yet, so nothing can be booked.</b> ${esc(IP.st?.last_error || (IP.st && !IP.st.connected ? 'The India Post API is not connected.' : 'Checking…'))} You can already add orders and set the sizes.</span> <button type="button" class="sm" data-go="settings" style="min-width:0">Settings</button>`;
+  const need = L.filter(o => !done && bkAiNeed(o)).length; $('#bkAi').hidden = !need || !!BK.work; $('#bkAi').textContent = `Find ${need} size${need === 1 ? '' : 's'} with AI`; $('#bkAiT').textContent = BK.aiErr;
+  $('#bkEmpty').hidden = !!L.length; $('#bkEmpty').textContent = done ? 'Nothing is booked yet.' : BK.tab === 'bad' ? 'No problems.' : 'No orders are waiting. In Orders, tick the orders and press “Send to booking”.';
+  $('#bkTbl').hidden = !L.length; $('#bkMore').hidden = L.length <= BK.show; $('#bkMore').textContent = `Show more (${L.length - BK.show} left)`; $('#bkHc').textContent = done ? 'Tracking number' : 'Charge / result';
+  $('#bkRows').innerHTML = L.slice(0, BK.show).map(o => { const fixed = ipBooked(o), b = IP.books.get(o.id), x = b?.parcel; return `<tr data-id="${o.id}"${BK.sel.has(o.id) ? ' class="on"' : ''}><td><input type="checkbox" class="ck" aria-label="Select ${esc(o.order_no)}"${BK.sel.has(o.id) ? ' checked' : ''}></td>
+    <td><b>${esc(o.order_no)}</b><div class="muted">${esc(new Date(o.created_at).toLocaleDateString('en-IN'))}</div></td><td><b>${esc(o.ship_name)}</b><div class="muted">${esc([o.ship_city || o.ship_district, o.ship_pincode].filter(Boolean).join(' · '))}<br>${esc(o.ship_phone || '')}</div></td><td>${bkItems(o)}</td>
+    <td class="n"><b>${money(o.amount)}</b><div><span class="chip ${o.pay_type === 'cod' ? 'c-cod' : 'c-pre'}">${o.pay_type === 'cod' ? 'COD' : 'Prepaid'}</span></div></td>
+    <td>${fixed ? `${esc(IPT[b.article_type]?.replace(/ \(.*/, '') || '')}<div class="muted">${x ? esc(`${x.weight} g · ${[x.l, x.w, x.h].join(' × ')} cm`) : ''}</div>` : bkSel(o) + bkSizes(o)}</td><td class="bkr">${bkSay(o)}</td>
+    <td><div class="row" style="flex-wrap:nowrap">${bkLate(o) ? '<button class="sm pri" data-a="ful">Fulfil again</button>' : fixed ? '<button class="sm" data-a="slip">Slip</button><button class="sm ghost" data-a="lab" title="Label from India Post">Label</button>' : `<button class="sm pri" data-a="book"${BK.work ? ' disabled' : ''}>Book</button><button class="sm ghost" data-a="out" title="Take it off this page. The order stays in Orders."${BK.work ? ' disabled' : ''} aria-label="Remove ${esc(o.order_no)} from this page">✕</button>`}</div></td></tr>`; }).join('');
+  bkBar(L); if (ready || !IP.st) bkAuto(); }
+function bkBar(L = bkList()) { const P = L.filter(o => BK.sel.has(o.id)), todo = P.filter(o => !ipBooked(o)), late = P.filter(bkLate), n = P.length, away = L.slice(BK.show).filter(o => BK.sel.has(o.id)).length, a = $('#bkCk'); a.checked = n > 0 && n === L.length; a.indeterminate = n > 0 && n < L.length;
+  $('#bkBar').hidden = !n && !BK.work; $('#bkCount').textContent = BK.work || `${n} selected${away ? ` (${away} further down)` : ''}`; const show = (k, on) => $(`#bkBar [data-b=${k}]`).hidden = !on || !!BK.work;
+  show('book', todo.length); $('#bkBar [data-b=book]').disabled = !ipReady(); $('#bkBar [data-b=book]').textContent = `${IP.st?.test ? 'Test: book' : 'Book'} ${todo.length} together`; show('cost', todo.length && ipReady()); show('ful', late.length); show('slip', n > todo.length && !IP.st?.test); show('lab', n > todo.length); show('out', todo.length); show('clear', n);
+  $('#bkSrv').hidden = !todo.length || !!BK.work; const c = todo.map(o => BK.cost.get(o.id)).filter(x => x && !x.error); $('#bkSum').textContent = c.length && !BK.work ? `Charges with GST: ${money(c.reduce((t, x) => t + x.total, 0))} for ${c.length}. India Post does not add the COD fee here.` : ''; }
+
+// from Orders to this page
+async function bkSend(L) { const go1 = L.filter(bkCan), here = L.filter(o => o.booking_at && bkTodo(o)), left = L.length - go1.length - here.length; if (!sql25()) { toast(OLD25); return; } if (!go1.length && !here.length) { toast('Only unfulfilled orders without a tracking number can be sent to booking'); return; }
+  const at = new Date().toISOString(); for (let i = 0; i < go1.length; i += 100) { const part = go1.slice(i, i + 100), { error } = await sb.from('orders').update({ booking_at: at }).in('id', part.map(o => o.id)); if (error) { toast(/schema cache|column/.test(error.message) ? OLD25 : error.message); render(); return; } part.forEach(o => o.booking_at = at); }
+  Object.assign(BK, { store: S.store.id, tab: 'todo', pre: '', show: 50 }); BK.sel = new Set([...go1, ...here].map(o => o.id)); sel.clear(); $('#q').value = ''; go('booking'); window.scrollTo(0, 0);
+  toast(`${go1.length + here.length} order${go1.length + here.length === 1 ? ' is' : 's are'} ready to book${left ? `. ${left} left out: not unfulfilled, or with a tracking number` : ''}`); }
+
+// sizes by AI: orders with more than one product, or a product without a size. Orders with the same products are asked once
+const bkSig = o => (o.order_items || []).map(i => (i.product_id || i.name) + '*' + num(i.qty)).sort().join('|');
+function bkAuto() { if (BK.ai === false || BK.packing || !sql25()) return; const L = S.orders.filter(o => bkTodo(o) && bkAiNeed(o) && !BK.tried.has(o.id)); if (L.length) bkAiSize(L); }
+async function bkAiSize(L) { if (BK.packing) return; BK.packing = true; const store = S.store.id, by = new Map(); L.forEach(o => { BK.tried.add(o.id); const k = bkSig(o); by.set(k, [...(by.get(k) || []), o]); }); const G = [...by.values()]; let n = 0; BK.aiErr = `AI is finding the size of ${L.length} parcel${L.length === 1 ? '' : 's'}…`; $('#bkAiT').textContent = BK.aiErr;
+  try { for (let i = 0; i < G.length; i += 20) { const d = await wxCall({ action: 'pack', order_ids: G.slice(i, i + 20).map(g => g[0].id) }); if (S.store.id !== store) return; if (!d.ai) { if (d.list) continue; BK.ai = false; break; } BK.ai = true;
+      for (const x of d.list) { const g = G.find(y => y[0].id === x.id); if (!g || !bkFits(g[0], x)) continue;
+        for (const o of g) { if (!bkAiNeed(o)) continue; const p = packInfo(o), size = !['hand', 'product'].includes(p.src), patch = size ? { box_l: r2(x.l), box_w: r2(x.w), box_h: r2(x.h), box_src: p.gMiss ? 'ai_weight' : 'ai' } : { box_l: p.L, box_w: p.W, box_h: p.H, box_src: 'ai_weight' }; if (p.gMiss) patch.weight_g = x.g; await bkSave(o, patch); n++; } } }
+    BK.aiErr = BK.ai === false ? 'For sizes by AI, add an AI key in WhatsApp automation → Integration. Until then the size is calculated from the products, or is the usual box in Settings.' : n < L.length ? `AI could not find the size of ${L.length - n}. Type ${L.length - n === 1 ? 'it' : 'them'}.` : ''; }
+  catch (e) { BK.aiErr = /unknown action|connect the whatsapp number/i.test(e.message) || e.message === OLD19 ? 'For sizes by AI, deploy the new “whatsapp” Edge Function.' : 'AI could not find the sizes: ' + e.message; }
+  finally { BK.packing = false; if (S.view === 'booking' && !document.activeElement?.closest('#bkRows')) renderBook(); else $('#bkAiT').textContent = BK.aiErr; } }
+// an answer that cannot be true is not used: smaller than the products, shorter than the longest one, or mostly air
+function bkFits(o, x) { const D = (o.order_items || []).map(i => { const p = S.products.find(y => y.id === i.product_id); return p?.box_l && p.box_w && p.box_h ? { d: [+p.box_l, +p.box_w, +p.box_h], q: num(i.qty) } : null; }), known = D.filter(Boolean), vol = known.reduce((a, i) => a + i.d[0] * i.d[1] * i.d[2] * i.q, 0), box = x.l * x.w * x.h;
+  return box >= vol * 0.95 && known.every(i => Math.max(...i.d) <= x.l + 0.5) && (known.length < D.length || box <= Math.max(vol * 4, 2500)); }
+
+// charges
+async function bkCost(L) { let i = 0, n = 0; L = L.filter(o => { if (bkFull(o)) return true; BK.cost.set(o.id, { error: 'Add the weight and the size first' }); return false; }); bkWork(`Asking for the charges of ${L.length}…`);
+  await Promise.all([1, 2, 3].map(async () => { while (i < L.length) { const o = L[i++]; await bkPrice(o); bkWork(`Asking for the charges: ${++n} of ${L.length}`, true); } })); bkWork(''); }
+async function bkPrice(o) { const p = bkPack(o); try { BK.cost.set(o.id, await ipCall({ action: 'tariff', type: bkType(o), pincode: o.ship_pincode, weight: p.weight, l: p.l, w: p.w, h: p.h, cod: o.pay_type === 'cod' ? o.amount : 0 })); } catch (e) { BK.cost.set(o.id, { error: e.message }); } }
+function bkWork(t, small) { BK.work = t; if (S.view === 'booking') small ? bkBar() : renderBook(); }
+
+// booking. India Post takes one service at a time
+const bkHow = () => ({ how: $('#bkHow').value, date: $('#bkDay').value, slot: $('#bkSlot').value });
+async function bkBook(L, say = () => {}) { let stop = ''; const good = [], jobs = []; for (const o of L) { BK.res.delete(o.id); if (bkFull(o)) jobs.push(o); else BK.res.set(o.id, { error: 'Add the weight and the size first' }); }
+  let n = 0; for (const type of Object.keys(IPT)) { const T = jobs.filter(o => bkType(o) === type); for (let i = 0; i < T.length && !stop; i += 25) { const part = T.slice(i, i + 25); say(`Booking ${n + 1}–${n + part.length} of ${jobs.length}… Keep this page open.`);
+      try { const d = await ipCall({ action: 'book', type, ...bkHow(), parcels: part.map(o => { const p = bkPack(o); return { order_id: o.id, weight: p.weight, l: p.l, w: p.w, h: p.h }; }) });
+        for (const r of d.list) { const o = byId(r.id); if (!o) continue; if (!r.ok) { BK.res.set(o.id, { error: r.error }); continue; } BK.res.set(o.id, { ok: true, note: r.note }); if (r.patch) Object.assign(o, r.patch); good.push(o); if (r.patch && !d.test) await bkFulfil(o, r.barcode, () => say(`Booked ${r.barcode}. Fulfilling ${o.order_no}…`)); } }
+      catch (e) { stop = e.message; } n += part.length; } }
+  await ipBooks(); ipCall({ action: 'status' }).then(d => { IP.st = d; }).catch(() => {}); return { good, stop }; }
+// the parcel is booked: Fulfilled here and in Shopify with the tracking number and link. A Shopify order is not fulfilled here alone
+async function bkFulfil(o, no, say) { say?.(); try {
+    if (o.shopify_order_id && !S.shop) await shopStatus(); if (o.shopify_order_id && !S.shop) throw new Error('Shopify could not be reached');
+    if (inShop(o)) Object.assign(o, (await shopCall({ action: 'fulfill_order', order_id: o.id, tracking_no: no, notify: !!S.store.shopify_notify && mailOk(o) })).patch);
+    else { const { error } = await sb.from('orders').update({ status: 'in_transit' }).eq('id', o.id).in('status', ['to_ship', 'in_batch']); if (error) throw error; o.status = 'in_transit'; }
+    BK.res.set(o.id, { ok: true }); return true; }
+  catch (e) { BK.res.set(o.id, { ok: true, note: 'Booked with India Post, but not fulfilled: ' + e.message.replace(/\.?$/, '.') + ' Press “Fulfil again”.' }); return false; } }
+async function bkAgain(L) { let bad = 0; for (const [i, o] of L.entries()) { bkWork(`Fulfilling ${i + 1} of ${L.length}…`); if (!await bkFulfil(o, o.tracking_no || IP.books.get(o.id).barcode)) bad++; } bkWork(''); render(); toast(bad ? bad + ' not fulfilled. See Problems.' : L.length + (L.length === 1 ? ' order' : ' orders') + ' fulfilled'); }
+async function bkMany(L) { if (!L.length || BK.work) return; const part = L.filter(bkFull).length; if (!part) { toast('Add the weight and the size first'); return; }
+  if (!IP.st.test && !confirm(`Book ${part} parcel${part === 1 ? '' : 's'} with India Post now?\n\nThese are real bookings and OrderStudio cannot cancel them. The orders become Fulfilled${L.some(inShop) ? ', in Shopify too,' : ''} and the WhatsApp messages that are switched on go to the customers.${part < L.length ? `\n\n${L.length - part} without weight or size will not be booked.` : ''}`)) return;
+  bkWork('Booking…'); const { good, stop } = await bkBook(L, t => bkWork(t, true)); BK.work = ''; const bad = L.length - good.length, late = good.filter(bkLate).length; BK.sel = new Set(good.map(o => o.id)); BK.tab = good.length && !bad && !late ? 'done' : bad || late ? 'bad' : 'todo'; render();
+  toast([good.length && `${good.length} booked${IP.st?.test ? ' (test)' : ''}`, bad && `${bad} not booked`, late && `${late} not fulfilled yet`, stop].filter(Boolean).join(' · ')); }
+
+$('#bkTabs').onclick = e => { const b = e.target.closest('button'); if (b) { BK.tab = b.dataset.t; BK.show = 50; renderBook(); } };
+$('#bkPre').onclick = e => { const b = e.target.closest('button'); if (b) { BK.pre = BK.pre === b.dataset.p ? '' : b.dataset.p; BK.show = 50; renderBook(); } };
+$('#bkMore').onclick = () => { BK.show += 50; renderBook(); };
+$('#bkCk').onchange = e => { BK.sel = new Set(e.target.checked ? bkList().map(o => o.id) : []); renderBook(); };
+$('#bkAi').onclick = () => { const L = bkList().filter(bkAiNeed); BK.ai = null; bkAiSize(L); };
+const bkHowSet = () => { const p = $('#bkHow').value === 'PICKUP'; $('#bkDW').hidden = $('#bkSW').hidden = !p; $('#bkDay').min = today(); if (!($('#bkDay').value >= today())) $('#bkDay').value = today(); localStorage.setItem('os-bk-how', $('#bkHow').value); }; $('#bkHow').value = localStorage.getItem('os-bk-how') === 'PICKUP' ? 'PICKUP' : 'DROPOFF'; $('#bkHow').onchange = bkHowSet; bkHowSet();
+// one changed number saves the whole parcel, so that what is seen is what is booked
+async function bkSizeIn(o, box) { const v = k => num(box.querySelector(`[data-k=${k}]`).value), was = bkPack(o), size = ['l', 'w', 'h'].some(k => v(k) !== num(was[k])), g = v('weight') !== num(was.weight), patch = {}; if (g) patch.weight_g = Math.round(v('weight')) || null;
+  if (size) { const d = ['l', 'w', 'h'].map(v), none = !d.some(Boolean); Object.assign(patch, { box_l: d[0] || null, box_w: d[1] || null, box_h: d[2] || null, box_src: none ? null : 'hand' }); if (none) BK.tried.delete(o.id); } else if (g && o.box_src === 'ai_weight') patch.box_src = 'ai';
+  if (Object.keys(patch).length) await bkSave(o, patch); }
+const bkSetType = (o, t) => bkSave(o, { ip_type: t, service: t === 'BUSINESS_PARCEL' ? 'Business Parcel' : 'Speed Post', shipping_method: (t === 'BUSINESS_PARCEL' ? 'Business Parcel' : 'Speed Post') + ' (INDIA POST)' });
+$('#bkRows').addEventListener('change', async e => { const tr = e.target.closest('tr'), o = byId(tr?.dataset.id); if (!o) return;
+  if (e.target.classList.contains('ck')) { e.target.checked ? BK.sel.add(o.id) : BK.sel.delete(o.id); tr.classList.toggle('on', e.target.checked); bkBar(); return; }
+  try { if (e.target.classList.contains('bkt')) await bkSetType(o, e.target.value); else await bkSizeIn(o, tr); tr.querySelector('.bkc').innerHTML = bkChip(o); tr.querySelector('.bkr').innerHTML = bkSay(o); bkBar(); } catch (err) { toast(err.message); renderBook(); } });
+$('#bkRows').addEventListener('click', async e => { const b = e.target.closest('button[data-a]'), o = b && byId(b.closest('tr').dataset.id); if (!o) return; const a = b.dataset.a;
+  if (a === 'book') bkOne(o); if (a === 'ful') bkAgain([o]); if (a === 'slip') openPrint([o], 'slip'); if (a === 'lab') ipLabel([o], b); if (a === 'out') bkOut([o]); });
+async function bkOut(L) { for (let i = 0; i < L.length; i += 100) { const { error } = await sb.from('orders').update({ booking_at: null }).in('id', L.slice(i, i + 100).map(o => o.id)); if (error) { toast(error.message); return; } } L.forEach(o => { o.booking_at = null; BK.sel.delete(o.id); }); render(); toast(L.length === 1 ? L[0].order_no + ' is off this page. It stays in Orders.' : L.length + ' orders are off this page. They stay in Orders.'); }
+$('#bkBar').onclick = e => { const b = e.target.closest('button[data-b]'); if (!b) return; const k = b.dataset.b, P = bkList().filter(o => BK.sel.has(o.id)), todo = P.filter(o => !ipBooked(o)), done = P.filter(ipBooked);
+  if (k === 'book') bkMany(todo); if (k === 'cost') bkCost(todo); if (k === 'ful') bkAgain(P.filter(bkLate)); if (k === 'slip') openPrint(done, 'slip'); if (k === 'lab') ipLabel(done, b); if (k === 'out') bkOut(todo); if (k === 'clear') { BK.sel.clear(); renderBook(); } };
+$('#bkSrv').onchange = async e => { const t = e.target.value; e.target.value = ''; if (!t) return; const L = bkList().filter(o => BK.sel.has(o.id) && !ipBooked(o)); try { for (const o of L) if (bkType(o) !== t) await bkSetType(o, t); toast(`${L.length} set to ${IPT[t]}`); } catch (err) { toast(err.message); } renderBook(); };
+
+/* ----- one order: address, products, edit, AI check, Book now ----- */
+const BKF = { name: 'ship_name', phone: 'ship_phone', phone2: 'ship_phone2', line1: 'ship_address', line2: 'ship_post_office', landmark: 'ship_landmark', city: 'ship_city', district: 'ship_district', state: 'ship_state', pin: 'ship_pincode' };
+const BKA = { name: 'name', line1: 'house_street', line2: 'post_office', landmark: 'landmark', city: 'city', district: 'district', state: 'state' }, BKN = { name: 'Name', line1: 'House / street', line2: 'Area / post office', landmark: 'Landmark', city: 'City', district: 'District', state: 'State' };
+const bf = k => $('#b_' + k), bkVals = () => Object.fromEntries(Object.keys(BKF).map(k => [k, bf(k).value.trim()]));
+// what can be seen without AI
+function bkRules(v) { const out = [], ph = v.phone.replace(/\D/g, '').slice(-10), at = pinPlace(v.pin, [v.line2, v.city].join('\n')), near1 = (d, x) => [d, ...(ALSO[d] || [])].some(n => near(plain(n), plain(x)));
+  if (v.name.length < 3) out.push('The name is missing or too short.'); if (!/^[6-9]\d{9}$/.test(ph)) out.push('The phone number is not a 10-digit mobile number.'); if (!v.line1 && !v.line2) out.push('There is no house, street or post office.'); if (!v.city && !v.district) out.push('There is no city or district.');
+  if (!/^\d{6}$/.test(v.pin)) out.push('The PIN code does not have 6 digits.'); else if (!at) out.push(`PIN code ${v.pin} is not in India Post’s list.`);
+  else { if (v.district && ![at, ...at.also].some(x => near1(x.district, v.district))) out.push(`PIN code ${v.pin} is in ${at.district}, but the address says ${v.district}.`); if (v.state && ![at, ...at.also].some(x => x.state === v.state)) out.push(`PIN code ${v.pin} is in ${at.state}, but the state is ${v.state}.`); }
+  if ([v.line1, v.line2, v.landmark, v.district].filter(Boolean).join(', ').length > 235) out.push('The address is too long. India Post takes 240 letters.'); return out; }
+const bkEditOn = on => { $('#bkEd').hidden = !on; $('#bkAdr').hidden = on; $('#bkEdit').hidden = on; };
+function bkFill(o) { bf('state').innerHTML = stateOpts(o.ship_state || ''); Object.entries(BKF).forEach(([k, c]) => { bf(k).value = o[c] || ''; bkMark(k, ''); }); }
+function bkMark(k, note) { const l = bf(k).closest('label'); l.classList.toggle('added', !!note); l.querySelector('small')?.remove(); if (note) l.insertAdjacentHTML('beforeend', `<small>${esc(note)}</small>`); }
+const bkP = (L, c) => L.map(t => `<p style="margin:0;color:${c}">${esc(t)}</p>`).join('');
+function bkOne(o) { BK.one = o; BK.sug = null; bkFill(o); bkEditOn(false); $('#bkAiR').innerHTML = ''; $('#bkErr').textContent = ''; bkDraw(); $('#dBk').showModal(); if (ipReady() && !BK.cost.has(o.id)) bkOneCost(); }
+async function bkOneCost() { const o = BK.one; if (!ipReady() || !bkFull(o)) return; $('#bkCh').textContent = 'Asking for the charge…'; await bkPrice(o); if (BK.one === o && $('#dBk').open) bkOneCh(o); }
+function bkOneCh(o) { const c = BK.cost.get(o.id); $('#bkCh').innerHTML = !c ? '' : c.error ? `<span style="color:var(--bad)">${esc(c.error)}</span>` : `India Post charge: <b>${money(c.total)}</b> with GST, for ${esc(c.charged_g)} g${o.pay_type === 'cod' ? '. The COD fee is not in it' : ''}.`; }
+function bkDraw() { const o = BK.one, done = ipBooked(o), late = bkLate(o), r = BK.res.get(o.id), v = bkVals(), w = BK.busy1; $('#bkT').textContent = `${done ? 'Booked' : 'Book'} ${o.order_no}`; $('#bkTest').hidden = !IP.st?.test;
+  $('#bkAdr').innerHTML = `<b style="font-size:17px">${esc(v.name)}</b><br>${[[v.line1], [v.line2, v.landmark], [v.city, v.district]].map(a => a.filter(Boolean).map(esc).join(', ')).filter(Boolean).join('<br>')}<br>${esc(v.state)} <b>${esc(v.pin)}</b><br>Phone ${esc([v.phone, v.phone2].filter(Boolean).join(', '))}`;
+  $('#bkRl').innerHTML = done ? '' : bkP(bkRules(v), 'var(--bad)');
+  $('#bkIt').innerHTML = (o.order_items || []).map(i => `<li style="display:flex;justify-content:space-between;gap:12px"><span>${esc(i.name)}${i.sku ? ` <span class="muted">· ${esc(i.sku)}</span>` : ''}</span><span style="white-space:nowrap"><b>×${esc(i.qty)}</b> · ${money(i.price)}</span></li>`).join(''); $('#bkPay').innerHTML = `<b>${o.pay_type === 'cod' ? 'Collect ' + money(o.amount) + ' (COD)' : 'Prepaid ' + money(o.amount)}</b>`;
+  $('#bkPk').innerHTML = done ? '' : `<div class="row">${bkSel(o)}${bkSizes(o)}</div>`; bkOneCh(o); if (done) $('#bkCh').innerHTML = bkSay(o);
+  $('#bkAs').textContent = $('#bkHow').selectedOptions[0].textContent + ($('#bkHow').value === 'PICKUP' ? `, ${$('#bkDay').value.split('-').reverse().join('/')}, ${$('#bkSlot').selectedOptions[0].textContent}` : '');
+  $('#bkIn').hidden = done; $('#bkEdit').hidden = done || !$('#bkEd').hidden; $('#bkChk').hidden = done; const g = $('#bkNow'); g.hidden = done && !late; g.textContent = w || (late ? 'Fulfil again' : IP.st?.test ? 'Test: book now' : 'Book now'); g.disabled = !!w || !ipReady(); $('#bkWhy').textContent = done ? '' : !ipReady() ? 'India Post is not ready yet. See the note on the booking page.' : IP.st.test ? '' : 'A real booking. OrderStudio cannot cancel it. After it, the order becomes Fulfilled by itself.';
+  $('#bkSl').hidden = !done || !!IP.st?.test; $('#bkLb').hidden = !done; $('#bkX').disabled = !!w; if (r?.error && !done) $('#bkErr').textContent = r.error; else if (!w) $('#bkErr').textContent = ''; }
+// the changed address is saved on the order. It goes to Shopify only with "Update to Shopify"
+async function bkSaveAdr() { const o = BK.one, v = bkVals(), n = Object.fromEntries(Object.entries(BKF).map(([k, c]) => [c, v[k] || (['phone2', 'district', 'city', 'landmark', 'line2'].includes(k) ? null : '')])); n.ship_phone = v.phone.replace(/\D/g, '').slice(-10); n.ship_phone2 = v.phone2.replace(/\D/g, '').slice(-10) || null; n.ship_pincode = v.pin.replace(/\D/g, '');
+  const patch = Object.fromEntries(Object.entries(n).filter(([c, x]) => String(x ?? '') !== String(o[c] ?? ''))); if (!Object.keys(patch).length) return false; if (!v.name || !/^\d{10}$/.test(n.ship_phone) || !/^\d{6}$/.test(n.ship_pincode)) throw new Error('The name, a 10-digit phone number and a 6-digit PIN code are needed.');
+  await bkSave(o, patch); if (o.invoice_no) await refreshInvoice(o.id); await upsDue(o); bkFill(o); return true; }
+$('#bkEdit').onclick = () => { bkEditOn(true); bf('name').focus(); };
+$('#bkAdS').onclick = async () => { const b = $('#bkAdS'); b.disabled = true; try { const ch = await bkSaveAdr(); bkEditOn(false); bkDraw(); if (ch) { toast('Address saved' + (canUps(BK.one) ? '. Press “Update to Shopify” in Orders to change it there too.' : '')); bkOneCost(); } } catch (e) { $('#bkErr').textContent = e.message; } finally { b.disabled = false; } };
+$('#bkAdX').onclick = () => { bkFill(BK.one); bkEditOn(false); bkDraw(); };
+$('#bkEd').oninput = e => { const k = e.target.id.slice(2); if (BKF[k]) bkMark(k, ''); $('#bkRl').innerHTML = bkP(bkRules(bkVals()), 'var(--bad)'); };
+// AI may tidy the words, never the phone, the PIN or any number. What it changes is shown in colour and saved only by the person
+$('#bkChk').onclick = async () => { const o = BK.one, b = $('#bkChk'), R = $('#bkAiR'), v = bkVals(), at = pinPlace(v.pin, [v.line2, v.city].join('\n')); b.disabled = true; R.textContent = 'AI is checking the address…'; BK.sug = null;
+  try { const d = await wxCall({ action: 'check_address', address: { ...Object.fromEntries(Object.entries(BKA).map(([k, a]) => [a, v[k]])), phone: v.phone, pincode: v.pin }, pin_place: at ? [at, ...at.also].map(x => x.district + ', ' + x.state).join(' or ') : '' }); if (BK.one !== o) return;
+    if (!d.ai) { R.textContent = 'For this check, add an AI key in WhatsApp automation → Integration.'; return; }
+    const keys = Object.keys(BKA), now = k => d.address[BKA[k]] || '', nums = s => (s.match(/\d+/g) || []).sort().join(','), same = nums(keys.map(k => v[k]).join(' ')) === nums(keys.map(now).join(' ')), districtOk = !v.district || near(plain(now('district')), plain(v.district)), stateOk = STATES.includes(now('state')) && (!v.state || now('state') === v.state);
+    const S1 = same ? keys.filter(k => now(k) !== v[k] && !(k === 'district' && !districtOk) && !(k === 'state' && !stateOk)) : [];
+    BK.sug = S1.map(k => [k, now(k), v[k]]); R.innerHTML = bkP(d.problems, 'var(--bad)') + (S1.length ? `<p style="margin:0"><b>${esc(d.ai)} suggests:</b></p>${S1.map(k => `<p style="margin:0">${BKN[k]}: ${v[k] ? `<s class="muted">${esc(v[k])}</s> → ` : ''}<b>${esc(now(k)) || '(empty)'}</b></p>`).join('')}<div class="row"><button type="button" class="sm acc" id="bkUse">Use these</button></div>` : d.problems.length ? '' : `<p style="margin:0;color:var(--ok)">${esc(d.ai)} found nothing wrong.</p>`); }
+  catch (e) { if (BK.one === o) R.textContent = e.message === OLD19 || /unknown action|connect the whatsapp number/i.test(e.message) ? 'Deploy the new “whatsapp” Edge Function first.' : 'AI could not check it: ' + e.message; } finally { b.disabled = false; } };
+$('#bkAiR').onclick = e => { if (e.target.id !== 'bkUse' || !BK.sug) return; bkEditOn(true); BK.sug.forEach(([k, x, was]) => { bf(k).value = x; bkMark(k, was ? 'AI changed this. It was: ' + was : 'Added by AI. Please check.'); }); BK.sug = null; $('#bkAiR').innerHTML = '<p style="margin:0">Check the coloured fields, then press Save address.</p>'; $('#bkRl').innerHTML = bkP(bkRules(bkVals()), 'var(--bad)'); };
+$('#bkPk').addEventListener('change', async e => { const o = BK.one; try { if (e.target.classList.contains('bkt')) await bkSetType(o, e.target.value); else await bkSizeIn(o, $('#bkPk')); $('#bkPk .bkc').innerHTML = bkChip(o); $('#bkCh').textContent = ''; $('#bkErr').textContent = ''; bkOneCost(); } catch (err) { $('#bkErr').textContent = err.message; } });
+$('#bkF').onsubmit = async e => { e.preventDefault(); if (e.submitter?.id !== 'bkNow' || BK.busy1) return; const o = BK.one, say = t => { BK.busy1 = t; $('#bkNow').textContent = t; $('#bkNow').disabled = $('#bkX').disabled = !!t; };
+  if (bkLate(o)) { say('Fulfilling…'); await bkFulfil(o, o.tracking_no || IP.books.get(o.id).barcode); BK.busy1 = ''; bkDraw(); render(); return; }
+  if (!$('#bkEd').hidden) { $('#bkErr').textContent = 'Save the address first, or press Cancel.'; return; } if (!bkFull(o)) { $('#bkErr').textContent = 'Add the weight and the size first.'; return; }
+  say('Booking…'); $('#bkErr').textContent = ''; const { good, stop } = await bkBook([o], say); BK.busy1 = ''; bkDraw(); if (stop) $('#bkErr').textContent = stop; render(); if (good.length) toast(IP.st?.test ? 'Test booking done' : o.status === 'in_transit' ? `${o.order_no} booked and fulfilled` : `${o.order_no} booked`); };
+$('#bkX').onclick = () => $('#dBk').close(); $('#dBk').addEventListener('cancel', e => { if (BK.busy1) e.preventDefault(); }); $('#dBk').addEventListener('close', () => { if (S.view === 'booking') renderBook(); });
+$('#bkSl').onclick = () => { const o = BK.one; $('#dBk').close(); openPrint([o], 'slip'); }; $('#bkLb').onclick = e => ipLabel([BK.one], e.target);
 async function ipLabel(L, btn) { L = L.filter(ipBooked); if (!L.length) { toast('These orders are not booked through the India Post API'); return; } const t = btn.textContent; btn.disabled = true; btn.textContent = 'Please wait…';
   try { for (let i = 0; i < L.length; i += 50) { const d = await ipCall({ action: 'label', order_ids: L.slice(i, i + 50).map(o => o.id) }), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([d], { type: 'application/pdf' })); a.download = `India Post labels ${today()}${L.length > 50 ? ' ' + (i / 50 + 1) : ''}.pdf`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); } toast('Labels downloaded'); }
   catch (e) { toast(e.message); } finally { btn.disabled = false; btn.textContent = t; } }
@@ -1738,7 +1894,7 @@ function openOrder(o) { const it = o ? (o.order_items || []).map(i => ({ ...i })
   const v = { name: o?.ship_name, phone: o?.ship_phone, phone2: o?.ship_phone2, line1: o?.ship_address, line2: o?.ship_post_office, landmark: o?.ship_landmark, city: o?.ship_city, district: o?.ship_district, pin: o?.ship_pincode, email: o?.ship_email };
   CF.forEach(k => $('#c_' + k).value = v[k] || ''); F.lastPin = v.pin;
   $('#o_pay').value = o?.pay_type || 'cod'; $('#o_service').value = o?.service || 'Speed Post'; $('#o_ship').value = o ? o.shipping_charge : (S.store.default_shipping || '');
-  $('#o_disc').value = o?.discount || ''; $('#o_code').value = o?.discount_code || ''; $('#o_weight').value = o?.weight_g || ''; $('#o_note').value = o?.notes || '';
+  $('#o_disc').value = o?.discount || ''; $('#o_code').value = o?.discount_code || ''; { const ai = /^ai/.test(o?.box_src || ''); $('#o_weight').value = o?.box_src === 'ai_weight' ? '' : o?.weight_g || ''; ['l', 'w', 'h'].forEach(k => $('#o_' + k).value = ai ? '' : num(o?.['box_' + k]) || ''); } $('#o_note').value = o?.notes || '';
   $('#oAmz').hidden = true; $('#oSave').textContent = 'Save order'; $('#oSaveInv').textContent = 'Save + GST invoice';
   shipTouched = !!o; renderItems(); renderTot(); $('#dOrder').showModal(); }
 $('#btnNew').onclick = () => openOrder(null);
@@ -1850,6 +2006,8 @@ async function saveItems(id, items) { const { data: old, error: e1 } = await sb.
 async function refreshInvoice(id) { const { data, error } = await sb.rpc('create_invoice', { p_order: id, p_refresh: true });
   if (error) throw new Error(/create_invoice/.test(error.message) ? 'order saved, but the invoice was not updated. Run part 11 SQL in Supabase first.' : error.message); return data; }
 
+// a size typed here is kept; an empty one gives way to the product or AI
+const boxIn = () => { const d = ['l', 'w', 'h'].map(k => num($('#o_' + k).value) || null); return { box_l: d[0], box_w: d[1], box_h: d[2], ...(sql25() ? { box_src: d.some(Boolean) ? 'hand' : null } : {}) }; };
 async function saveOrder(withInv, withUps) {
   const items = F.items.filter(i => i.name.trim() && num(i.qty) > 0); const phone = $('#c_phone').value.replace(/\D/g, '').slice(-10), pin = $('#c_pin').value.trim();
   const errs = []; if (!$('#c_name').value.trim()) errs.push('name'); if (!/^\d{10}$/.test(phone)) errs.push('10-digit phone'); if (!/^\d{6}$/.test(pin)) errs.push('6-digit pincode'); if (!items.length) errs.push('a product');
@@ -1858,7 +2016,7 @@ async function saveOrder(withInv, withUps) {
   const t = totals(); const btns = [$('#oSave'), $('#oSaveInv'), $('#oSaveUps')]; btns.forEach(b => b.disabled = true);
   try {
     const row = { store_id: S.store.id, ship_name: $('#c_name').value.trim(), ship_phone: phone, ship_phone2: $('#c_phone2').value.replace(/\D/g, '').slice(-10) || null, ship_address: $('#c_line1').value.trim(), ship_post_office: $('#c_line2').value.trim(), ship_landmark: $('#c_landmark').value.trim(), ship_city: $('#c_city').value.trim(), ship_district: $('#c_district').value.trim(), ship_state: $('#c_state').value, ship_pincode: pin, ship_email: $('#c_email').value.trim() || null,
-      pay_type: $('#o_pay').value, service: $('#o_service').value, shipping_charge: t.ship, discount: t.disc, discount_type: 'amt', discount_code: $('#o_code').value.trim() || null, weight_g: num($('#o_weight').value) || null, notes: $('#o_note').value.trim() || null, amount: t.total,
+      pay_type: $('#o_pay').value, service: $('#o_service').value, shipping_charge: t.ship, discount: t.disc, discount_type: 'amt', discount_code: $('#o_code').value.trim() || null, weight_g: num($('#o_weight').value) || null, ...boxIn(), notes: $('#o_note').value.trim() || null, amount: t.total,
       payment_label: $('#o_pay').value === 'cod' ? 'Cash on Delivery (COD)' : 'Paid', shipping_method: ($('#o_service').value || 'Speed Post') + ' (INDIA POST)' };
     let id = F.id; const amz = F.amz, wa = F.wa, chat = F.chat, isNew = !id || !!wa || !!chat;
     if (wa && !id && !await waFresh(wa)) return;
@@ -1871,7 +2029,7 @@ async function saveOrder(withInv, withUps) {
     if (was?.invoice_no) await refreshInvoice(id); await upsDue(was);
     if (wa) await waDone(wa, { status: 'confirmed', order_id: id }); if (chat) await wxTie(chat, id);
     if (amz) { await amzDone(amz, { status: 'confirmed', order_id: id }); const m = amzSkus(); items.forEach(i => { if (i.asku && i.product_id) m[i.asku] = i.product_id; }); localStorage.setItem('os-amz-sku', JSON.stringify(m)); }
-    await loadOrders(); $('#dOrder').close(); render(); const o = S.orders.find(x => x.id === id); toast('Order ' + (o?.order_no || '') + ' saved');
+    BK.tried.delete(id); BK.cost.delete(id); BK.res.delete(id); await loadOrders(); $('#dOrder').close(); render(); const o = S.orders.find(x => x.id === id); toast('Order ' + (o?.order_no || '') + ' saved');
     if (o && isNew && S.shop?.connected && S.store.shopify_auto_push !== false) await pushOne(o);
     if (o && canUps(was)) { o.shopify_edit_due = true; render(); if (withUps) await updateShop(o); }
     if (withInv && o) openInvoice(o);
@@ -1883,24 +2041,25 @@ $('#oSaveInv').onclick = () => saveOrder(true); $('#oSaveUps').onclick = () => s
 /* ================= PRODUCTS ================= */
 function renderProducts() { renderRates(); $('#pEmpty').hidden = !!S.products.length;
   $('#pRows').innerHTML = S.products.filter(p => p.active !== false).map(p => `<tr data-id="${p.id}"><td>${p.image_url ? `<img class="thumb" src="${esc(p.image_url + (p.image_url.includes('?') ? '&' : '?') + 'width=96')}" alt="" loading="lazy">` : '<span class="thumb"></span>'}</td><td><b>${esc(p.name)}</b></td><td class="muted">${esc(p.sku || '')}</td><td class="n">${money(p.price)}</td><td class="n">${esc(p.gst_rate)}%</td><td class="n"><span class="chip ${p.stock <= 0 ? 'c-bad' : p.stock <= p.low_stock_at ? 'c-cod' : 'c-pre'}">${esc(p.stock)}</span></td>
+    <td><div class="row" style="flex-wrap:nowrap;gap:4px">${[['weight_g', 'Weight in grams', 74], ['box_l', 'Length in cm', 58], ['box_w', 'Width in cm', 58], ['box_h', 'Height in cm', 58]].map(([k, l, w], i) => `<input class="pk" data-k="${k}" type="number" min="0" step="${i ? 0.1 : 1}" style="width:${w}px;padding:6px" value="${esc(p[k] == null ? '' : +p[k])}" placeholder="${'gLWH'[i]}" title="${l}" aria-label="${l} of ${esc(p.name)}">${i ? i < 3 ? '×' : '<span class="muted">cm</span>' : '<span class="muted">g</span>'}`).join('')}</div></td>
     <td><select class="wr" aria-label="Weight range of ${esc(p.name)}"><option value="">${p.weight_g ? 'Auto: ' + esc(RANGE_LABEL[rangeOf(p.weight_g)] || '') : 'Choose…'}</option>${RANGES.map(r => `<option value="${r}"${p.weight_range === r ? ' selected' : ''}>${RANGE_LABEL[r]}</option>`).join('')}</select></td>
     <td class="n"><input class="sc" type="number" min="0" step="1" style="width:96px;text-align:right" value="${p.shipping_charge ?? ''}" placeholder="${esc(prodShipBase(p))}" aria-label="COD shipping charge of ${esc(p.name)}"></td>
     <td><button class="sm ghost" data-a="e">Edit</button></td></tr>`).join('');
   $('#pEmpty').hidden = S.products.some(p => p.active !== false); }
 let editP = null;
 function openProd(p) { editP = p || null; const f = $('#pForm'); f.reset(); $('#pTitle').textContent = p ? 'Edit product' : 'Add product'; $('#pDel').hidden = !p;
-  if (!p) f.gst_rate.value = String(+S.store.default_gst_rate || 12); else ['name','price','compare_at_price','hsn','sku','barcode','stock','low_stock_at','weight_g','weight_range','shipping_charge','description'].forEach(k => f[k].value = p[k] ?? ''); if (p) f.gst_rate.value = String(+p.gst_rate);
+  if (!p) f.gst_rate.value = String(+S.store.default_gst_rate || 12); else ['name','price','compare_at_price','hsn','sku','barcode','stock','low_stock_at','weight_g','box_l','box_w','box_h','weight_range','shipping_charge','description'].forEach(k => f[k].value = p[k] ?? ''); if (p) f.gst_rate.value = String(+p.gst_rate);
   $('#dProd').showModal(); }
 $('#btnProd').onclick = () => openProd(null);
 function renderRates() { const R = S.store.shipping_rates || {}; $('#rateGrid').innerHTML = RANGES.map(r => `<label>${RANGE_LABEL[r]}<input type="number" min="0" step="1" data-r="${r}" value="${R[r] ?? ''}" placeholder="${esc(S.store.default_shipping ?? 0)}"></label>`).join(''); }
 $('#rateForm').onsubmit = async e => { e.preventDefault(); const R = {}; $$('#rateGrid input').forEach(i => { if (i.value !== '') R[i.dataset.r] = num(i.value); });
   const { data, error } = await sb.from('stores').update({ shipping_rates: R }).eq('id', S.store.id).select().single(); if (error) { toast(error.message); return; } S.store = data; renderProducts(); toast('Shipping charges saved'); };
 $('#pRows').addEventListener('change', async e => { const tr = e.target.closest('tr'); const p = S.products.find(x => x.id === tr?.dataset.id); if (!p) return;
-  let patch = null; if (e.target.classList.contains('wr')) patch = { weight_range: e.target.value || null }; if (e.target.classList.contains('sc')) patch = { shipping_charge: e.target.value === '' ? null : num(e.target.value) };
-  if (!patch) return; const { error } = await sb.from('products').update(patch).eq('id', p.id); if (error) { toast(error.message); return; } Object.assign(p, patch); renderProducts(); toast('Saved ' + p.name); });
+  let patch = null; if (e.target.classList.contains('wr')) patch = { weight_range: e.target.value || null }; if (e.target.classList.contains('pk')) { const n = num(e.target.value); patch = { [e.target.dataset.k]: n > 0 ? e.target.dataset.k === 'weight_g' ? Math.round(n) : r2(n) : null }; } if (e.target.classList.contains('sc')) patch = { shipping_charge: e.target.value === '' ? null : num(e.target.value) };
+  if (!patch) return; const { error } = await sb.from('products').update(patch).eq('id', p.id); if (error) { toast(/box_[lwh]/.test(error.message) ? OLD25 : error.message); return; } Object.assign(p, patch); BK.tried.clear(); if (!e.target.classList.contains('pk')) renderProducts(); else tr.querySelector('.wr option').textContent = p.weight_g ? 'Auto: ' + (RANGE_LABEL[rangeOf(p.weight_g)] || '') : 'Choose…'; toast('Saved ' + p.name); });
 $('#pRows').addEventListener('click', e => { const b = e.target.closest('button[data-a]'); if (b) openProd(S.products.find(x => x.id === b.closest('tr').dataset.id)); });
-$('#pForm').onsubmit = async e => { e.preventDefault(); const f = e.target; const row = { store_id: S.store.id, name: f.name.value.trim(), price: num(f.price.value), compare_at_price: f.compare_at_price.value ? num(f.compare_at_price.value) : null, gst_rate: num(f.gst_rate.value), hsn: f.hsn.value.trim() || null, sku: f.sku.value.trim() || null, barcode: f.barcode.value.trim() || null, stock: Math.round(num(f.stock.value)), low_stock_at: f.low_stock_at.value === '' ? 5 : Math.round(num(f.low_stock_at.value)), weight_g: f.weight_g.value ? Math.round(num(f.weight_g.value)) : null, weight_range: f.weight_range.value || null, shipping_charge: f.shipping_charge.value === '' ? null : num(f.shipping_charge.value), description: f.description.value.trim() || null };
-  const q = editP ? sb.from('products').update(row).eq('id', editP.id) : sb.from('products').insert(row); const { error } = await q; if (error) { toast(error.message); return; }
+$('#pForm').onsubmit = async e => { e.preventDefault(); const f = e.target; const row = { store_id: S.store.id, name: f.name.value.trim(), price: num(f.price.value), compare_at_price: f.compare_at_price.value ? num(f.compare_at_price.value) : null, gst_rate: num(f.gst_rate.value), hsn: f.hsn.value.trim() || null, sku: f.sku.value.trim() || null, barcode: f.barcode.value.trim() || null, stock: Math.round(num(f.stock.value)), low_stock_at: f.low_stock_at.value === '' ? 5 : Math.round(num(f.low_stock_at.value)), weight_g: f.weight_g.value ? Math.round(num(f.weight_g.value)) : null, ...(['box_l', 'box_w', 'box_h'].some(k => num(f[k].value) || editP?.[k]) ? { box_l: num(f.box_l.value) || null, box_w: num(f.box_w.value) || null, box_h: num(f.box_h.value) || null } : {}), weight_range: f.weight_range.value || null, shipping_charge: f.shipping_charge.value === '' ? null : num(f.shipping_charge.value), description: f.description.value.trim() || null };
+  const q = editP ? sb.from('products').update(row).eq('id', editP.id) : sb.from('products').insert(row); const { error } = await q; if (error) { toast(/box_[lwh]/.test(error.message) ? OLD25 : error.message); return; } BK.tried.clear();
   $('#dProd').close(); await loadProducts(); render(); toast('Product saved'); };
 $('#pDel').onclick = async () => { if (!editP || !confirm('Delete ' + editP.name + '? Old orders keep their items.')) return; const { error } = await sb.from('products').delete().eq('id', editP.id); if (error) { toast(error.message); return; } $('#dProd').close(); await loadProducts(); render(); };
 
@@ -2384,9 +2543,14 @@ function amountInWordsINR(amount) {
   return `Rupees ${rupeeText}${paise ? ' and ' + twoDigits(paise) + ' Paise' : ''} Only`;
 }
 const SLIP = { '102x152': [102, 152], '100x150': [100, 150], '105x148': [105, 148] };
-function packInfo(o) { const s = S.store, it = o.order_items || [], L = num(o.box_l) || num(s.slip_box_l), W = num(o.box_w) || num(s.slip_box_w), H = num(o.box_h) || num(s.slip_box_h);
-  const g = num(o.weight_g) || Math.round(it.reduce((a, i) => a + num(i.qty) * (num(S.products.find(p => p.id === i.product_id)?.weight_g) || num(s.slip_weight_per_unit)), 0));
-  return { L, W, H, g, vol: L && W && H ? Math.round(L * W * H / (num(s.slip_vol_divisor) || 5000) * 1000) : 0 }; }
+// size: typed on the order (or by AI) > the only product > the products together > the usual box in Settings
+function boxOf(it) { const D = it.filter(i => num(i.qty) > 0).map(i => { const p = S.products.find(x => x.id === i.product_id), d = [p?.box_l, p?.box_w, p?.box_h].map(num); return d.every(x => x > 0) ? { d, q: num(i.qty) } : null; }); if (!D.length || D.includes(null)) return null;
+  if (D.length === 1 && D[0].q === 1) return [...D[0].d, 'product'];
+  const T = D.map(x => [...x.d].sort((a, b) => b - a)), vol = D.reduce((a, x) => a + x.d[0] * x.d[1] * x.d[2] * x.q, 0) * 1.15, up = Math.max(...T.map(d => d[2])); let l = Math.max(...T.map(d => d[0])), w = Math.max(...T.map(d => d[1])), h = Math.max(up, vol / (l * w)); const side = Math.max(...T.map(d => d[1]));
+  while (h > l && h > up) { w += side; if (w > l) [l, w] = [w, l]; h = Math.max(up, vol / (l * w)); } return [...[l, w, h].sort((a, b) => b - a).map(x => Math.ceil(x)), 'calc']; }
+function packInfo(o) { const s = S.store, it = o.order_items || [], own = [o.box_l, o.box_w, o.box_h].map(num), auto = own.every(Boolean) ? null : boxOf(it), box = [s.slip_box_l, s.slip_box_w, s.slip_box_h].map(num), [L, W, H] = own.map((x, i) => x || auto?.[i] || box[i]), src = own.some(Boolean) ? /^ai/.test(o.box_src || '') ? 'ai' : 'hand' : auto ? auto[3] : box.every(Boolean) ? 'store' : '';
+  const each = it.map(i => num(i.qty) * (num(S.products.find(p => p.id === i.product_id)?.weight_g) || num(s.slip_weight_per_unit))), g = num(o.weight_g) || Math.round(each.reduce((a, x) => a + x, 0)), gMiss = !num(o.weight_g) && (!it.length || each.some(x => !x));
+  return { L, W, H, g, src, gMiss, vol: L && W && H ? Math.round(L * W * H / (num(s.slip_vol_divisor) || 5000) * 1000) : 0 }; }
 function slipHTML(o) { const s = S.store, [w, h] = SLIP[s.slip_size] || SLIP['102x152'], p = packInfo(o), due = num(o.amount), brand = s.brand_name || s.name, id = custNo(o);
   const lines = [[o.ship_address, o.ship_post_office, o.ship_landmark], [o.ship_city, o.ship_district, o.ship_state, o.ship_pincode]].map(a => a.filter(x => x && String(x).trim()).join(', ')).filter(Boolean);
   const from = String(s.slip_from_address || s.address || '').split(/\n/).map(x => x.trim()).filter(Boolean), fm = s.slip_from_mobile || s.phone;
@@ -2460,7 +2624,7 @@ $('#e_ship').oninput = $('#e_disc').oninput = eTot;
 $('#eForm').onsubmit = async e => { e.preventDefault(); const g = k => $('#e_' + k).value.trim() || null, o = E.o, t = eTotals(), b = $('#eSave'), b2 = $('#eSaveUps'), ups = e.submitter === b2; b.disabled = b2.disabled = true;
   try { const dt = new Date($('#e_date').value), same = Math.abs(dt - new Date(o.created_at)) < 60000;
     const row = { pay_type: $('#e_pay').value, payment_label: g('paylabel'), shipping_method: g('method'), ship_name: g('name'), ship_phone: g('phone'), ship_address: g('line1'), ship_post_office: g('line2'), ship_landmark: g('landmark'), ship_city: g('city'), ship_district: g('district'), ship_state: g('state'), ship_pincode: g('pin'),
-      shipping_charge: t.ship, discount: t.disc, discount_type: 'amt', discount_code: g('code'), amount: t.total, box_l: num(g('l')) || null, box_w: num(g('w')) || null, box_h: num(g('h')) || null, weight_g: Math.round(num(g('g'))) || null };
+      shipping_charge: t.ship, discount: t.disc, discount_type: 'amt', discount_code: g('code'), amount: t.total, box_l: num(g('l')) || null, box_w: num(g('w')) || null, box_h: num(g('h')) || null, weight_g: Math.round(num(g('g'))) || null, ...(sql25() && ['l', 'w', 'h', 'g'].some(k => num(g(k)) !== num(o[k === 'g' ? 'weight_g' : 'box_' + k])) ? { box_src: ['l', 'w', 'h'].some(k => num(g(k))) ? 'hand' : null } : {}) };
     if (!same) { row.created_at = dt.toISOString(); row.order_date = $('#e_date').value.slice(0, 10); }
     const { error } = await sb.from('orders').update(row).eq('id', o.id); if (error) throw error;
     await saveItems(o.id, E.items); const inv = await refreshInvoice(o.id);
